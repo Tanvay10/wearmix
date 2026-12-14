@@ -1,0 +1,149 @@
+export interface NetworkLocationApiResponse {
+  success?: boolean;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  region?: string;
+  country?: string;
+  country_name?: string;
+  timezone?: {
+    id?: string;
+  } | string;
+  error?: boolean | string;
+  reason?: string;
+  message?: string;
+}
+
+export interface ResolvedLocation {
+  lat: string;
+  lon: string;
+  locationName?: string;
+  timezone?: string;
+}
+
+export interface ReverseGeocodeResponse {
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    country?: string;
+  };
+  display_name?: string;
+}
+
+// Matches the users.location_name column width.
+export const LOCATION_NAME_MAX_LENGTH = 100;
+
+export const DEFAULT_NETWORK_LOCATION_URL = 'https://ipapi.co/json/';
+
+export function getNetworkLocationUrl(): string {
+  return process.env.NEXT_PUBLIC_NETWORK_LOCATION_URL || DEFAULT_NETWORK_LOCATION_URL;
+}
+
+// Off by default: the IP fallback sends the user's address to a third-party service,
+// so operators must opt in explicitly.
+export function isNetworkLocationFallbackEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ENABLE_IP_LOCATION_FALLBACK === 'true';
+}
+
+export function resolveNetworkLocation(
+  data: NetworkLocationApiResponse,
+  fallbackTimezone?: string
+): ResolvedLocation {
+  if (
+    data.success === false ||
+    !!data.error ||
+    typeof data.latitude !== 'number' ||
+    typeof data.longitude !== 'number'
+  ) {
+    throw new Error(data.reason || data.message || 'Unable to determine location from network');
+  }
+
+  const city = typeof data.city === 'string' ? data.city : '';
+  const region = typeof data.region === 'string' ? data.region : '';
+  const country =
+    typeof data.country === 'string'
+      ? data.country
+      : typeof data.country_name === 'string'
+        ? data.country_name
+        : '';
+  const labelParts = [city, region, country].filter(Boolean);
+  const timezoneId =
+    typeof data.timezone === 'string'
+      ? data.timezone
+      : data.timezone?.id;
+
+  return {
+    lat: data.latitude.toFixed(6),
+    lon: data.longitude.toFixed(6),
+    locationName: labelParts.length > 0 ? labelParts.slice(0, 2).join(', ') : undefined,
+    timezone:
+      typeof timezoneId === 'string' && timezoneId
+        ? timezoneId
+        : fallbackTimezone,
+  };
+}
+
+/** True when `value` is a zone the runtime (and the backend validator) accepts. */
+export function isValidIanaTimezone(value: string): boolean {
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve the IANA timezone for coordinates via Open-Meteo (`timezone=auto`
+ * returns the zone covering the point — the same service the backend weather
+ * uses). Returns undefined when lookup fails or the zone is not valid, so
+ * callers keep their current timezone instead of breaking the save flow.
+ */
+export async function resolveTimezoneForCoordinates(
+  lat: number,
+  lon: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<string | undefined> {
+  try {
+    const response = await fetchFn(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+        `&current_weather=true&forecast_days=1&timezone=auto`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!response.ok) return undefined;
+    const data = (await response.json()) as { timezone?: string };
+    return data.timezone && isValidIanaTimezone(data.timezone) ? data.timezone : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function formatReverseGeocodedLocation(
+  data: ReverseGeocodeResponse
+): string | undefined {
+  const city =
+    data.address?.city ||
+    data.address?.town ||
+    data.address?.village ||
+    data.address?.municipality;
+  const country = data.address?.country;
+
+  if (city && country) return `${city}, ${country}`;
+  if (city) return city;
+  if (data.display_name) {
+    return data.display_name.split(',').slice(0, 2).join(',').trim();
+  }
+  return undefined;
+}
+
+const GEOLOCATION_FAILURE_KEYS: Record<number, string> = {
+  1: 'geolocationDenied',
+  2: 'geolocationUnavailable',
+  3: 'geolocationTimeout',
+};
+
+export function geolocationFailureKey(code: number | undefined): string {
+  return (code !== undefined && GEOLOCATION_FAILURE_KEYS[code]) || 'geolocationFailedGeneric';
+}

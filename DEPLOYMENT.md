@@ -1,0 +1,161 @@
+# Wearmix production deployment (Vercel + EC2)
+
+This deploys the Next.js frontend on Vercel and FastAPI, PostgreSQL, Redis, workers and Nginx on Ubuntu 24.04 EC2. The API domain is assumed to be `api.example.com`; replace it with your domain. The initial EC2 setup uses one API process and one process per existing worker queue, all with conservative concurrency. No GPU is required.
+
+## 1. Provision EC2 and DNS
+
+Create an Ubuntu 24.04 LTS EC2 instance with 4 vCPU, 16 GiB RAM and at least 50 GiB gp3 storage. Allocate an Elastic IP and point an `A` record such as `api.example.com` to it.
+
+Security group inbound rules:
+
+- TCP 22 from your fixed administrator IP only.
+- TCP 80 from `0.0.0.0/0` and `::/0` for HTTP and ACME validation.
+- TCP 443 from `0.0.0.0/0` and `::/0` for HTTPS.
+
+Do not open 5432, 6379, or 8000 to the internet. Restrict outbound access only if the instance can still reach package registries, Cloudinary, configured AI providers, OIDC and email services.
+
+## 2. Install Docker on Ubuntu 24.04
+
+SSH to the instance, then run:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo \"$VERSION_CODENAME\") stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+newgrp docker
+docker version
+docker compose version
+```
+
+## 3. Get the project and create production configuration
+
+Use your private Git URL; do not put credentials in the URL or commit `.env`:
+
+```bash
+sudo mkdir -p /opt/wearmix
+sudo chown "$USER":"$USER" /opt/wearmix
+git clone <YOUR_PRIVATE_GIT_URL> /opt/wearmix
+cd /opt/wearmix
+cp .env.example .env
+chmod 600 .env
+```
+
+Generate strong independent secrets and edit `.env`:
+
+```bash
+openssl rand -hex 32
+openssl rand -hex 32
+nano .env
+```
+
+Set at minimum:
+
+```dotenv
+APP_ENV=production
+DEBUG=false
+POSTGRES_USER=wearmix
+POSTGRES_PASSWORD=<unique-long-random-password>
+POSTGRES_DB=wearmix
+SECRET_KEY=<first-random-value>
+NEXTAUTH_SECRET=<second-random-value>
+APP_URL=https://your-vercel-domain.example
+FRONTEND_URL=https://your-vercel-domain.example
+CORS_ORIGINS=["https://your-vercel-domain.example"]
+API_DOMAIN=api.example.com
+STORAGE_PATH=/data/uploads
+DATABASE_POOL_SIZE=3
+DATABASE_MAX_OVERFLOW=2
+IMAGE_WORKER_CONCURRENCY=1
+AI_TAGGING_CONCURRENCY=1
+```
+
+Configure the existing authentication mode (OIDC or trusted forward-auth) before production. If using OIDC, set `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, and the appropriate secret. Keep all secrets out of Vercel's `NEXT_PUBLIC_*` variables.
+
+Cloudinary is optional until configured. To enable signed uploads, set `IMAGE_STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. The API secret stays in EC2 `.env`. Cloudinary signed uploads use user-scoped authenticated assets. Existing local wardrobe uploads continue working until the frontend and processing pipeline are migrated.
+
+## 4. Issue the initial TLS certificate
+
+Install Certbot and issue the first certificate before starting the TLS-enabled Nginx container:
+
+```bash
+sudo apt-get install -y certbot
+sudo certbot certonly --standalone --agree-tos --no-eff-email --email you@example.com -d api.example.com
+```
+
+Confirm `/etc/letsencrypt/live/api.example.com/fullchain.pem` and `privkey.pem` exist. TCP port 80 must reach this EC2 instance and be free during issuance.
+
+## 5. Build and start EC2 services
+
+```bash
+cd /opt/wearmix
+docker compose -f docker-compose.ec2.yml config --quiet
+docker compose -f docker-compose.ec2.yml build
+docker compose -f docker-compose.ec2.yml up -d postgres redis
+docker compose -f docker-compose.ec2.yml run --rm backend alembic upgrade head
+docker compose -f docker-compose.ec2.yml up -d
+docker compose -f docker-compose.ec2.yml ps
+```
+
+Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2.
+
+## 6. Configure Vercel
+
+Import the `frontend/` directory as the Vercel project root. Set:
+
+- `BACKEND_URL=https://api.example.com` (server-side Next.js proxy target).
+- `NEXTAUTH_URL=https://your-vercel-domain.example`.
+- `NEXTAUTH_SECRET` to the same value configured on EC2 where the application requires matching session signing.
+- The frontend's existing OIDC variables when OIDC is used.
+
+Do not set a browser-visible API secret. Deploy, then add the final Vercel production domain to EC2 `CORS_ORIGINS` and restart the backend. The app's same-origin `/api/v1` route forwards to `BACKEND_URL`, so browser calls do not need a hardcoded EC2 IP.
+
+## 7. Verify service health and logs
+
+```bash
+curl --fail https://api.example.com/api/v1/health
+curl --fail https://api.example.com/api/v1/health/ready
+docker compose -f docker-compose.ec2.yml logs --tail=150 backend worker image-worker nginx
+```
+
+Run migrations before serving a new release. Check worker logs for Redis connection and job startup messages. Use the readiness endpoint for dependency health; `/api/v1/health` is the liveness endpoint.
+
+## 8. Backups and recovery
+
+Take encrypted, off-instance PostgreSQL backups and test restores. A simple manual dump is:
+
+```bash
+docker compose -f docker-compose.ec2.yml exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "backup-$(date -u +%Y%m%dT%H%M%SZ).sql"
+```
+
+Copy backups to a private S3 bucket with encryption and lifecycle retention; do not keep the only backup on the same EC2 disk. The Compose PostgreSQL volume is persistent but is not itself a backup. Keep local image volume snapshots until all assets have been migrated and validated. Cloudinary deletion is irreversible from this app; retain independent backups for important originals.
+
+## 9. Update and restart
+
+```bash
+cd /opt/wearmix
+git pull --ff-only
+docker compose -f docker-compose.ec2.yml build
+docker compose -f docker-compose.ec2.yml run --rm backend alembic upgrade head
+docker compose -f docker-compose.ec2.yml up -d
+docker compose -f docker-compose.ec2.yml ps
+```
+
+Certbot renewal can be scheduled on the host. After a successful renewal, reload Nginx:
+
+```bash
+sudo certbot renew --quiet && docker compose -f /opt/wearmix/docker-compose.ec2.yml exec nginx nginx -s reload
+```
+
+## Resource profile
+
+On a 4 vCPU / 16 GiB EC2 instance, start with one API container, one tagging worker, one image worker, PostgreSQL and Redis. Worker concurrency is set to one for CPU-heavy image work. The database pool defaults to 3 connections plus 2 overflow per Python process; monitor PostgreSQL connections and memory before increasing. Keep AI models and rembg workers CPU-only; large local model inference is not part of the default deployment. Cloudinary removes permanent image storage growth only after the storage adapter rollout is complete.
+
+## Manual setup and implementation boundary
+
+AWS instance/security group, Elastic IP/DNS, Vercel project/domain, OIDC provider and Cloudinary account/API keys must be configured by an operator. This workspace cannot validate credentials or deploy to those services. The current wardrobe pipeline still accepts multipart uploads and stores processed variants locally. The new signed Cloudinary API tracks user-owned authenticated assets, but converting existing wardrobe CRUD, crop, rotate, background-removal and try-on flows to Cloudinary requires a separate adapter/migration pass; no existing photos are moved or deleted by this deployment increment.

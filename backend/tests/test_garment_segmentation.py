@@ -1,0 +1,114 @@
+"""Garment cutout segmentation: polygon + local-model refine, validation, fallback."""
+
+from PIL import Image, ImageDraw
+
+from app.services.garment_detector import parse_detection
+from app.services.garment_segmentation import GarmentSegmenter, compose_preview
+
+
+def _photo() -> Image.Image:
+    """A person-ish block on a grey background wearing a red shirt over blue jeans."""
+    image = Image.new("RGB", (400, 600), (150, 150, 150))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([150, 250, 250, 300], fill=(210, 170, 140))  # neck/skin band
+    draw.rectangle([110, 80, 290, 260], fill=(200, 40, 40))  # red shirt
+    draw.rectangle([120, 260, 280, 520], fill=(40, 60, 180))  # blue jeans
+    return image
+
+
+class _PersonProvider:
+    """Pretend rembg: foreground is the whole person block, background is grey."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.rectangle([0, int(h * 0.1), w, int(h * 0.95)], fill=255)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+class _BrokenProvider:
+    def remove(self, image):
+        raise RuntimeError("model unavailable")
+
+
+def test_polygon_is_refined_by_local_model_and_background_removed():
+    segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
+    polygon = [(0.28, 0.14), (0.72, 0.14), (0.72, 0.43), (0.28, 0.43)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+
+    assert result.method == "polygon_rembg"
+    assert not result.needs_review
+    w, h = result.cutout.size
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
+    assert result.cutout.getpixel((w // 2, h // 2))[:3] == (200, 40, 40)
+    assert result.cutout.getpixel((2, 2))[3] < 64  # background corner is transparent
+    assert result.preview.size == (1200, 1200)
+    assert result.preview.convert("RGB").getpixel((0, 0)) == (246, 244, 239)
+
+
+def test_without_polygon_the_local_model_alpha_is_the_mask():
+    segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
+    result = segmenter.extract(_photo(), left=0.27, top=0.13, width=0.46, height=0.31)
+
+    assert result.method == "rembg"
+    w, h = result.cutout.size
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
+
+
+def test_without_polygon_or_model_falls_back_to_flagged_crop():
+    segmenter = GarmentSegmenter(bg_provider=_BrokenProvider())
+    result = segmenter.extract(_photo(), left=0.27, top=0.13, width=0.46, height=0.31)
+
+    assert result.method == "crop_fallback"
+    assert result.needs_review
+    assert "mask_unavailable" in result.warnings
+
+
+def test_low_confidence_is_flagged_for_review():
+    segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
+    polygon = [(0.28, 0.14), (0.72, 0.14), (0.72, 0.43), (0.28, 0.43)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.2
+    )
+
+    assert result.needs_review
+    assert "low_detection_confidence" in result.warnings
+    assert result.quality <= 0.49
+
+
+def test_preview_preserves_aspect_ratio_without_stretching():
+    tall = Image.new("RGBA", (100, 400), (40, 60, 180, 255))
+    preview = compose_preview(tall)
+    assert preview.size == (1200, 1200)
+    # Center column is garment blue; corners stay neutral (no stretching to canvas).
+    assert preview.getpixel((600, 600)) == (40, 60, 180)
+    assert preview.getpixel((0, 0)) == (246, 244, 239)
+
+
+def test_parser_reads_polygon_and_metadata_and_rejects_bogus_outline():
+    reply = (
+        '{"garments": [{"type": "shirt", "subtype": "button-down", "colors": ["red"],'
+        ' "pattern": "solid", "material": "cotton", "style": ["casual"], "confidence": 0.9,'
+        ' "box": {"left": 27, "top": 13, "right": 73, "bottom": 44},'
+        ' "polygon": [[28, 14], [72, 14], [72, 43], [28, 43]]},'
+        ' {"type": "shoes", "colors": ["black"], "confidence": 0.8,'
+        ' "box": {"left": 30, "top": 80, "right": 45, "bottom": 95},'
+        ' "polygon": [[1, 1], [2, 1], [2, 2], [1, 2]]}]}'
+    )
+    garments = parse_detection(reply)
+
+    assert len(garments) == 2
+    shirt, shoes = garments
+    assert shirt.subtype == "button-down"
+    assert shirt.pattern == "solid"
+    assert shirt.material == "cotton"
+    assert shirt.style == ("casual",)
+    assert len(shirt.polygon) == 4
+    assert shirt.polygon[0] == (0.28, 0.14)
+    # The shoe outline covers ~nothing next to its box, so it is discarded.
+    assert shoes.polygon == ()

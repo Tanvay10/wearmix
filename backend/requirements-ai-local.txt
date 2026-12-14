@@ -1,0 +1,5 @@
+# Optional local vision stack. Install only after review of the exact checkpoint
+# source and its commercial-use license. These do not download model weights.
+rfdetr>=1.2,<2
+open_clip_torch>=2.32,<3
+torch>=2.5,<3

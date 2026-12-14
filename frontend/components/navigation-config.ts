@@ -1,0 +1,62 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  History,
+  Home,
+  LayoutGrid,
+  Settings,
+  Shirt,
+  Sparkles,
+  ShoppingBag,
+} from 'lucide-react';
+
+export interface DashboardNavigationItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+export interface DashboardNavigationGroup {
+  name: string;
+  items: DashboardNavigationItem[];
+}
+
+export function getDashboardNavigation(t: (key: string) => string): DashboardNavigationGroup[] {
+  return [
+    {
+      name: t('discoverSection'),
+      items: [
+        { name: t('dashboard'), href: '/dashboard', icon: Home },
+        { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
+        { name: t('beforeBuy'), href: '/dashboard/before-buy', icon: ShoppingBag },
+        { name: t('virtualTryOn'), href: '/dashboard/try-on', icon: Shirt },
+      ],
+    },
+    {
+      name: t('closetSection'),
+      items: [
+        { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
+        { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
+      ],
+    },
+    {
+      name: t('insightsSection'),
+      items: [
+        { name: t('history'), href: '/dashboard/history', icon: History },
+        { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
+      ],
+    },
+    {
+      name: t('accountSection'),
+      items: [
+        { name: t('settings'), href: '/dashboard/settings', icon: Settings },
+      ],
+    },
+  ];
+}
+
+export function isDashboardRouteActive(pathname: string, href: string): boolean {
+  if (href === '/dashboard') return pathname === href;
+  if (href === '/dashboard/family') return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

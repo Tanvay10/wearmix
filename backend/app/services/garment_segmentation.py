@@ -1,0 +1,331 @@
+"""Cut one garment out of a photo as a transparent product image.
+
+Provider order (each step is optional and failure-tolerant):
+
+1. The vision model's approximate polygon (see ``garment_detector``) — the outline
+   of the garment itself, never a rectangle.
+2. The project's existing local background-removal model (rembg/u2net, already used
+   for whole-item background removal) run on the padded crop, intersected with the
+   polygon so background corners the polygon overincludes are trimmed to the real
+   garment edge. Without a polygon the rembg alpha is the mask.
+3. A feathered rectangular fallback — flagged ``needs_review`` — when neither is
+   available, so a split never fails wholesale over one hard garment.
+
+No SAM2 and no generative replacement: every output pixel comes from the user's
+own photo. Results carry extraction metrics; low quality is reported, never hidden.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from dataclasses import dataclass, field
+from io import BytesIO
+
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+logger = logging.getLogger(__name__)
+
+CROP_PADDING = 0.10
+PREVIEW_SIZE = 1200
+PREVIEW_BACKGROUND = (246, 244, 239)
+PREVIEW_FIT = 0.86
+MIN_GARMENT_SIDE_PX = 24
+METHOD_VERSION = "polygon-rembg-v1"
+
+
+@dataclass(frozen=True)
+class SegmentationResult:
+    cutout: Image.Image  # RGBA, trimmed to the garment
+    preview: Image.Image  # RGB, neutral canvas
+    crop_jpeg: bytes  # padded rectangular crop (review fallback asset)
+    method: str  # polygon | rembg | polygon_rembg | crop_fallback
+    coverage: float  # share of the padded crop covered by alpha > 25
+    fill: float  # alpha area / its own bounding box area
+    edge_touch: float  # share of crop border covered by alpha (clipped garment?)
+    quality: float  # 0..1
+    needs_review: bool
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+    cache_key: str = ""
+    confidence: float | None = None
+
+    def as_dict(self) -> dict:
+        return {
+            "method": self.method,
+            "version": METHOD_VERSION,
+            "coverage": round(self.coverage, 4),
+            "fill": round(self.fill, 4),
+            "edge_touch": round(self.edge_touch, 4),
+            "quality": round(self.quality, 3),
+            "needs_review": self.needs_review,
+            "warnings": list(self.warnings),
+            "cache_key": self.cache_key,
+            "confidence": self.confidence,
+        }
+
+
+def _padded_box(image_size: tuple[int, int], left: float, top: float, width: float, height: float):
+    full_w, full_h = image_size
+    x0, y0 = left * full_w, top * full_h
+    x1, y1 = x0 + width * full_w, y0 + height * full_h
+    pad = CROP_PADDING * max(x1 - x0, y1 - y0)
+    return (
+        max(int(x0 - pad), 0),
+        max(int(y0 - pad), 0),
+        min(int(x1 + pad) + 1, full_w),
+        min(int(y1 + pad) + 1, full_h),
+    )
+
+
+def _mask_from_polygon(
+    size: tuple[int, int],
+    crop_box: tuple[int, int, int, int],
+    image_size: tuple[int, int],
+    polygon: list[tuple[float, float]],
+) -> Image.Image.Image:
+    full_w, full_h = image_size
+    mask = Image.new("L", size, 0)
+    draw = ImageDraw.Draw(mask)
+    points = [(x * full_w - crop_box[0], y * full_h - crop_box[1]) for x, y in polygon]
+    draw.polygon(points, fill=255)
+    return mask
+
+
+def _erode(mask: Image.Image, passes: int = 1) -> Image.Image.Image:
+    # MinFilter shrinks the white region by one pixel per pass: trims the
+    # background-coloured halo a polygon edge tends to include.
+    for _ in range(passes):
+        mask = mask.filter(ImageFilter.MinFilter(3))
+    return mask
+
+
+def _feather(mask: Image.Image) -> Image.Image.Image:
+    radius = max(1.0, min(3.0, min(mask.size) * 0.004))
+    return mask.filter(ImageFilter.GaussianBlur(radius))
+
+
+def _coverage(mask: Image.Image) -> float:
+    hist = mask.histogram()
+    total = sum(hist) or 1
+    return sum(hist[26:]) / total
+
+
+def _edge_touch(mask: Image.Image) -> float:
+    w, h = mask.size
+    if w < 3 or h < 3:
+        return 0.0
+    px = mask.load()
+    border = [px[x, 0] for x in range(w)] + [px[x, h - 1] for x in range(w)]
+    border += [px[0, y] for y in range(h)] + [px[w - 1, y] for y in range(h)]
+    return sum(1 for v in border if v > 25) / len(border)
+
+
+def compose_preview(cutout_rgba: Image.Image) -> Image.Image.Image:
+    """Centre the garment on a fixed neutral canvas, aspect preserved, ~86% fit."""
+    canvas = Image.new("RGB", (PREVIEW_SIZE, PREVIEW_SIZE), PREVIEW_BACKGROUND)
+    garment = cutout_rgba.copy()
+    garment.thumbnail(
+        (int(PREVIEW_SIZE * PREVIEW_FIT), int(PREVIEW_SIZE * PREVIEW_FIT)), Image.Resampling.LANCZOS
+    )
+    offset = ((PREVIEW_SIZE - garment.width) // 2, (PREVIEW_SIZE - garment.height) // 2)
+    if garment.mode == "RGBA":
+        canvas.paste(garment, offset, garment.split()[3])
+    else:
+        canvas.paste(garment.convert("RGBA"), offset)
+    return canvas
+
+
+def to_cutout_webp(cutout_rgba: Image.Image) -> bytes:
+    out = BytesIO()
+    # Lossless so exact garment colours survive; a transparent margin keeps the
+    # alpha channel (libwebp drops it for fully opaque images) and gives the
+    # garment breathing room wherever it is displayed.
+    padded = ImageOps.expand(cutout_rgba.convert("RGBA"), border=16, fill=(0, 0, 0, 0))
+    padded.save(out, format="WEBP", lossless=True, method=6)
+    return out.getvalue()
+
+
+def _assess(
+    *,
+    method: str,
+    coverage: float,
+    fill: float,
+    edge_touch: float,
+    confidence: float | None,
+    warnings: list[str],
+) -> tuple[float, bool]:
+    needs_review = False
+    if method == "crop_fallback":
+        needs_review = True
+        warnings.append("mask_unavailable")
+    if coverage < 0.03:
+        needs_review = True
+        warnings.append("mostly_transparent")
+    elif coverage > 0.97:
+        needs_review = True
+        warnings.append("background_not_removed")
+    if edge_touch > 0.05:
+        needs_review = True
+        warnings.append("garment_clipped_at_edge")
+    if confidence is not None and confidence < 0.45:
+        needs_review = True
+        warnings.append("low_detection_confidence")
+
+    if coverage <= 0:
+        coverage_score = 0.0
+    elif 0.15 <= coverage <= 0.90:
+        coverage_score = 1.0
+    else:
+        coverage_score = 0.4
+    fill_score = 1.0 if 0.35 <= fill <= 1.0 else 0.5
+    quality = coverage_score * 0.5 + fill_score * 0.3 + (1.0 - min(edge_touch * 4, 1.0)) * 0.2
+    if confidence is not None:
+        quality = quality * 0.8 + confidence * 0.2
+    if needs_review:
+        quality = min(quality, 0.49)
+    return round(max(0.0, min(1.0, quality)), 3), needs_review
+
+
+class GarmentSegmenter:
+    """Segmentation provider seam: swap the rembg refine step without touching callers."""
+
+    def __init__(self, bg_provider=None):
+        self._bg_provider = bg_provider
+        self._cache: dict[str, SegmentationResult] = {}
+
+    def _rembg_alpha(self, crop_rgb: Image.Image) -> Image.Image.Image | None:
+        try:
+            if self._bg_provider is None:
+                from app.services.background_removal import get_provider
+
+                self._bg_provider = get_provider()
+            result = self._bg_provider.remove(crop_rgb.copy())
+            if result.mode != "RGBA":
+                result = result.convert("RGBA")
+            return result.split()[3]
+        except Exception as e:
+            logger.warning("Garment segmentation refine unavailable: %s", type(e).__name__)
+            return None
+
+    def cache_key(
+        self,
+        source_size: tuple[int, int],
+        box: tuple[float, float, float, float],
+        polygon: list[tuple[float, float]] | None,
+    ) -> str:
+        material = f"{METHOD_VERSION}|{source_size}|{[round(v, 4) for v in box]}|"
+        material += ",".join(f"{x:.3f}:{y:.3f}" for x, y in (polygon or []))
+        return hashlib.sha256(material.encode()).hexdigest()[:24]
+
+    def extract(
+        self,
+        source: Image.Image,
+        *,
+        left: float,
+        top: float,
+        width: float,
+        height: float,
+        polygon: list[tuple[float, float]] | tuple[tuple[float, float], ...] | None = None,
+        confidence: float | None = None,
+    ) -> SegmentationResult:
+        """Cut ``box`` out of ``source`` (PIL RGB image already EXIF-transposed)."""
+        source = ImageOps.exif_transpose(source).convert("RGB")
+        key = self.cache_key(
+            source.size, (left, top, width, height), list(polygon) if polygon else None
+        )
+        if key in self._cache:
+            return self._cache[key]
+
+        box_px = _padded_box(source.size, left, top, width, height)
+        crop = source.crop(box_px)
+        warnings: list[str] = []
+
+        crop_bytes = BytesIO()
+        crop.save(crop_bytes, format="JPEG", quality=90, optimize=True)
+        crop_jpeg = crop_bytes.getvalue()
+
+        polygon_mask: Image.Image.Image | None = None
+        if polygon and len(polygon) >= 3:
+            polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, list(polygon))
+
+        rembg_alpha = self._rembg_alpha(crop)
+
+        method: str
+        mask: Image.Image.Image
+        if polygon_mask is not None and rembg_alpha is not None:
+            # Keep the garment the model outlined, trimmed where the local model
+            # is confident the pixel is background.
+            refined = ImageChops_refine(polygon_mask, rembg_alpha)
+            mask = refined
+            method = "polygon_rembg"
+        elif polygon_mask is not None:
+            mask = polygon_mask
+            method = "polygon"
+        elif rembg_alpha is not None:
+            opened = rembg_alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+            mask = opened
+            method = "rembg"
+        else:
+            mask = Image.new("L", crop.size, 255)
+            method = "crop_fallback"
+
+        if method != "crop_fallback":
+            mask = _erode(mask, passes=1)
+        mask = _feather(mask)
+
+        coverage = _coverage(mask)
+        edge_touch = _edge_touch(mask)
+        bbox = mask.getbbox()
+        if bbox is None:
+            # Nothing survived: present the crop honestly as a fallback.
+            mask = Image.new("L", crop.size, 255)
+            method = "crop_fallback"
+            coverage, edge_touch = 1.0, 1.0
+        alpha_area = coverage * crop.size[0] * crop.size[1]
+        trimmed = crop.copy()
+        if mask.getbbox() is not None:
+            area_w = max(1, mask.getbbox()[2] - mask.getbbox()[0])
+            area_h = max(1, mask.getbbox()[3] - mask.getbbox()[1])
+            fill = alpha_area / (area_w * area_h) if area_w and area_h else 0.0
+        else:
+            fill = 0.0
+
+        rgba = crop.convert("RGBA")
+        rgba.putalpha(mask)
+        if mask.getbbox() is not None:
+            rgba = rgba.crop(mask.getbbox())
+
+        quality, needs_review = _assess(
+            method=method,
+            coverage=coverage,
+            fill=fill,
+            edge_touch=edge_touch,
+            confidence=confidence,
+            warnings=warnings,
+        )
+
+        result = SegmentationResult(
+            cutout=rgba,
+            preview=compose_preview(rgba),
+            crop_jpeg=crop_jpeg,
+            method=method,
+            coverage=coverage,
+            fill=fill,
+            edge_touch=edge_touch,
+            quality=quality,
+            needs_review=needs_review,
+            warnings=tuple(dict.fromkeys(warnings)),
+            cache_key=key,
+            confidence=confidence,
+        )
+        self._cache[key] = result
+        return result
+
+
+def ImageChops_refine(polygon_mask: Image.Image.Image, rembg_alpha: Image.Image.Image) -> Image.Image.Image:
+    from PIL import ImageChops
+
+    # Where rembg is confidently background (<10), drop the pixel; elsewhere keep
+    # the polygon. point() thresholds rembg into keep/cut at 10/255.
+    cut_background = rembg_alpha.point(lambda v: 0 if v < 10 else 255)
+    return ImageChops.multiply(polygon_mask, cut_background)

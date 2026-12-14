@@ -1,0 +1,266 @@
+# Every process built from the backend image loads the same Settings, so they all
+# merge this one block. A key added to a single service never reaches the others,
+# and the worker that sends notifications needs APP_URL and SMTP_* as much as the API.
+x-backend-env: &backend-env
+  DEBUG: ${DEBUG:-false}
+  PUID: ${PUID:-1000}
+  PGID: ${PGID:-1000}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wardrobe}:${POSTGRES_PASSWORD:-wardrobe}@postgres:5432/${POSTGRES_DB:-wardrobe}
+  REDIS_URL: redis://redis:6379/0
+  SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+  STORAGE_PATH: /data/wardrobe
+  IMAGE_STORAGE_PROVIDER: ${IMAGE_STORAGE_PROVIDER:-local}
+  BETA_REGISTRATION_ENABLED: ${BETA_REGISTRATION_ENABLED:-false}
+  BETA_CAPACITY: ${BETA_CAPACITY:-500}
+  BETA_ADMIN_USER_IDS: ${BETA_ADMIN_USER_IDS:-}
+  BETA_FRONTEND_URL: ${BETA_FRONTEND_URL:-http://localhost:3000}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+  CLOUDINARY_UPLOAD_MAX_BYTES: ${CLOUDINARY_UPLOAD_MAX_BYTES:-20971520}
+  DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-5}
+  DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:-5}
+  APP_URL: ${APP_URL:-}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  AI_PROVIDER: ${AI_PROVIDER:-gemini}
+  AI_BASE_URL: ${AI_BASE_URL:-}
+  AI_API_KEY: ${AI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_PAID_TIER_CONFIRMED: ${GEMINI_PAID_TIER_CONFIRMED:-false}
+  GEMINI_ALLOW_FREE_DEV: ${GEMINI_ALLOW_FREE_DEV:-false}
+  AI_VISION_MODEL: ${AI_VISION_MODEL:-gemini-2.5-flash-lite}
+  AI_TEXT_MODEL: ${AI_TEXT_MODEL:-gemini-2.5-flash-lite}
+  AI_MONTHLY_BUDGET_INR: ${AI_MONTHLY_BUDGET_INR:-500}
+  AI_FREE_USES: ${AI_FREE_USES:-1}
+  AI_USES_PER_REFERRAL: ${AI_USES_PER_REFERRAL:-0}
+  AI_USD_TO_INR: ${AI_USD_TO_INR:-92.5}
+  GEMINI_INPUT_USD_PER_MILLION: ${GEMINI_INPUT_USD_PER_MILLION:-0.10}
+  GEMINI_OUTPUT_USD_PER_MILLION: ${GEMINI_OUTPUT_USD_PER_MILLION:-0.40}
+  AI_OPENAI_COMPATIBLE_ESTIMATE_PER_REQUEST_INR: ${AI_OPENAI_COMPATIBLE_ESTIMATE_PER_REQUEST_INR:-1}
+  AI_IMAGE_ESTIMATE_PER_REQUEST_INR: ${AI_IMAGE_ESTIMATE_PER_REQUEST_INR:-20}
+  AI_USAGE_ADMIN_USER_IDS: ${AI_USAGE_ADMIN_USER_IDS:-}
+  AI_BUDGET_ALERT_THRESHOLDS: ${AI_BUDGET_ALERT_THRESHOLDS:-50,80,100}
+  AI_USAGE_ALERT_WEBHOOK_URL: ${AI_USAGE_ALERT_WEBHOOK_URL:-}
+  AI_CIRCUIT_BREAKER_FAILURES: ${AI_CIRCUIT_BREAKER_FAILURES:-5}
+  AI_CIRCUIT_BREAKER_SECONDS: ${AI_CIRCUIT_BREAKER_SECONDS:-300}
+  OUTFIT_RECOMMENDATION_MODE: ${OUTFIT_RECOMMENDATION_MODE:-local}
+  PAIRING_RECOMMENDATION_MODE: ${PAIRING_RECOMMENDATION_MODE:-local}
+  GARMENT_DETECTOR_PROVIDER: ${GARMENT_DETECTOR_PROVIDER:-gemini}
+  RFDETR_CHECKPOINT_PATH: ${RFDETR_CHECKPOINT_PATH:-}
+  RFDETR_CLASS_NAMES: ${RFDETR_CLASS_NAMES:-}
+  OPENCLIP_ENABLED: ${OPENCLIP_ENABLED:-false}
+  OPENCLIP_MODEL: ${OPENCLIP_MODEL:-ViT-B-32}
+  OPENCLIP_CHECKPOINT_PATH: ${OPENCLIP_CHECKPOINT_PATH:-}
+  OPENCLIP_WEIGHTS_LICENSE_CONFIRMED: ${OPENCLIP_WEIGHTS_LICENSE_CONFIRMED:-false}
+  VIRTUAL_TRYON_PROVIDER: ${VIRTUAL_TRYON_PROVIDER:-disabled}
+  FASHN_API_KEY: ${FASHN_API_KEY:-}
+  FASHN_MODEL: ${FASHN_MODEL:-tryon-v1.6}
+  FASHN_CREDIT_COST_USD: ${FASHN_CREDIT_COST_USD:-0.075}
+  FASHN_MONTHLY_CREDIT_LIMIT: ${FASHN_MONTHLY_CREDIT_LIMIT:-0}
+  AI_IMAGE_GENERATION_ENABLED: ${AI_IMAGE_GENERATION_ENABLED:-false}
+  AI_IMAGE_PROVIDER: ${AI_IMAGE_PROVIDER:-disabled}
+  AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2}
+  AI_GARMENT_IMAGE_QUALITY: ${AI_GARMENT_IMAGE_QUALITY:-low}
+  AI_VISION_MAX_SIDE: ${AI_VISION_MAX_SIDE:-448}
+  AI_VISION_JPEG_QUALITY: ${AI_VISION_JPEG_QUALITY:-76}
+  AI_DAILY_TEXT_REQUEST_LIMIT: ${AI_DAILY_TEXT_REQUEST_LIMIT:-20}
+  AI_DAILY_VISION_REQUEST_LIMIT: ${AI_DAILY_VISION_REQUEST_LIMIT:-80}
+  AI_DAILY_IMAGE_REQUEST_LIMIT: ${AI_DAILY_IMAGE_REQUEST_LIMIT:-5}
+  AI_GLOBAL_DAILY_TEXT_REQUEST_LIMIT: ${AI_GLOBAL_DAILY_TEXT_REQUEST_LIMIT:-200}
+  AI_GLOBAL_DAILY_VISION_REQUEST_LIMIT: ${AI_GLOBAL_DAILY_VISION_REQUEST_LIMIT:-500}
+  AI_GLOBAL_DAILY_IMAGE_REQUEST_LIMIT: ${AI_GLOBAL_DAILY_IMAGE_REQUEST_LIMIT:-15}
+  AI_MAX_ENDPOINTS_PER_REQUEST: ${AI_MAX_ENDPOINTS_PER_REQUEST:-2}
+  AI_MAX_ITEMS_IN_PROMPT: ${AI_MAX_ITEMS_IN_PROMPT:-60}
+  VIRTUAL_TRYON_DAILY_LIMIT: ${VIRTUAL_TRYON_DAILY_LIMIT:-3}
+  VIRTUAL_TRYON_MONTHLY_LIMIT: ${VIRTUAL_TRYON_MONTHLY_LIMIT:-20}
+  VIRTUAL_TRYON_CONCURRENCY: ${VIRTUAL_TRYON_CONCURRENCY:-1}
+  VIRTUAL_TRYON_JOB_TIMEOUT: ${VIRTUAL_TRYON_JOB_TIMEOUT:-300}
+  STORAGE_CLEANUP_GRACE_HOURS: ${STORAGE_CLEANUP_GRACE_HOURS:-24}
+  AI_TIMEOUT: ${AI_TIMEOUT:-}
+  AI_MAX_RETRIES: ${AI_MAX_RETRIES:-1}
+  AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1600}
+  AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-1}
+  AI_RETRY_COOLDOWN_SECONDS: ${AI_RETRY_COOLDOWN_SECONDS:-}
+  AI_INTERNAL_ENABLED: ${AI_INTERNAL_ENABLED:-true}
+  AI_VISION_ENABLED: ${AI_VISION_ENABLED:-}
+  AI_TEXT_ENABLED: ${AI_TEXT_ENABLED:-}
+  AI_UI_ENABLED: ${AI_UI_ENABLED:-}
+  AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-none}
+  MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-50}
+  MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-}
+  MAX_BULK_ACTION_COUNT: ${MAX_BULK_ACTION_COUNT:-}
+  BG_REMOVAL_PROVIDER: ${BG_REMOVAL_PROVIDER:-rembg}
+  BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2net}
+  BG_REMOVAL_URL: ${BG_REMOVAL_URL:-}
+  NTFY_SERVER: ${NTFY_SERVER:-}
+  NTFY_TOKEN: ${NTFY_TOKEN:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-}
+  SMTP_FROM_NAME: ${SMTP_FROM_NAME:-}
+  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: wardrobe-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wardrobe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wardrobe}
+      POSTGRES_DB: ${POSTGRES_DB:-wardrobe}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wardrobe}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Redis for job queue
+  redis:
+    image: redis:7-alpine
+    container_name: wardrobe-redis
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # FastAPI Backend
+  backend:
+    image: wearmix-backend:latest
+    build:
+      context: ./backend
+    container_name: wardrobe-backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *backend-env
+      CORS_ORIGINS: '["http://localhost:3000", "http://frontend:3000"]'
+      # 0 because clients reach the frontend and API directly here, so any X-Forwarded-For is
+      # theirs; set 1 once a proxy is the only way in (README: Client IPs behind a reverse proxy)
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
+    volumes:
+      - wardrobe_data:/data/wardrobe
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Next.js Frontend
+  frontend:
+    image: wearmix-frontend:latest
+    build:
+      context: ./frontend
+    container_name: wardrobe-frontend
+    environment:
+      # NEXT_PUBLIC_API_URL is the pre-1.6 name, still honored so existing .env files keep working.
+      BACKEND_URL: ${BACKEND_URL:-${NEXT_PUBLIC_API_URL:-http://backend:8000}}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-me-in-production}
+      DEV_MODE: ${DEBUG:-false}
+      NODE_EXTRA_CA_CERTS: ${NODE_EXTRA_CA_CERTS:-}
+      PUID: ${PUID:-1001}
+      PGID: ${PGID:-1001}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+# Background Worker for AI Tagging
+  worker:
+    image: wearmix-backend:latest
+    build:
+      context: ./backend
+    container_name: wardrobe-worker
+    command: arq app.workers.worker.WorkerSettings
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *backend-env
+    volumes:
+      - wardrobe_data:/data/wardrobe
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Local image work (rotation, background removal) on its own queue, so a bulk
+# batch of it cannot block AI tagging behind it.
+  image-worker:
+    image: wearmix-backend:latest
+    build:
+      context: ./backend
+    container_name: wardrobe-image-worker
+    command: arq app.workers.image_worker.ImageWorkerSettings
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *backend-env
+      IMAGE_WORKER_CONCURRENCY: ${IMAGE_WORKER_CONCURRENCY:-1}
+      BG_REMOVAL_API_KEY: ${BG_REMOVAL_API_KEY:-}
+    volumes:
+      - wardrobe_data:/data/wardrobe
+      - rembg_models:/opt/rembg/models
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  tryon-worker:
+    image: wearmix-backend:latest
+    build:
+      context: ./backend
+    container_name: wardrobe-tryon-worker
+    command: arq app.workers.virtual_tryon_worker.VirtualTryOnWorkerSettings
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *backend-env
+    volumes:
+      - wardrobe_data:/data/wardrobe
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  wardrobe_data:
+  rembg_models:
