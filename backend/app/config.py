@@ -181,6 +181,7 @@ class Settings(BaseSettings):
     # Floor matches arq's own max retry_delay_seconds (tagging.py), so a manual
     # retry is never permitted inside a spacing window arq already exhausted.
     ai_retry_cooldown_seconds: int = Field(default=120, ge=0)
+    worker_cron_jobs_enabled: bool = True
 
     # Weather
     openmeteo_url: str = Field(default="https://api.open-meteo.com/v1")

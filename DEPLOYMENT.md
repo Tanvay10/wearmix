@@ -119,6 +119,8 @@ docker compose -f docker-compose.ec2.yml ps
 
 Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2. The background `worker` and `image-worker` services are in the `optional-workers` profile and are not started by the default `up -d`; enable them when ready with `docker compose -f docker-compose.ec2.yml --profile optional-workers up -d worker image-worker`. While disabled, queued tagging, scheduled jobs and image processing will not run.
 
+EC2 disables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=false`); this stops scheduled notification checks, wash reminders, learning-profile refreshes, stale-item recovery, and deferred-storage cleanup. Manually queued worker jobs remain available. Set `WORKER_CRON_JOBS_ENABLED=true` in `.env` to re-enable these schedules, then recreate the worker.
+
 The EC2 build sets `BAKE_REMBG_MODEL=false` to avoid loading the 176 MB U2Net model during image construction. The optional image worker downloads it into the persistent `rembg_models` volume on first use when enabled, so allow sufficient disk and memory before turning that worker on.
 
 ## 6. Configure Vercel

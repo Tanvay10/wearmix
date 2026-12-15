@@ -142,6 +142,21 @@ async def shutdown(ctx: dict) -> None:
     await close_db(ctx)
 
 
+def get_cron_jobs():
+    if not get_settings().worker_cron_jobs_enabled:
+        logger.info("Worker cron jobs disabled by configuration")
+        return []
+
+    return [
+        cron(retry_failed_notifications, minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
+        cron(check_scheduled_notifications, minute=None),
+        cron(check_wash_reminders, minute=15, hour={0, 6, 12, 18}),
+        cron(update_learning_profiles, minute=30, hour=None),
+        cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
+        cron(cleanup_deferred_storage, minute={5, 35}),
+    ]
+
+
 class WorkerSettings:
     functions = [
         tag_item_image,
@@ -152,14 +167,7 @@ class WorkerSettings:
         update_learning_profiles,
     ]
 
-    cron_jobs = [
-        cron(retry_failed_notifications, minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
-        cron(check_scheduled_notifications, minute=None),
-        cron(check_wash_reminders, minute=15, hour={0, 6, 12, 18}),
-        cron(update_learning_profiles, minute=30, hour=None),
-        cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
-        cron(cleanup_deferred_storage, minute={5, 35}),
-    ]
+    cron_jobs = get_cron_jobs()
 
     on_startup = startup
     on_shutdown = shutdown
