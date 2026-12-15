@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "KI-Anfragen sind pausiert, da das Nutzungslimit nicht geprüft werden konnte. Bitte später erneut versuchen.",
   "INVALID_VERIFICATION_TOKEN": "Dieser Bestätigungslink ist ungültig.",
   "VERIFICATION_TOKEN_EXPIRED": "Dieser Bestätigungslink ist abgelaufen. Fordere einen neuen an.",
-  "AI_USAGE_LIMIT_REACHED": "KI-Nutzungslimit erreicht. Lade einen Freund zu Wearmix ein, um mehr KI-Analysen zu erhalten."
+  "AI_USAGE_LIMIT_REACHED": "KI-Nutzungslimit erreicht. Lade einen Freund zu Wearmix ein, um mehr KI-Analysen zu erhalten.",
+  "INVALID_RESET_TOKEN": "Dieser Link zum Zurücksetzen ist ungültig.",
+  "RESET_TOKEN_EXPIRED": "Dieser Link zum Zurücksetzen ist abgelaufen. Fordere einen neuen an."
 }

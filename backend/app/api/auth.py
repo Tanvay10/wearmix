@@ -19,10 +19,12 @@ from app.schemas.user import (
     AuthConfigResponse,
     AuthStatusResponse,
     AuthTokenResponse,
+    ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
     RegisterResponse,
     ResendVerificationRequest,
+    ResetPasswordRequest,
     UserResponse,
     VerifyEmailRequest,
     VerifyEmailResponse,
@@ -38,6 +40,11 @@ from app.services.email_verification import (
     issue_verification_token,
     send_verification_email,
     verify_email_token,
+)
+from app.services.password_reset import (
+    issue_reset_token,
+    reset_password_with_token,
+    send_reset_email,
 )
 from app.services.user_service import UserEmailConflictError, UserService
 from app.utils.auth import get_current_user
@@ -165,6 +172,35 @@ async def login(
         onboarding_completed=user.onboarding_completed,
         access_token=create_access_token(user.id, identity_id),
     )
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    request: Request,
+    payload: ForgotPasswordRequest,
+    db: DbSession,
+) -> dict:
+    await rate_limit_by_ip(request, "auth_forgot_password", 5, 60)
+    # Generic response either way: never reveal whether the email has an account.
+    user = await UserService(db).get_by_email(str(payload.email).strip().lower())
+    if user is not None and user.password_hash:
+        token = await issue_reset_token(db, user)
+        await send_reset_email(user, token)
+    return {"sent": True}
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request: Request,
+    payload: ResetPasswordRequest,
+    db: DbSession,
+) -> dict:
+    await rate_limit_by_ip(request, "auth_reset_password", 20, 60)
+    user = await reset_password_with_token(db, payload.token, payload.password)
+    # Proving inbox control via the reset link also verifies the address; a
+    # referred signup earns its credit here if it had not verified before.
+    await credit_referral_on_verification(db, user)
+    return {"reset": True}
 
 
 @router.get("/referral")

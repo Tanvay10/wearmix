@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "Les requêtes IA sont suspendues, car la limite d’utilisation n’a pas pu être vérifiée. Réessayez bientôt.",
   "INVALID_VERIFICATION_TOKEN": "Ce lien de vérification est invalide.",
   "VERIFICATION_TOKEN_EXPIRED": "Ce lien de vérification a expiré. Demandez-en un nouveau.",
-  "AI_USAGE_LIMIT_REACHED": "Limite d'utilisation de l'IA atteinte. Invitez un ami à Wearmix pour obtenir plus d'analyses IA."
+  "AI_USAGE_LIMIT_REACHED": "Limite d'utilisation de l'IA atteinte. Invitez un ami à Wearmix pour obtenir plus d'analyses IA.",
+  "INVALID_RESET_TOKEN": "Ce lien de réinitialisation est invalide.",
+  "RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau."
 }

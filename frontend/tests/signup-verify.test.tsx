@@ -125,3 +125,57 @@ describe('verify-email page', () => {
     await waitFor(() => expect(screen.getByText('verifyEmailExpired')).toBeInTheDocument())
   })
 })
+
+import ForgotPasswordPage from '@/app/forgot-password/page'
+import ResetPasswordPage from '@/app/reset-password/page'
+
+describe('forgot password page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    global.fetch = vi.fn(async () => jsonResponse(true, { sent: true })) as unknown as typeof fetch
+  })
+
+  it('always shows the generic sent message after submit', async () => {
+    render(<ForgotPasswordPage />)
+    fireEvent.change(await screen.findByLabelText('email'), {
+      target: { value: 'a@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /sendResetLink/ }))
+    expect(await screen.findByText('resetEmailSent')).toBeInTheDocument()
+  })
+})
+
+describe('reset password page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    nav.params = new URLSearchParams('token=reset-token')
+  })
+
+  it('resets the password and shows success', async () => {
+    global.fetch = vi.fn(async () => jsonResponse(true, { reset: true })) as unknown as typeof fetch
+    render(<ResetPasswordPage />)
+    fireEvent.change(await screen.findByLabelText('newPassword'), {
+      target: { value: 'brand-new-password-2' },
+    })
+    fireEvent.change(screen.getByLabelText('confirmPassword'), {
+      target: { value: 'brand-new-password-2' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /resetPasswordButton/ }))
+    expect(await screen.findByText('resetSuccess')).toBeInTheDocument()
+  })
+
+  it('shows the expired message for an expired token', async () => {
+    global.fetch = vi.fn(async () =>
+      jsonResponse(false, { error_code: 'RESET_TOKEN_EXPIRED' }),
+    ) as unknown as typeof fetch
+    render(<ResetPasswordPage />)
+    fireEvent.change(await screen.findByLabelText('newPassword'), {
+      target: { value: 'brand-new-password-2' },
+    })
+    fireEvent.change(screen.getByLabelText('confirmPassword'), {
+      target: { value: 'brand-new-password-2' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /resetPasswordButton/ }))
+    expect(await screen.findByText('resetExpired')).toBeInTheDocument()
+  })
+})

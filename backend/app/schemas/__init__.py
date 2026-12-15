@@ -26,10 +26,12 @@ from app.schemas.item import (
 )
 from app.schemas.user import (
     AuthTokenResponse,
+    ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
     RegisterResponse,
     ResendVerificationRequest,
+    ResetPasswordRequest,
     SessionUser,
     UserResponse,
     VerifyEmailRequest,
@@ -46,6 +48,8 @@ __all__ = [
     "RegisterRequest",
     "RegisterResponse",
     "ResendVerificationRequest",
+    "ForgotPasswordRequest",
+    "ResetPasswordRequest",
     "VerifyEmailRequest",
     "VerifyEmailResponse",
     "ArchiveRequest",

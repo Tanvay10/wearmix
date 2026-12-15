@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "Le richieste IA sono sospese perché non è stato possibile verificare il limite. Riprova tra poco.",
   "INVALID_VERIFICATION_TOKEN": "Questo link di verifica non è valido.",
   "VERIFICATION_TOKEN_EXPIRED": "Questo link di verifica è scaduto. Richiedine uno nuovo.",
-  "AI_USAGE_LIMIT_REACHED": "Limite di utilizzo IA raggiunto. Invita un amico su Wearmix per ottenere più analisi IA."
+  "AI_USAGE_LIMIT_REACHED": "Limite di utilizzo IA raggiunto. Invita un amico su Wearmix per ottenere più analisi IA.",
+  "INVALID_RESET_TOKEN": "Questo link di reimpostazione non è valido.",
+  "RESET_TOKEN_EXPIRED": "Questo link di reimpostazione è scaduto. Richiedine uno nuovo."
 }

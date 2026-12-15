@@ -110,9 +110,14 @@ function LoginContent() {
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="password" className="block text-sm font-medium">
-            {t('password')}
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="block text-sm font-medium">
+              {t('password')}
+            </label>
+            <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+              {t('forgotPassword')}
+            </Link>
+          </div>
           <input
             id="password"
             type="password"

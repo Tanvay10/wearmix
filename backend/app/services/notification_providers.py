@@ -406,8 +406,11 @@ class EmailMessage:
     text_body: str = ""
 
 
+MAILTRAP_SEND_URL = "https://send.api.mailtrap.io/api/send"
+
+
 class EmailProvider:
-    def __init__(self, config: EmailConfig):
+    def __init__(self, config: EmailConfig, *, transport: httpx.AsyncBaseTransport | None = None):
         settings = get_settings()
         self.to_address = config.address
         self.smtp_host = settings.smtp_host
@@ -417,11 +420,59 @@ class EmailProvider:
         self.smtp_use_tls = settings.smtp_use_tls
         self.from_name = settings.smtp_from_name
         self.from_email = settings.smtp_from_email or self.smtp_user
+        self.mailtrap_api_key = getattr(settings, "mailtrap_api_key", None) or None
+        self._transport = transport
 
     # SMTP_USER is optional so a relay that accepts mail without AUTH can be used, but the sender
-    # address still has to come from SMTP_FROM_EMAIL or SMTP_USER.
+    # address still has to come from SMTP_FROM_EMAIL or SMTP_USER. With a Mailtrap API key the
+    # HTTP API is used instead and SMTP settings are not consulted.
     def is_configured(self) -> bool:
+        if self.mailtrap_api_key:
+            return bool(self.from_email)
         return bool(self.smtp_host and self.from_email)
+
+    async def _send_via_mailtrap(self, message: EmailMessage) -> dict:
+        """Send via the Mailtrap HTTP API (same payload as the JS `mailtrap` client)."""
+        payload = {
+            "from": {"email": self.from_email, "name": self.from_name},
+            "to": [{"email": message.to}],
+            "subject": flatten_control_characters(message.subject),
+            "text": message.text_body or None,
+            "html": message.html_body or None,
+        }
+        payload = {key: value for key, value in payload.items() if value is not None}
+        try:
+            async with httpx.AsyncClient(
+                timeout=30, follow_redirects=True, transport=self._transport
+            ) as client:
+                response = await client.post(
+                    MAILTRAP_SEND_URL,
+                    json=payload,
+                    headers={
+                        "Authorization": f"Bearer {self.mailtrap_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                )
+                response.raise_for_status()
+            return {"success": True}
+        except httpx.HTTPStatusError as e:
+            logger.warning("Mailtrap send failed: HTTP %s", e.response.status_code)
+            return {
+                "success": False,
+                "error": f"Mailtrap rejected the email (HTTP {e.response.status_code})",
+                "failure": NotificationSendError(
+                    f"Mailtrap HTTP {e.response.status_code}", code="EMAIL_SMTP_REJECTED", status=e.response.status_code
+                ),
+                "retryable": e.response.status_code < 500,
+            }
+        except httpx.HTTPError as e:
+            logger.warning("Mailtrap send failed: %s", type(e).__name__)
+            return {
+                "success": False,
+                "error": "Mailtrap could not be reached",
+                "failure": NotificationSendError("Mailtrap could not be reached", code="EMAIL_SEND_FAILED"),
+                "retryable": True,
+            }
 
     async def send(self, message: EmailMessage) -> dict:
         if not self.is_configured():
@@ -430,6 +481,8 @@ class EmailProvider:
                 "error": SMTP_NOT_CONFIGURED,
                 "failure": NotificationSendError(SMTP_NOT_CONFIGURED, code="SMTP_NOT_CONFIGURED"),
             }
+        if self.mailtrap_api_key:
+            return await self._send_via_mailtrap(message)
 
         try:
             sender = _smtp_sender(self.from_email)

@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import json
 from datetime import UTC, date, datetime, time
 from email import message_from_bytes
 from email import policy as email_policy
@@ -1403,3 +1404,68 @@ class TestDispatcherDelivery:
         assert result.status == NotificationStatus.sent
         assert tuple(stored) == kept
         assert (outfit.status, outfit.sent_at) == kept
+
+
+class TestMailtrapEmailProvider:
+    """Mailtrap HTTP API branch (activated by MAILTRAP_API_KEY)."""
+
+    def _settings(self, monkeypatch, **overrides):
+        values = dict(
+            smtp_host=None,
+            smtp_port=587,
+            smtp_user=None,
+            smtp_password=None,
+            smtp_use_tls=True,
+            smtp_from_name="Wearmix",
+            smtp_from_email="hello@wearmix.test",
+            mailtrap_api_key="test-token",
+        )
+        values.update(overrides)
+        monkeypatch.setattr(
+            "app.services.notification_providers.get_settings",
+            lambda: SimpleNamespace(**values),
+        )
+
+    @pytest.mark.asyncio
+    async def test_sends_via_mailtrap_http_api(self, monkeypatch):
+        self._settings(monkeypatch)
+        seen = {}
+
+        async def handle(request):
+            seen["url"] = str(request.url)
+            seen["auth"] = request.headers.get("authorization")
+            seen["body"] = json.loads(request.content)
+            return httpx.Response(202, json={"success": True})
+
+        provider = EmailProvider(
+            EmailConfig(address="to@example.com"), transport=httpx.MockTransport(handle)
+        )
+        assert provider.is_configured()
+        result = await provider.send(
+            EmailMessage(to="to@example.com", subject="Hi", html_body="<p>hi</p>", text_body="hi")
+        )
+
+        assert result["success"] is True
+        assert seen["url"] == "https://send.api.mailtrap.io/api/send"
+        assert seen["auth"] == "Bearer test-token"
+        assert seen["body"]["from"] == {"email": "hello@wearmix.test", "name": "Wearmix"}
+        assert seen["body"]["to"] == [{"email": "to@example.com"}]
+        assert seen["body"]["subject"] == "Hi"
+        assert seen["body"]["text"] == "hi"
+        assert seen["body"]["html"] == "<p>hi</p>"
+
+    @pytest.mark.asyncio
+    async def test_mailtrap_http_error_is_reported_not_raised(self, monkeypatch):
+        self._settings(monkeypatch)
+
+        async def handle(request):
+            return httpx.Response(400, json={"errors": ["bad sender"]})
+
+        provider = EmailProvider(
+            EmailConfig(address="to@example.com"), transport=httpx.MockTransport(handle)
+        )
+        result = await provider.send(
+            EmailMessage(to="to@example.com", subject="Hi", html_body="<p>hi</p>")
+        )
+        assert result["success"] is False
+        assert result["failure"].params.get("status") == 400

@@ -224,6 +224,62 @@ class TestPasswordAuth:
         assert response.status_code == 422
 
     @pytest.mark.asyncio
+    async def test_forgot_and_reset_password_flow(self, client: AsyncClient, monkeypatch):
+        captured = {}
+
+        async def fake_send(user, token):
+            captured["token"] = token
+            return True
+
+        monkeypatch.setattr("app.api.auth.send_reset_email", fake_send)
+
+        await client.post(
+            "/api/v1/auth/register",
+            json={"email": "reset-me@example.com", "password": "correct-horse-1", "display_name": "R"},
+        )
+
+        # Unknown email: same generic response, no token issued.
+        unknown = await client.post(
+            "/api/v1/auth/forgot-password", json={"email": "ghost-reset@example.com"}
+        )
+        assert unknown.status_code == 200
+        assert unknown.json() == {"sent": True}
+        assert "token" not in captured
+
+        forgot = await client.post(
+            "/api/v1/auth/forgot-password", json={"email": "reset-me@example.com"}
+        )
+        assert forgot.status_code == 200
+        assert captured["token"]
+
+        # Redeeming the reset link sets a new password (and verifies the email).
+        reset = await client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": captured["token"], "password": "brand-new-password-2"},
+        )
+        assert reset.status_code == 200
+
+        # Token is single-use.
+        again = await client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": captured["token"], "password": "another-password-3"},
+        )
+        assert again.status_code == 400
+        assert again.json()["error_code"] == "INVALID_RESET_TOKEN"
+
+        # Old password rejected, new password works (email now verified).
+        old_login = await client.post(
+            "/api/v1/auth/login",
+            json={"email": "reset-me@example.com", "password": "correct-horse-1"},
+        )
+        assert old_login.status_code == 401
+        new_login = await client.post(
+            "/api/v1/auth/login",
+            json={"email": "reset-me@example.com", "password": "brand-new-password-2"},
+        )
+        assert new_login.status_code == 200
+
+    @pytest.mark.asyncio
     async def test_login_wrong_password_and_unknown_email(self, client: AsyncClient, monkeypatch):
         captured = self._capture_tokens(monkeypatch)
         await client.post(

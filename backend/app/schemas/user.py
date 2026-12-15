@@ -100,6 +100,15 @@ class ResendVerificationRequest(BaseModel):
     email: EmailAddress
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailAddress
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=512)
+    password: str = Field(..., min_length=8, max_length=128)
+
+
 class AuthTokenResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

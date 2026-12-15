@@ -19,6 +19,7 @@ from app.models.cloudinary_asset import CloudinaryAsset
 from app.models.storage_cleanup import StorageCleanupJob
 from app.models.beta import BetaCapacity, BetaFeedback, BetaInvitation, BetaUsageEvent
 from app.models.email_verification import EmailVerificationToken
+from app.models.password_reset import PasswordResetToken
 from app.models.referral import Referral
 
 __all__ = [
@@ -54,4 +55,5 @@ __all__ = [
     "BetaUsageEvent",
     "EmailVerificationToken",
     "Referral",
+    "PasswordResetToken",
 ]

@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "暫時無法檢查使用額度，AI 請求已暫停。請稍後再試。",
   "INVALID_VERIFICATION_TOKEN": "此驗證連結無效。",
   "VERIFICATION_TOKEN_EXPIRED": "此驗證連結已過期。請重新申請。",
-  "AI_USAGE_LIMIT_REACHED": "AI 使用次數已達上限。邀請朋友加入 Wearmix 可獲得更多 AI 分析次數。"
+  "AI_USAGE_LIMIT_REACHED": "AI 使用次數已達上限。邀請朋友加入 Wearmix 可獲得更多 AI 分析次數。",
+  "INVALID_RESET_TOKEN": "此重設連結無效。",
+  "RESET_TOKEN_EXPIRED": "此重設連結已過期。請重新申請。"
 }

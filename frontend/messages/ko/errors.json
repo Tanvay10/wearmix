@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "사용 한도를 확인할 수 없어 AI 요청이 일시 중지되었습니다. 잠시 후 다시 시도해 주세요.",
   "INVALID_VERIFICATION_TOKEN": "이 인증 링크는 유효하지 않습니다.",
   "VERIFICATION_TOKEN_EXPIRED": "이 인증 링크가 만료되었습니다. 새 링크를 요청하세요.",
-  "AI_USAGE_LIMIT_REACHED": "AI 사용 한도에 도달했습니다. 친구에게 초대해 AI 분석을 더 받으세요."
+  "AI_USAGE_LIMIT_REACHED": "AI 사용 한도에 도달했습니다. 친구에게 초대해 AI 분석을 더 받으세요.",
+  "INVALID_RESET_TOKEN": "이 재설정 링크는 유효하지 않습니다.",
+  "RESET_TOKEN_EXPIRED": "이 재설정 링크가 만료되었습니다. 새 링크를 요청하세요."
 }

@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { BrandLogo } from '@/components/brand-logo';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { API_BASE_PATH } from '@/lib/api';
 
 type VerifyState = 'verifying' | 'success' | 'invalid' | 'expired' | 'failed';
@@ -13,6 +15,8 @@ function VerifyContent() {
   const searchParams = useSearchParams();
   const t = useTranslations('auth');
   const [state, setState] = useState<VerifyState>('verifying');
+  const [resendEmail, setResendEmail] = useState('');
+  const [resent, setResent] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -68,11 +72,42 @@ function VerifyContent() {
         </Link>
       )}
       {(state === 'invalid' || state === 'expired' || state === 'failed') && (
-        <p className="text-sm text-muted-foreground">
-          <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-            {t('title')}
-          </Link>
-        </p>
+        <>
+          {resent ? (
+            <p className="text-sm text-muted-foreground">{t('resendVerificationGeneric')}</p>
+          ) : (
+            <form
+              className="flex gap-2"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setResent(true);
+                await fetch(`${API_BASE_PATH}/auth/resend-verification`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ email: resendEmail.trim() }),
+                }).catch(() => undefined);
+              }}
+            >
+              <Input
+                type="email"
+                required
+                value={resendEmail}
+                onChange={(e) => setResendEmail(e.target.value)}
+                placeholder="you@example.com"
+                aria-label={t('email')}
+                className="min-w-0 flex-1"
+              />
+              <Button type="submit" variant="outline" className="shrink-0">
+                {t('resendVerification')}
+              </Button>
+            </form>
+          )}
+          <p className="text-sm text-muted-foreground">
+            <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+              {t('title')}
+            </Link>
+          </p>
+        </>
       )}
     </div>
   );

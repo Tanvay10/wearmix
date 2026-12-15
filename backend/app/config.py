@@ -196,6 +196,9 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_from_name: str = "Wearmix"
     smtp_from_email: str | None = None
+    # When set, email is sent via the Mailtrap HTTP API (send.api.mailtrap.io)
+    # instead of SMTP — the same service/payload as the JS `mailtrap` client.
+    mailtrap_api_key: str | None = None
     # Storage
     storage_path: str = Field(default="/data/wardrobe")
     max_upload_size_mb: int = Field(default=50, ge=1)

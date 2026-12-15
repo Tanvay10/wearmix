@@ -160,5 +160,7 @@
   "AI_BUDGET_UNAVAILABLE": "利用上限を確認できないため、AIリクエストを一時停止しました。しばらくしてから再試行してください。",
   "INVALID_VERIFICATION_TOKEN": "この確認リンクは無効です。",
   "VERIFICATION_TOKEN_EXPIRED": "この確認リンクは期限切れです。新しいリンクをリクエストしてください。",
-  "AI_USAGE_LIMIT_REACHED": "AI利用上限に達しました。友達をWearmixに招待してAI分析を増やしてください。"
+  "AI_USAGE_LIMIT_REACHED": "AI利用上限に達しました。友達をWearmixに招待してAI分析を増やしてください。",
+  "INVALID_RESET_TOKEN": "このリセットリンクは無効です。",
+  "RESET_TOKEN_EXPIRED": "このリセットリンクは期限切れです。新しいものをリクエストしてください。"
 }
