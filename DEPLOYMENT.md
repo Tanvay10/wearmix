@@ -75,6 +75,17 @@ IMAGE_WORKER_CONCURRENCY=1
 AI_TAGGING_CONCURRENCY=1
 ```
 
+`API_DOMAIN` must be an uncommented entry in `/opt/wearmix/.env` and must contain
+only the API hostname (for example `api.example.com`, not `https://api.example.com`).
+Before running Compose, verify it is present:
+
+```bash
+grep '^API_DOMAIN=' .env
+```
+
+If this prints nothing, edit `.env` and add or uncomment `API_DOMAIN=api.example.com`
+using the DNS name pointed at this EC2 instance. Compose intentionally stops if it is missing.
+
 Authentication is email/password only (login + signup pages, email
 verification via SMTP). Before production set `GEMINI_API_KEY` and
 `GEMINI_PAID_TIER_CONFIRMED=true` for AI features, plus `SMTP_HOST`, `SMTP_PORT`,
@@ -106,7 +117,7 @@ docker compose -f docker-compose.ec2.yml up -d
 docker compose -f docker-compose.ec2.yml ps
 ```
 
-Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2.
+Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2. The background `worker` and `image-worker` services are in the `optional-workers` profile and are not started by the default `up -d`; enable them when ready with `docker compose -f docker-compose.ec2.yml --profile optional-workers up -d worker image-worker`. While disabled, queued tagging, scheduled jobs and image processing will not run.
 
 ## 6. Configure Vercel
 

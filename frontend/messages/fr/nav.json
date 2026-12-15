@@ -27,6 +27,11 @@
   "wardrobe": "Garde-robe",
   "more": "Plus",
   "mobileNavigation": "Navigation mobile",
-  "virtualTryOn": "Essayage virtuel"
-  ,"beforeBuy": "Avant d’acheter"
+  "virtualTryOn": "Essayage virtuel",
+  "beforeBuy": "Avant d’acheter",
+  "installApp": "Installer l'app",
+  "installHelpDescription": "Wearmix peut être installé sur votre écran d'accueil comme une application classique — sans app store.",
+  "installHelpStep1": "Ouvrez le menu ou le bouton de partage de votre navigateur.",
+  "installHelpStep2": "Choisissez « Ajouter à l'écran d'accueil » (iPhone/iPad : Partager → Sur l'écran d'accueil).",
+  "installHelpStep3": "Appuyez sur « Ajouter » — Wearmix apparaîtra sur votre écran d'accueil."
 }

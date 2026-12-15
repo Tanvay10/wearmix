@@ -27,6 +27,11 @@
   "wardrobe": "ワードローブ",
   "more": "その他",
   "mobileNavigation": "モバイルナビゲーション",
-  "virtualTryOn": "バーチャル試着"
-  ,"beforeBuy": "購入前チェック"
+  "virtualTryOn": "バーチャル試着",
+  "beforeBuy": "購入前チェック",
+  "installApp": "アプリをインストール",
+  "installHelpDescription": "Wearmixはストア不要で、ホーム画面に通常のアプリのようにインストールできます。",
+  "installHelpStep1": "ブラウザのメニューまたは共有ボタンを開きます。",
+  "installHelpStep2": "「ホーム画面に追加」を選択します（iPhone/iPad：共有 → ホーム画面に追加）。",
+  "installHelpStep3": "「追加」をタップすると、Wearmixがホーム画面に表示されます。"
 }

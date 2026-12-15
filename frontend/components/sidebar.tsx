@@ -7,6 +7,7 @@ import { isAiRoute } from '@/lib/ai-routes';
 import { useTranslations } from 'next-intl';
 import { getDashboardNavigation, isDashboardRouteActive } from '@/components/navigation-config';
 import { BrandLogo } from '@/components/brand-logo';
+import { InstallAppButton } from '@/components/install-app-button';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
 export function Sidebar() {
@@ -63,6 +64,9 @@ export function Sidebar() {
             })}
           </ul>
         </nav>
+        <div className="border-t border-border/60 pt-4">
+          <InstallAppButton />
+        </div>
       </div>
     </aside>
   );

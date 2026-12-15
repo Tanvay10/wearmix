@@ -124,6 +124,7 @@ services:
     cpus: 1.0
 
   worker:
+    profiles: ["optional-workers"]
     build: ./backend
     command: ["arq", "app.workers.worker.WorkerSettings"]
     environment: *backend-environment
@@ -141,6 +142,7 @@ services:
     cpus: 1.25
 
   image-worker:
+    profiles: ["optional-workers"]
     build: ./backend
     command: ["arq", "app.workers.image_worker.ImageWorkerSettings"]
     environment: *backend-environment

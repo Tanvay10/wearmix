@@ -285,7 +285,13 @@ export default function SignupPage() {
           <SignupContent />
         </Suspense>
 
-        <p className="text-center text-sm text-muted-foreground">{t('termsAgreement')}</p>
+        <p className="text-center text-sm text-muted-foreground">
+          {t('termsAgreementPrefix')}
+          <Link href="/terms" className="underline-offset-4 hover:underline">
+            {t('termsOfService')}
+          </Link>
+          {t('andPrivacyPolicy')}
+        </p>
       </div>
     </main>
   );

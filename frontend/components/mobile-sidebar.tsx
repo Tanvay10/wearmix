@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
 import { BrandLogo } from '@/components/brand-logo';
+import { InstallAppButton } from '@/components/install-app-button';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { useTranslations } from 'next-intl';
 import { getDashboardNavigation, isDashboardRouteActive } from '@/components/navigation-config';
@@ -119,6 +120,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
               ))}
             </ul>
           </nav>
+          <InstallAppButton className="mt-2 w-full justify-start gap-2.5" />
         </div>
       </div>
     </div>

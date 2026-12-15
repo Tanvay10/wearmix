@@ -4,7 +4,7 @@ import { clearSessionCookies, sessionCookie } from '@/lib/session-cookies';
 
 const LOGIN_PATH = '/login';
 const SIGNUP_PATH = '/signup';
-const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH, '/beta', '/verify-email'];
+const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH, '/beta', '/verify-email', '/terms', '/privacy'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -44,7 +44,7 @@ export async function middleware(request: NextRequest) {
 // logged-out page clears it once more.
 export const config = {
   matcher: [
-    '/((?!api/|login|signup|verify-email|beta|auth/logout|_next|.*\\..*).*)',
+    '/((?!api/|login|signup|verify-email|terms|privacy|beta|auth/logout|_next|.*\\..*).*)',
     '/api/auth/:path*',
     { source: '/login', has: [{ type: 'query', key: 'loggedOut', value: '1' }] },
   ],
