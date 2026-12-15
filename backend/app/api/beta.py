@@ -44,7 +44,7 @@ class GenerateRequest(BaseModel):
 
 
 async def require_beta_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
-    if not admin_user_ids() or user.id not in admin_user_ids():
+    if not user.is_beta_admin and user.id not in admin_user_ids():
         # Avoid disclosing this management surface to regular users.
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Not found")
     return user

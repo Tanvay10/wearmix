@@ -57,6 +57,9 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(String(500))
     role: Mapped[str] = mapped_column(String(20), default=FamilyRole.member)
+    is_beta_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     timezone: Mapped[str] = mapped_column(String(50), default="UTC")
     locale: Mapped[str] = mapped_column(
         String(10), default=DEFAULT_LOCALE, server_default=DEFAULT_LOCALE, nullable=False

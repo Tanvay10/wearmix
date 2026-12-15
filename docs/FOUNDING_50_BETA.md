@@ -31,7 +31,18 @@ The catch-all Next.js route handler streams multipart request bodies and sets `d
 
 ## Admin invitation operations
 
-Apply the database migration first. Ensure `API_DOMAIN` is set in the EC2 `.env` file (Compose requires it even when a command targets only the backend). Set the admin user's UUID in `BETA_ADMIN_USER_IDS`, then reload the backend. Optionally create a small seed batch as a private one-time CSV. Leave remaining beta places unallocated so users can invite friends from the dashboard:
+Apply the database migration first. Ensure `API_DOMAIN` is set in the EC2 `.env` file (Compose requires it even when a command targets only the backend). Beta administrators may be enabled through `BETA_ADMIN_USER_IDS` or created with the database-backed flag below. Optionally create a small seed batch as a private one-time CSV. Leave remaining beta places unallocated so users can invite friends from the dashboard:
+
+To create the first beta administrator directly on the backend, deploy the updated backend, apply the migration, and run the interactive command below. It prompts for the new account details, stores a hashed password, grants beta-invitation administration, and sends an email-verification link. SMTP must be configured; the account cannot sign in until its email is verified. This is beta administration only, not a global app-admin role.
+
+```bash
+docker compose -f docker-compose.ec2.yml build backend
+docker compose -f docker-compose.ec2.yml run --rm backend alembic upgrade head
+docker compose -f docker-compose.ec2.yml up -d --force-recreate backend
+docker compose -f docker-compose.ec2.yml run --rm -it backend python scripts/create_beta_admin.py
+```
+
+The command reports the new user's UUID. Keep it private; the permission is stored on the user record and does not require adding that UUID to `BETA_ADMIN_USER_IDS`.
 
 ```powershell
 docker compose -f docker-compose.ec2.yml exec -T backend `

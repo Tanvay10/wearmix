@@ -1,10 +1,12 @@
 import asyncio
+import hashlib
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 
+from app.api.beta import require_beta_admin
 from app.models.beta import BetaCapacity, BetaInvitation
 from app.models.user import User
 from app.services import beta
@@ -37,6 +39,59 @@ async def test_invalid_invitation_code_is_rejected(session_maker):
         with pytest.raises(CodedHTTPException) as error:
             await reserve_invitation(db, "not-a-real-invitation-code", "beta@example.com")
         assert error.value.error_code == "BETA_INVITE_INVALID"
+
+
+@pytest.mark.asyncio
+async def test_beta_admin_flag_grants_invitation_admin_access(monkeypatch):
+    monkeypatch.setattr("app.api.beta.admin_user_ids", lambda: set())
+    user = User(
+        email=f"beta-admin-{uuid4()}@example.com",
+        display_name="Beta Admin",
+        is_beta_admin=True,
+    )
+
+    assert await require_beta_admin(user) is user
+
+
+@pytest.mark.asyncio
+async def test_non_admin_is_denied_invitation_admin_access(monkeypatch):
+    monkeypatch.setattr("app.api.beta.admin_user_ids", lambda: set())
+    user = User(email=f"regular-{uuid4()}@example.com", display_name="Regular User")
+
+    with pytest.raises(CodedHTTPException) as error:
+        await require_beta_admin(user)
+
+    assert error.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_create_beta_admin_creates_unverified_password_account(session_maker):
+    from scripts.create_beta_admin import create_beta_admin
+    from app.models.email_verification import EmailVerificationToken
+    from app.models.identity import UserIdentity
+    from app.services.password_auth import verify_password
+
+    email = f"new-beta-admin-{uuid4()}@example.com"
+    password = "secure-test-password"
+    async with session_maker() as db:
+        user, token = await create_beta_admin(db, email, password, "New Beta Admin")
+        await db.commit()
+
+        identity = await db.scalar(
+            select(UserIdentity).where(
+                UserIdentity.user_id == user.id,
+                UserIdentity.provider == "password",
+            )
+        )
+        verification = await db.scalar(
+            select(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id)
+        )
+        assert identity is not None
+        assert verification is not None
+        assert user.is_beta_admin is True
+        assert user.email_verified is False
+        assert verify_password(password, user.password_hash)
+        assert verification.token_hash == hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 @pytest.mark.asyncio

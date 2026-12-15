@@ -113,7 +113,7 @@ async def consume_invitation_for_new_user(db: AsyncSession, user: User) -> None:
             ).limit(1)
         )
         code = "BETA_INVITE_EXPIRED" if expired else "BETA_INVITATION_REQUIRED"
-        message = "Your invitation has expired. Enter your code again." if expired else "A valid invitation is required to join the private beta."
+        message = "Your invitation has expired. Enter your code again." if expired else "A valid invitation is required to join the app."
         raise CodedHTTPException(403, code, message)
 
     invitation.redeemed_by = user.id
