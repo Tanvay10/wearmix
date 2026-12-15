@@ -39,7 +39,7 @@ To create the first beta administrator directly on the backend, deploy the updat
 docker compose -f docker-compose.ec2.yml build backend
 docker compose -f docker-compose.ec2.yml run --rm backend alembic upgrade head
 docker compose -f docker-compose.ec2.yml up -d --force-recreate backend
-docker compose -f docker-compose.ec2.yml run --rm -it backend python scripts/create_beta_admin.py
+docker compose -f docker-compose.ec2.yml run --rm -it backend python -m scripts.create_beta_admin
 ```
 
 The command reports the new user's UUID. Keep it private; the permission is stored on the user record and does not require adding that UUID to `BETA_ADMIN_USER_IDS`.
