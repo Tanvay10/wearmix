@@ -216,6 +216,7 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env}
       # NEXT_PUBLIC_API_URL is the pre-1.6 name, still honored so existing .env files keep working.
       BACKEND_URL: ${BACKEND_URL:-${NEXT_PUBLIC_API_URL:-http://backend:8000}}
+      NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${NEXT_PUBLIC_ADSENSE_CLIENT_ID:-}
       # OIDC
       # PEM path inside the container for a private CA (OIDC provider, https BACKEND_URL)
       NODE_EXTRA_CA_CERTS: ${NODE_EXTRA_CA_CERTS:-}
