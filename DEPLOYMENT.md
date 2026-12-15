@@ -12,7 +12,7 @@ Security group inbound rules:
 - TCP 80 from `0.0.0.0/0` and `::/0` for HTTP and ACME validation.
 - TCP 443 from `0.0.0.0/0` and `::/0` for HTTPS.
 
-Do not open 5432, 6379, or 8000 to the internet. Restrict outbound access only if the instance can still reach package registries, Cloudinary, configured AI providers, OIDC and email services.
+Do not open 5432, 6379, or 8000 to the internet. Restrict outbound access only if the instance can still reach package registries, Cloudinary, configured AI providers and email/SMTP services.
 
 ## 2. Install Docker on Ubuntu 24.04
 
@@ -75,7 +75,11 @@ IMAGE_WORKER_CONCURRENCY=1
 AI_TAGGING_CONCURRENCY=1
 ```
 
-Configure the existing authentication mode (OIDC or trusted forward-auth) before production. If using OIDC, set `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, and the appropriate secret. Keep all secrets out of Vercel's `NEXT_PUBLIC_*` variables.
+Authentication is email/password only (login + signup pages, email
+verification via SMTP). Before production set `GEMINI_API_KEY` and
+`GEMINI_PAID_TIER_CONFIRMED=true` for AI features, plus `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` so verification emails can be
+sent. Keep all secrets out of Vercel's `NEXT_PUBLIC_*` variables.
 
 Cloudinary is optional until configured. To enable signed uploads, set `IMAGE_STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. The API secret stays in EC2 `.env`. Cloudinary signed uploads use user-scoped authenticated assets. Existing local wardrobe uploads continue working until the frontend and processing pipeline are migrated.
 
@@ -111,7 +115,6 @@ Import the `frontend/` directory as the Vercel project root. Set:
 - `BACKEND_URL=https://api.example.com` (server-side Next.js proxy target).
 - `NEXTAUTH_URL=https://your-vercel-domain.example`.
 - `NEXTAUTH_SECRET` to the same value configured on EC2 where the application requires matching session signing.
-- The frontend's existing OIDC variables when OIDC is used.
 
 Do not set a browser-visible API secret. Deploy, then add the final Vercel production domain to EC2 `CORS_ORIGINS` and restart the backend. The app's same-origin `/api/v1` route forwards to `BACKEND_URL`, so browser calls do not need a hardcoded EC2 IP.
 
@@ -158,4 +161,4 @@ On a 4 vCPU / 16 GiB EC2 instance, start with one API container, one tagging wor
 
 ## Manual setup and implementation boundary
 
-AWS instance/security group, Elastic IP/DNS, Vercel project/domain, OIDC provider and Cloudinary account/API keys must be configured by an operator. This workspace cannot validate credentials or deploy to those services. The current wardrobe pipeline still accepts multipart uploads and stores processed variants locally. The new signed Cloudinary API tracks user-owned authenticated assets, but converting existing wardrobe CRUD, crop, rotate, background-removal and try-on flows to Cloudinary requires a separate adapter/migration pass; no existing photos are moved or deleted by this deployment increment.
+AWS instance/security group, Elastic IP/DNS, Vercel project/domain, SMTP credentials and Cloudinary account/API keys must be configured by an operator. This workspace cannot validate credentials or deploy to those services. The current wardrobe pipeline still accepts multipart uploads and stores processed variants locally. The new signed Cloudinary API tracks user-owned authenticated assets, but converting existing wardrobe CRUD, crop, rotate, background-removal and try-on flows to Cloudinary requires a separate adapter/migration pass; no existing photos are moved or deleted by this deployment increment.

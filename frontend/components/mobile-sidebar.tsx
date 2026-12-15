@@ -7,7 +7,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
 import { BrandLogo } from '@/components/brand-logo';
-import { useAiUiEnabled, useVirtualTryOnEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { useTranslations } from 'next-intl';
 import { getDashboardNavigation, isDashboardRouteActive } from '@/components/navigation-config';
 
@@ -20,17 +20,11 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   const pathname = usePathname();
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
-  const virtualTryOnEnabled = useVirtualTryOnEnabled();
 
   const navigationGroups = getDashboardNavigation(t)
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => {
-        if (item.href === '/dashboard/try-on') {
-          return virtualTryOnEnabled !== false && aiUiEnabled !== false;
-        }
-        return aiUiEnabled || !isAiRoute(item.href);
-      }),
+      items: group.items.filter((item) => aiUiEnabled || !isAiRoute(item.href)),
     }))
     .filter((group) => group.items.length > 0);
 

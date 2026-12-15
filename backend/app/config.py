@@ -125,15 +125,14 @@ class Settings(BaseSettings):
     openclip_model: str = "ViT-B-32"
     openclip_checkpoint_path: str | None = None
     openclip_weights_license_confirmed: bool = False
-    virtual_tryon_provider: Literal["disabled", "fashn", "openai"] = "disabled"
-    fashn_api_key: str | None = None
-    fashn_model: str = "tryon-v1.6"
-    fashn_credit_cost_usd: float = Field(default=0.075, ge=0)
-    fashn_monthly_credit_limit: int = Field(default=0, ge=0)
+    # Local pose model for composite try-on placement (empty = bundled default).
+    # Flat per-image estimate (INR) reserved+settled for Gemini image edits;
+    # the generic image estimate (20) overstates flash-image cost ~7x and
+    # failed calls keep their full reservation in spent budget.
     outfit_recommendation_mode: Literal["local", "gemini"] = "local"
     pairing_recommendation_mode: Literal["local", "gemini"] = "local"
-    ai_vision_model: str = Field(default="gemini-2.5-flash-lite")
-    ai_text_model: str = Field(default="gemini-2.5-flash-lite")
+    ai_vision_model: str = Field(default="gemini-3.5-flash-lite")
+    ai_text_model: str = Field(default="gemini-3.5-flash-lite")
     ai_image_generation_enabled: bool = Field(default=False)
     ai_image_provider: Literal["disabled", "openai_compatible"] = "disabled"
     ai_image_estimate_per_request_inr: float = Field(default=20.0, ge=0)
@@ -152,10 +151,6 @@ class Settings(BaseSettings):
     ai_global_daily_image_request_limit: int = Field(default=15, ge=0)
     ai_max_endpoints_per_request: int = Field(default=2, ge=1, le=5)
     ai_max_items_in_prompt: int = Field(default=60, ge=10, le=200)
-    virtual_tryon_daily_limit: int = Field(default=3, ge=0)
-    virtual_tryon_monthly_limit: int = Field(default=20, ge=0)
-    virtual_tryon_concurrency: int = Field(default=1, ge=1)
-    virtual_tryon_job_timeout: int = Field(default=300, ge=1)
     ai_timeout: int = Field(default=120)
     ai_max_retries: int = Field(default=1, ge=0, le=5)
     ai_max_tokens: int = Field(default=1600, ge=128, le=8192)
@@ -261,17 +256,6 @@ class Settings(BaseSettings):
             and self.ai_image_provider == "openai_compatible"
             and bool(self.ai_api_key and self.ai_base_url)
         )
-
-    @property
-    def effective_virtual_tryon_enabled(self) -> bool:
-        """Try-on remains user initiated and off unless one provider is explicitly enabled."""
-        if not self.ai_internal_enabled or not self.ai_image_generation_enabled:
-            return False
-        if self.virtual_tryon_provider == "fashn":
-            return bool(self.fashn_api_key and self.fashn_monthly_credit_limit > 0)
-        if self.virtual_tryon_provider == "openai":
-            return bool(self.effective_ai_image_generation_enabled and "api.openai.com" in self.ai_base_url.lower())
-        return False
 
     @property
     def effective_gemini_api_key(self) -> str | None:

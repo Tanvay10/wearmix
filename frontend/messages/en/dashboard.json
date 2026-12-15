@@ -69,5 +69,15 @@
     "description": "You have {remaining} free AI analysis left. Invite a friend to Wearmix — when they sign up and verify, all AI features unlock for you.",
     "cta": "Invite a friend",
     "dismiss": "Dismiss"
+  },
+  "beforeBuyComingSoon": {
+    "eyebrow": "Coming soon",
+    "title": "Before you buy, try it with your wardrobe",
+    "description": "This feature is on its way. Here's what to expect:",
+    "bullet1": "Upload a product photo you're thinking of buying",
+    "bullet2": "See which pieces in your closet work with it",
+    "bullet3": "Select those garments and add your own full photo",
+    "bullet4": "Try everything on virtually, all together, before you spend",
+    "cta": "Back to dashboard"
   }
 }

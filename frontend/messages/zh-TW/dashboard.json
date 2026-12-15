@@ -69,5 +69,15 @@
     "description": "你還剩下 {remaining} 次免費 AI 分析。邀請朋友加入 Wearmix，朋友註冊並驗證後，所有 AI 功能將為你解鎖。",
     "cta": "邀請朋友",
     "dismiss": "關閉"
+  },
+  "beforeBuyComingSoon": {
+    "eyebrow": "即將推出",
+    "title": "購買前，先用你的衣櫥試穿",
+    "description": "此功能即將推出，敬請期待：",
+    "bullet1": "上傳你想購買的商品照片",
+    "bullet2": "查看衣櫥裡哪些單品能與之搭配",
+    "bullet3": "選擇這些衣物，再加入你的全身照片",
+    "bullet4": "在花錢之前，虛擬試穿全部搭配",
+    "cta": "返回儀表盤"
   }
 }

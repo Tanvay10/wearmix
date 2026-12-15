@@ -2,7 +2,7 @@ export type AdPlacement =
   | 'garmentDetection'
   | 'imageExtraction'
   | 'outfitGeneration'
-  | 'virtualTryOn';
+;
 
 /** Genuine SDK lifecycle events only — never preloads/requests as impressions. */
 export type AdLifecycleEvent =

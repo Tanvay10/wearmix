@@ -69,5 +69,15 @@
     "description": "Du hast noch {remaining} freie KI-Analyse. Lade einen Freund zu Wearmix ein – wenn er sich registriert und bestätigt, werden alle KI-Funktionen für dich freigeschaltet.",
     "cta": "Freund einladen",
     "dismiss": "Schließen"
+  },
+  "beforeBuyComingSoon": {
+    "eyebrow": "Demnächst verfügbar",
+    "title": "Vor dem Kauf mit deiner Garderobe anprobieren",
+    "description": "Diese Funktion ist unterwegs. Das erwartet dich:",
+    "bullet1": "Lade ein Produktfoto hoch, das du kaufen möchtest",
+    "bullet2": "Sieh, welche Stücke in deinem Schrank dazu passen",
+    "bullet3": "Wähle diese Kleidungsstücke aus und füge dein eigenes Ganzkörperfoto hinzu",
+    "bullet4": "Probiere alles virtuell zusammen an, bevor du Geld ausgibst",
+    "cta": "Zurück zum Dashboard"
   }
 }

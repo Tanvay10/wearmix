@@ -69,5 +69,15 @@
     "description": "Ti rimane {remaining} analisi IA gratuita. Invita un amico su Wearmix: quando si registra e verifica, tutte le funzionalità IA si sbloccano per te.",
     "cta": "Invita un amico",
     "dismiss": "Chiudi"
+  },
+  "beforeBuyComingSoon": {
+    "eyebrow": "Prossimamente",
+    "title": "Prima di acquistare, provalo con il tuo guardaroba",
+    "description": "Questa funzionalità sta arrivando. Ecco cosa aspettarti:",
+    "bullet1": "Carica la foto di un prodotto che stai pensando di acquistare",
+    "bullet2": "Scopri quali capi del tuo guardaroba ci stanno bene",
+    "bullet3": "Seleziona quei capi e aggiungi la tua foto a figura intera",
+    "bullet4": "Provali virtualmente, tutti insieme, prima di spendere",
+    "cta": "Torna alla dashboard"
   }
 }

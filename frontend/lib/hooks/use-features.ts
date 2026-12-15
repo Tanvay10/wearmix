@@ -13,7 +13,6 @@ interface Features {
   max_bulk_upload_count?: number;
   ai_ui_enabled?: boolean;
   scheduled_outfits?: boolean;
-  virtual_tryon?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -62,12 +61,6 @@ export function useScheduledOutfitsEnabled(): boolean | undefined {
   const { data, isError } = useFeatures();
   if (data) return data.scheduled_outfits !== false;
   return isError ? true : undefined;
-}
-
-export function useVirtualTryOnEnabled(): boolean | undefined {
-  const { data, isError } = useFeatures();
-  if (data) return data.virtual_tryon === true;
-  return isError ? false : undefined;
 }
 
 // null means "unknown": callers fall back to learning the limit from the

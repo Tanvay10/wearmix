@@ -155,6 +155,8 @@
     "copied": "コピーしました！",
     "friendsInvited": "招待した友達：{count}",
     "aiUses": "残りのAI分析：{allowance} 中 {remaining}",
-    "unlimited": "AI分析：無制限（アンロック済み）"
+    "unlimited": "AI分析：無制限（アンロック済み）",
+    "share": "リンクを共有",
+    "shareText": "Wearmixに招待してください — 友達を招待してすべてのAI機能をアンロック：{link}"
   }
 }

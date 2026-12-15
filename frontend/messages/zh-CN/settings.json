@@ -155,6 +155,8 @@
     "copied": "已复制！",
     "friendsInvited": "已邀请好友：{count}",
     "aiUses": "剩余 AI 分析次数：{allowance} 中的 {remaining}",
-    "unlimited": "AI 分析次数：无限（已解锁）"
+    "unlimited": "AI 分析次数：无限（已解锁）",
+    "share": "分享链接",
+    "shareText": "加入我的 Wearmix——邀请一位好友即可解锁全部 AI 功能：{link}"
   }
 }

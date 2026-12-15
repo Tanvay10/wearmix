@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, Sparkles, Users } from 'lucide-react';
+import { Sparkles, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
+import { InviteShareControls } from '@/components/invite-share-controls';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
@@ -27,26 +25,12 @@ interface ReferralStatus {
  */
 export function ReferralInviteCard() {
   const t = useTranslations('settings.referral');
-  const tc = useTranslations('common');
-  const [copied, setCopied] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['auth-referral'],
     queryFn: () => api.get<ReferralStatus>('/auth/referral'),
     staleTime: 60_000,
     retry: false,
   });
-
-  const copyLink = async () => {
-    if (!data?.link) return;
-    try {
-      await navigator.clipboard.writeText(data.link);
-      setCopied(true);
-      toast.success(t('copied'));
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(tc('copyFailed'));
-    }
-  };
 
   return (
     <Card>
@@ -58,19 +42,15 @@ export function ReferralInviteCard() {
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
+        <div className="space-y-3">
           <Input
             readOnly
             value={data?.link ?? ''}
             placeholder={isLoading ? '…' : ''}
             aria-label={t('linkLabel')}
-            className="min-w-0 flex-1"
             onFocus={(e) => e.currentTarget.select()}
           />
-          <Button type="button" variant="outline" onClick={copyLink} disabled={!data?.link} className="shrink-0 gap-2">
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            <span className="hidden sm:inline">{copied ? t('copied') : t('copy')}</span>
-          </Button>
+          <InviteShareControls link={data?.link ?? ''} />
         </div>
         {data && (
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">

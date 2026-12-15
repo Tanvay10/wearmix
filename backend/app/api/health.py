@@ -123,8 +123,6 @@ async def feature_check() -> dict[str, Any]:
         "max_bulk_upload_count": get_settings().max_bulk_upload_count,
         "ai_ui_enabled": get_settings().effective_ai_ui_enabled,
         "scheduled_outfits": get_settings().effective_ai_text_enabled,
-        "virtual_tryon": get_settings().effective_virtual_tryon_enabled,
-        "virtual_tryon_provider": get_settings().virtual_tryon_provider,
     }
     try:
         get_provider()

@@ -155,6 +155,8 @@
     "copied": "복사됨!",
     "friendsInvited": "초대한 친구: {count}명",
     "aiUses": "남은 AI 분석: {allowance} 중 {remaining}",
-    "unlimited": "AI 분석: 무제한 (잠금 해제됨)"
+    "unlimited": "AI 분석: 무제한 (잠금 해제됨)",
+    "share": "링크 공유",
+    "shareText": "Wearmix에 함께해요 — 친구를 초대해 모든 AI 기능을 잠금 해제하세요: {link}"
   }
 }

@@ -155,6 +155,8 @@
     "copied": "Copiato!",
     "friendsInvited": "Amici invitati: {count}",
     "aiUses": "Analisi IA rimaste: {remaining} su {allowance}",
-    "unlimited": "Analisi IA: illimitate (sbloccate)"
+    "unlimited": "Analisi IA: illimitate (sbloccate)",
+    "share": "Condividi link",
+    "shareText": "Unisciti a me su Wearmix — invita un amico e sblocca tutte le funzionalità IA: {link}"
   }
 }

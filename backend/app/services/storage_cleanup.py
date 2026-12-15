@@ -7,7 +7,6 @@ from sqlalchemy.dialects.postgresql import insert
 from app.config import get_settings
 from app.models.item import ClothingItem, ItemImage
 from app.models.storage_cleanup import StorageCleanupJob
-from app.models.virtual_tryon import VirtualTryOnJob
 from app.services.image_service import ImageService
 from app.services.storage.cloudinary_provider import CLOUDINARY_REFERENCE_PREFIX
 
@@ -83,18 +82,7 @@ async def _is_referenced(db, reference: str) -> bool:
     )
     if additional is not None:
         return True
-    job = await db.scalar(
-        select(VirtualTryOnJob.id)
-        .where(
-            or_(
-                VirtualTryOnJob.person_image_path == reference,
-                VirtualTryOnJob.result_image_path == reference,
-                VirtualTryOnJob.garment_image_paths.contains([reference]),
-            )
-        )
-        .limit(1)
-    )
-    return job is not None
+    return False
 
 
 async def cleanup_deferred_storage(ctx: dict) -> int:
@@ -118,7 +106,7 @@ async def cleanup_deferred_storage(ctx: dict) -> int:
                 # transaction from adding a reference between the check and delete.
                 if db.bind.dialect.name == "postgresql":
                     await db.execute(text(
-                        "LOCK TABLE clothing_items, item_images, virtual_tryon_jobs "
+                        "LOCK TABLE clothing_items, item_images "
                         "IN SHARE ROW EXCLUSIVE MODE"
                     ))
                 if await _is_referenced(db, reference):

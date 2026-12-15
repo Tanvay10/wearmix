@@ -29,7 +29,6 @@ export function getDashboardNavigation(t: (key: string) => string): DashboardNav
         { name: t('dashboard'), href: '/dashboard', icon: Home },
         { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
         { name: t('beforeBuy'), href: '/dashboard/before-buy', icon: ShoppingBag },
-        { name: t('virtualTryOn'), href: '/dashboard/try-on', icon: Shirt },
       ],
     },
     {

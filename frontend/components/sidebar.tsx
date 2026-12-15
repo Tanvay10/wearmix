@@ -4,16 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
-import { useAiUiEnabled, useVirtualTryOnEnabled } from '@/lib/hooks/use-features';
 import { useTranslations } from 'next-intl';
 import { getDashboardNavigation, isDashboardRouteActive } from '@/components/navigation-config';
 import { BrandLogo } from '@/components/brand-logo';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
 export function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
-  const virtualTryOnEnabled = useVirtualTryOnEnabled();
 
   const navigationGroups = getDashboardNavigation(t);
 
@@ -28,12 +27,9 @@ export function Sidebar() {
         <nav className="flex flex-1 flex-col">
           <ul role="list" className="flex flex-1 flex-col gap-y-5">
             {navigationGroups.map((group) => {
-              const groupItems = group.items.filter((item) => {
-                if (item.href === '/dashboard/try-on') {
-                  return virtualTryOnEnabled !== false && aiUiEnabled !== false;
-                }
-                return aiUiEnabled || !isAiRoute(item.href);
-              });
+              const groupItems = group.items.filter(
+                (item) => aiUiEnabled || !isAiRoute(item.href),
+              );
               if (!groupItems.length) return null;
               return (
                 <li key={group.name}>

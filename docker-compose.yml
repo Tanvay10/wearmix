@@ -28,8 +28,8 @@ x-backend-env: &backend-env
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GEMINI_PAID_TIER_CONFIRMED: ${GEMINI_PAID_TIER_CONFIRMED:-false}
   GEMINI_ALLOW_FREE_DEV: ${GEMINI_ALLOW_FREE_DEV:-false}
-  AI_VISION_MODEL: ${AI_VISION_MODEL:-gemini-2.5-flash-lite}
-  AI_TEXT_MODEL: ${AI_TEXT_MODEL:-gemini-2.5-flash-lite}
+  AI_VISION_MODEL: ${AI_VISION_MODEL:-gemini-3.5-flash-lite}
+  AI_TEXT_MODEL: ${AI_TEXT_MODEL:-gemini-3.5-flash-lite}
   AI_MONTHLY_BUDGET_INR: ${AI_MONTHLY_BUDGET_INR:-500}
   AI_FREE_USES: ${AI_FREE_USES:-1}
   AI_USES_PER_REFERRAL: ${AI_USES_PER_REFERRAL:-0}
@@ -52,6 +52,8 @@ x-backend-env: &backend-env
   OPENCLIP_MODEL: ${OPENCLIP_MODEL:-ViT-B-32}
   OPENCLIP_CHECKPOINT_PATH: ${OPENCLIP_CHECKPOINT_PATH:-}
   OPENCLIP_WEIGHTS_LICENSE_CONFIRMED: ${OPENCLIP_WEIGHTS_LICENSE_CONFIRMED:-false}
+  GEMINI_IMAGE_ESTIMATE_INR: ${GEMINI_IMAGE_ESTIMATE_INR:-3}
+  GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-2.5-flash-image}
   VIRTUAL_TRYON_PROVIDER: ${VIRTUAL_TRYON_PROVIDER:-disabled}
   FASHN_API_KEY: ${FASHN_API_KEY:-}
   FASHN_MODEL: ${FASHN_MODEL:-tryon-v1.6}
@@ -229,27 +231,6 @@ services:
     volumes:
       - wardrobe_data:/data/wardrobe
       - rembg_models:/opt/rembg/models
-    tmpfs:
-      - /tmp:size=512m,mode=1777
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-
-  tryon-worker:
-    image: wearmix-backend:latest
-    build:
-      context: ./backend
-    container_name: wardrobe-tryon-worker
-    command: arq app.workers.virtual_tryon_worker.VirtualTryOnWorkerSettings
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    environment:
-      <<: *backend-env
-    volumes:
-      - wardrobe_data:/data/wardrobe
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:

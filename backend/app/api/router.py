@@ -16,7 +16,6 @@ from app.api.preferences import router as preferences_router
 from app.api.split import router as split_router
 from app.api.users import router as users_router
 from app.api.weather import router as weather_router
-from app.api.virtual_tryon import router as virtual_tryon_router
 from app.api.ai_usage import router as ai_usage_router
 from app.api.visual_similarity import router as visual_similarity_router
 from app.api.purchase_compatibility import router as purchase_compatibility_router
@@ -40,7 +39,6 @@ api_router.include_router(pairings_router)
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(analytics_router)
 api_router.include_router(learning_router)
-api_router.include_router(virtual_tryon_router)
 api_router.include_router(ai_usage_router)
 api_router.include_router(visual_similarity_router)
 api_router.include_router(purchase_compatibility_router)

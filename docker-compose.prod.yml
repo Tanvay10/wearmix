@@ -39,6 +39,8 @@ x-backend-env: &backend-env
   AI_TEXT_ENABLED: ${AI_TEXT_ENABLED:-}
   AI_UI_ENABLED: ${AI_UI_ENABLED:-}
   AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-none}
+  GEMINI_IMAGE_ESTIMATE_INR: ${GEMINI_IMAGE_ESTIMATE_INR:-3}
+  GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-2.5-flash-image}
   VIRTUAL_TRYON_PROVIDER: ${VIRTUAL_TRYON_PROVIDER:-disabled}
   FASHN_API_KEY: ${FASHN_API_KEY:-}
   FASHN_MODEL: ${FASHN_MODEL:-tryon-v1.6}
@@ -191,29 +193,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks:
-      - wardrobe_net
-    mem_limit: 2g
-    cpus: 1.0
-
-  tryon-worker:
-    image: wearmix-backend:latest
-    build:
-      context: ./backend
-    container_name: wardrobe_tryon_worker
-    command: arq app.workers.virtual_tryon_worker.VirtualTryOnWorkerSettings
-    environment:
-      <<: *backend-env
-    volumes:
-      - uploads_data:/data/uploads
-    tmpfs:
-      - /tmp:size=512m,mode=1777
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
     networks:
       - wardrobe_net
     mem_limit: 2g

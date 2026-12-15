@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Sparkles, Users, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
+import { InviteFriendsModal } from '@/components/invite-friends-modal';
 import { api } from '@/lib/api';
 
 interface ReferralStatus {
@@ -28,6 +28,7 @@ const DISMISSED_KEY = 'wearmix:invite-banner-dismissed';
  */
 export function InviteFriendBanner() {
   const t = useTranslations('dashboard.inviteBanner');
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
     try {
       return sessionStorage.getItem(DISMISSED_KEY) === '1';
@@ -80,13 +81,12 @@ export function InviteFriendBanner() {
             </p>
           </div>
         </div>
-        <Button asChild className="shrink-0 rounded-full">
-          <Link href="/dashboard/settings">
-            <Sparkles className="mr-2 h-4 w-4" />
-            {t('cta')}
-          </Link>
+        <Button type="button" className="shrink-0 rounded-full" onClick={() => setInviteOpen(true)}>
+          <Sparkles className="mr-2 h-4 w-4" />
+          {t('cta')}
         </Button>
       </div>
+      <InviteFriendsModal open={inviteOpen} onOpenChange={setInviteOpen} />
     </section>
   );
 }

@@ -155,6 +155,8 @@
     "copied": "Copied!",
     "friendsInvited": "Friends invited: {count}",
     "aiUses": "AI analyses left: {remaining} of {allowance}",
-    "unlimited": "AI analyses: unlimited (unlocked)"
+    "unlimited": "AI analyses: unlimited (unlocked)",
+    "share": "Share link",
+    "shareText": "Join me on Wearmix — invite a friend and unlock all AI features: {link}"
   }
 }

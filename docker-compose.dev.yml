@@ -104,21 +104,6 @@ services:
       DATABASE_ECHO: "false"
       PYTHONDONTWRITEBYTECODE: "1"
 
-  tryon-worker:
-    image: wearmix-backend:dev
-    pull_policy: build
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    command: watchfiles --filter python "arq app.workers.virtual_tryon_worker.VirtualTryOnWorkerSettings" /app
-    volumes:
-      - ./backend:/app
-      - wardrobe_data:/data/wardrobe
-    environment:
-      DEBUG: "true"
-      DATABASE_ECHO: "false"
-      PYTHONDONTWRITEBYTECODE: "1"
-
 volumes:
   caddy_data:
   caddy_config:

@@ -28,7 +28,6 @@ export const adConfig = {
     garmentDetection: true,
     imageExtraction: true,
     outfitGeneration: true,
-    virtualTryOn: true,
   } as Record<AdPlacement, boolean>,
 
   /** Google Ad Manager (web): network code + out-of-page interstitial unit path. */
@@ -40,6 +39,9 @@ export const adConfig = {
 
   /** AdMob (Android via Capacitor): production interstitial unit id. */
   admobAndroidInterstitialId: process.env.NEXT_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID ?? '',
+
+  /** Google AdSense publisher ID for the site-wide AdSense loader. */
+  adsenseClientId: process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ?? '',
 
   get gamAdUnitPath(): string {
     if (!this.gamNetworkCode || !this.gamInterstitialAdUnit) return '';

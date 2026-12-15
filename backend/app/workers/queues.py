@@ -2,7 +2,6 @@ from app.models.item import ProcessingKind
 
 TAGGING_QUEUE = "arq:tagging"
 IMAGE_QUEUE = "arq:images"
-TRYON_QUEUE = "arq:virtual-tryon"
 
 # arq stops running a job after this many tries on the main worker (tagging and notifications).
 WORKER_MAX_TRIES = 3

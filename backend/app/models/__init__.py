@@ -12,7 +12,6 @@ from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, UserFeedba
 from app.models.preference import UserPreference
 from app.models.schedule import Schedule
 from app.models.user import User
-from app.models.virtual_tryon import VirtualTryOnJob
 from app.models.ai_usage import AIBudgetMonth, AIUsageEvent
 from app.models.ai_analysis_cache import AIAnalysisCache
 from app.models.item_embedding import ItemEmbedding
@@ -43,7 +42,6 @@ __all__ = [
     "OutfitItem",
     "UserFeedback",
     "Notification",
-    "VirtualTryOnJob",
     "AIBudgetMonth",
     "AIUsageEvent",
     "AIAnalysisCache",

@@ -18,6 +18,7 @@ from app.services.local_image_features import cosine_similarity, dominant_colors
 from app.utils.auth import get_current_user
 from app.utils.clothing import covered_regions
 from app.utils.garment_vocabulary import TYPES
+from app.utils.signed_urls import sign_optional
 
 router = APIRouter(prefix="/purchase-compatibility", tags=["Purchase compatibility"])
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -137,6 +138,8 @@ async def check_purchase_compatibility(
         matches.append({
             "item_id": str(item.id),
             "title": item.name or " ".join(value for value in [item.primary_color, item.type] if value),
+            "image_url": sign_optional(item.medium_path or item.image_path),
+            "thumbnail_url": sign_optional(item.thumbnail_path),
             "score": round(min(100, score)),
             "visual_similarity": round(visual, 4) if visual is not None else None,
             "reasons": reasons,

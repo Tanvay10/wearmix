@@ -49,6 +49,14 @@ Do not enable GAM interstitials expecting guaranteed video.
 Required GAM setup: publisher account approval → create the video/interstitial
 ad unit → generate the VAST tag (IMA) or copy network code + unit path (GAM).
 
+## Google AdSense site tag
+
+Set `NEXT_PUBLIC_ADSENSE_CLIENT_ID` to the public `ca-pub-...` publisher ID.
+The root layout then loads Google's AdSense script once in the document head;
+when the variable is unset, it does not load the script. This only installs the
+site tag—AdSense ad units still need to be configured separately. It is
+independent of the processing-time IMA/GAM interstitial provider.
+
 ## Android (AdMob via Capacitor)
 
 **Status: no Capacitor project exists in this repo yet** (no `android/`, no
@@ -85,6 +93,7 @@ on the next eligible flow (subject to frequency caps).
 | `NEXT_PUBLIC_GAM_NETWORK_CODE` | GAM network code |
 | `NEXT_PUBLIC_GAM_INTERSTITIAL_AD_UNIT` | GAM out-of-page unit path (without network code) |
 | `NEXT_PUBLIC_IMA_AD_TAG_URL` | VAST tag URL (IMA web video) |
+| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | AdSense publisher ID (`ca-pub-...`) for the global site tag |
 | `NEXT_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID` | AdMob interstitial unit (Android) |
 | `ADMOB_ANDROID_APP_ID` | AdMob app ID (native manifest, build-time) |
 | `ADMOB_ANDROID_INTERSTITIAL_UNIT_ID` | Production unit mirror for native builds |

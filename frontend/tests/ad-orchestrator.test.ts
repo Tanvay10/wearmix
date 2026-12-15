@@ -15,7 +15,6 @@ function testConfig(overrides: Partial<AdConfig> = {}): AdConfig {
       garmentDetection: true,
       imageExtraction: true,
       outfitGeneration: true,
-      virtualTryOn: true,
     },
     gamNetworkCode: '',
     gamInterstitialAdUnit: '',
@@ -81,13 +80,13 @@ describe('AdOrchestrator', () => {
     const provider = new FakeProvider();
     const orchestrator = new AdOrchestrator(testConfig(), provider, emptyFrequencyState());
 
-    await orchestrator.preloadFor('virtualTryOn');
-    const result = await orchestrator.tryShow('virtualTryOn', null, 1000);
+    await orchestrator.preloadFor('garmentDetection');
+    const result = await orchestrator.tryShow('garmentDetection', null, 1000);
 
     expect(result.shown).toBe(true);
-    expect(provider.shown).toEqual(['virtualTryOn']);
+    expect(provider.shown).toEqual(['garmentDetection']);
     // Second immediate attempt is interval-capped.
-    const second = await orchestrator.tryShow('virtualTryOn', null, 2000);
+    const second = await orchestrator.tryShow('garmentDetection', null, 2000);
     expect(second.shown).toBe(false);
     expect(second.error).toBe('frequency_capped');
   });
@@ -110,21 +109,20 @@ describe('AdOrchestrator', () => {
       provider,
       emptyFrequencyState(),
     );
-    expect((await disabled.tryShow('virtualTryOn', null, 1000)).shown).toBe(false);
+    expect((await disabled.tryShow('garmentDetection', null, 1000)).shown).toBe(false);
 
     const placementOff = new AdOrchestrator(
       testConfig({
         placements: {
-          garmentDetection: true,
+          garmentDetection: false,
           imageExtraction: true,
           outfitGeneration: true,
-          virtualTryOn: false,
         },
       }),
       provider,
       emptyFrequencyState(),
     );
-    expect(placementOff.canShowNow('virtualTryOn', 1000)).toBe(false);
+    expect(placementOff.canShowNow('garmentDetection', 1000)).toBe(false);
     expect(provider.shown).toEqual([]);
   });
 

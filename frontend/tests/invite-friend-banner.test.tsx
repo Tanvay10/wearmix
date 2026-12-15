@@ -1,11 +1,12 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import { InviteFriendBanner } from '@/components/invite-friend-banner'
 import enCommon from '@/messages/en/common.json'
 import enDashboard from '@/messages/en/dashboard.json'
+import enSettings from '@/messages/en/settings.json'
 
 vi.unmock('next-intl')
 
@@ -28,7 +29,7 @@ vi.mock('@/lib/api', () => ({
 function wrapper({ children }: { children: React.ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return (
-    <NextIntlClientProvider locale="en" messages={{ dashboard: enDashboard, common: enCommon }}>
+    <NextIntlClientProvider locale="en" messages={{ dashboard: enDashboard, common: enCommon, settings: enSettings }}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </NextIntlClientProvider>
   )
@@ -39,10 +40,9 @@ describe('InviteFriendBanner', () => {
     referral.current = { ...referral.current, friends_invited: 0, unlimited: false }
     render(<InviteFriendBanner />, { wrapper })
     expect(await screen.findByText(enDashboard.inviteBanner.title)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: new RegExp(enDashboard.inviteBanner.cta) })).toHaveAttribute(
-      'href',
-      '/dashboard/settings',
-    )
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(enDashboard.inviteBanner.cta) }))
+    // The invite UI opens as a modal on the dashboard, with the referral link.
+    expect(await screen.findByDisplayValue('http://localhost:3000/signup?ref=ABC12345')).toBeInTheDocument()
   })
 
   it('hides itself once a friend has joined', async () => {
