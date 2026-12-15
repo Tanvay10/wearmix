@@ -199,7 +199,7 @@ export function ScanOutfitDialog({ open, onOpenChange }: ScanOutfitDialogProps) 
             {createItem.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
-              <ScanLine className="mr-2 h-4 w-4" />
+              <ScanLine className="mr-2 h-5 w-5" strokeWidth={2.5} />
             )}
             {createItem.isPending ? t('uploading') : t('scan')}
           </Button>

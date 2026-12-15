@@ -1,14 +1,17 @@
-"""Re-run garment cutout extraction for one split item (image queue).
+"""Garment cutout extraction on the image queue.
 
-The split endpoint extracts synchronously so the review dialog can show results
-immediately; retrying a single poor extraction is user-paced, so it runs here as
-a normal image job and the wardrobe grid shows its processing state.
+Split creation is instant (crop previews); this job replaces each crop with
+the segmented product preview, then queues AI tagging on the final image so
+tagging never has to race the extraction swap. Also backs the retry endpoint.
 """
 
+import logging
 from io import BytesIO
 from uuid import UUID, uuid4
 
 from app.models.item import ItemStatus
+
+logger = logging.getLogger(__name__)
 from app.services.garment_segmentation import GarmentSegmenter, to_cutout_webp
 from app.services.image_service import ImageService
 from app.workers.db import get_db_session
@@ -77,6 +80,44 @@ async def extract_garment_cutout_job(
         written["image_review_required"] = result.needs_review
         return written
 
-    return await run_image_job(
+    result = await run_image_job(
         get_db_session(ctx), ctx, item_id, final_status, "Garment extraction", extract
     )
+    if result.get("status") == "success":
+        await _enqueue_tagging(ctx, item_id)
+    return result
+
+
+async def _enqueue_tagging(ctx: dict, item_id: str) -> None:
+    """Queue tagging on the final extracted image (no-op when vision is off)."""
+    from app.config import get_settings
+    from app.workers.queues import TAGGING_QUEUE
+
+    if not get_settings().effective_ai_vision_enabled:
+        return
+    redis = ctx.get("redis")
+    if redis is None:
+        logger.warning("No redis in ctx; cannot queue tagging for extracted item %s", item_id)
+        return
+    db = get_db_session(ctx)
+    try:
+        from app.models.item import ClothingItem, ItemStatus
+
+        item = await db.get(ClothingItem, UUID(item_id))
+        if item is None:
+            return
+        job = await redis.enqueue_job(
+            "tag_item_image",
+            item_id,
+            item.image_path,
+            _queue_name=TAGGING_QUEUE,
+        )
+        item.ai_job_id = job.job_id
+        item.status = ItemStatus.processing
+        item.processing_kind = None
+        await db.commit()
+    except Exception:
+        logger.exception("Failed to queue tagging for extracted item %s", item_id)
+        await db.rollback()
+    finally:
+        await db.close()

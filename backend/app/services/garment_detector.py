@@ -97,15 +97,27 @@ def _garment_entries(value: object) -> list | None:
 
 def _extract_entries(text: str) -> list | None:
     """The last non-empty answer in the reply, else an empty one; echoed examples never count."""
+    values = _json_values(text)
     answers = [
         entries
-        for value in _json_values(text)
+        for value in values
         if value != DETECTION_EXAMPLE and (entries := _garment_entries(value)) is not None
     ]
     non_empty = [entries for entries in answers if entries]
     if non_empty:
         return non_empty[-1]
-    return answers[-1] if answers else None
+    if answers:
+        return answers[-1]
+    # Truncated reply (output-token cap hit mid-object): the outer object never
+    # decodes, but complete garment objects before the cut-off point still do
+    # when scanned individually — salvage those rather than reporting none.
+    salvaged = [
+        value
+        for value in values
+        if isinstance(value, dict) and ("box" in value or "box_2d" in value or "type" in value)
+        and value != DETECTION_EXAMPLE
+    ]
+    return salvaged or None
 
 
 def _number(value: object) -> float | None:
@@ -125,12 +137,35 @@ def _edges(values: list[float | None]) -> tuple[float, float, float, float] | No
 
 
 def _box_edges(raw: object) -> tuple[float, float, float, float] | None:
-    """(left, top, right, bottom) from {left, top, right, bottom}, {left, top, width, height} or a list."""
+    """(left, top, right, bottom) from {left, top, right, bottom},
+    {left|xmin, top|ymin, right|xmax, bottom|ymax}, {left, top, width, height}
+    or a [left, top, right, bottom] list — models mix these spellings freely."""
     if isinstance(raw, dict):
-        edges = _edges([_number(raw.get(k)) for k in ("left", "top", "right", "bottom")])
+        def pick(*keys):
+            for key in keys:
+                value = _number(raw.get(key))
+                if value is not None:
+                    return value
+            return None
+
+        # Some replies mix spellings ({left, top, xmin, ymax}): when "right" is
+        # absent, xmin carries the right edge (and ymax the bottom) if "left"
+        # already claimed the left edge.
+        right = pick("right", "xmax", "x_max")
+        if right is None and _number(raw.get("left")) is not None:
+            right = _number(raw.get("xmin")) or _number(raw.get("x_min"))
+        bottom = pick("bottom", "ymax", "y_max")
+        edges = _edges(
+            [
+                pick("left", "xmin", "x_min"),
+                pick("top", "ymin", "y_min"),
+                right,
+                bottom,
+            ]
+        )
         if edges is not None:
             return edges
-        left, top = _number(raw.get("left")), _number(raw.get("top"))
+        left, top = pick("left", "xmin", "x_min"), pick("top", "ymin", "y_min")
         width, height = _number(raw.get("width")), _number(raw.get("height"))
         if None not in (left, top, width, height):
             return left, top, left + width, top + height  # type: ignore[return-value]

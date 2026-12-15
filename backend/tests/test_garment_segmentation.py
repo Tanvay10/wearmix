@@ -1,6 +1,7 @@
 """Garment cutout segmentation: polygon + local-model refine, validation, fallback."""
 
 from PIL import Image, ImageDraw
+import pytest
 
 from app.services.garment_detector import parse_detection
 from app.services.garment_segmentation import GarmentSegmenter, compose_preview
@@ -112,3 +113,26 @@ def test_parser_reads_polygon_and_metadata_and_rejects_bogus_outline():
     assert shirt.polygon[0] == (0.28, 0.14)
     # The shoe outline covers ~nothing next to its box, so it is discarded.
     assert shoes.polygon == ()
+
+
+def test_parser_accepts_xmin_ymax_box_spelling():
+    reply = (
+        '{"garments": [{"type": "shirt", "colors": ["white"], "confidence": 0.9,'
+        ' "box": {"left": 10, "top": 20, "xmin": 40, "ymax": 60}}]}'
+    )
+    garments = parse_detection(reply)
+    assert len(garments) == 1
+    g = garments[0]
+    assert (g.left, g.top, g.width, g.height) == pytest.approx((0.1, 0.2, 0.3, 0.4))
+
+
+def test_parser_salvages_complete_garments_from_truncated_reply():
+    reply = (
+        '{"garments": [{"type": "shirt", "colors": ["blue"], "confidence": 0.9,'
+        ' "box": {"left": 10, "top": 10, "right": 40, "bottom": 50}},'
+        ' {"type": "pants", "colors": ["navy"], "confidence": 0.8,'
+        ' "box": {"left": 20, "top": 55, "right": 45, "bottom": 95}},'
+        ' {"type": "shoes", "colors": ["black"], "confid'
+    )
+    garments = parse_detection(reply)
+    assert [g.type for g in garments] == ["shirt", "pants"]

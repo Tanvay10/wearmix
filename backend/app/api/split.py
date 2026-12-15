@@ -11,12 +11,11 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.database import DbSession
-from app.models.item import ClothingItem, ItemStatus
+from app.models.item import ClothingItem, ItemStatus, ProcessingKind
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.schemas.item import ItemCreate
 from app.services.ai_service import AIDisabledError, AIService, require_internal_ai
-from app.services.garment_segmentation import GarmentSegmenter, to_cutout_webp
 from app.schemas.item import ItemTags
 from app.services.image_service import ImageService
 from app.services.storage_cleanup import discard_or_record
@@ -24,7 +23,7 @@ from app.services.item_service import ItemService
 from app.utils.auth import get_current_user
 from app.utils.errors import Coded, CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
-from app.workers.queues import TAGGING_QUEUE
+from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE
 from app.workers.settings import get_redis_settings
 
 logger = logging.getLogger(__name__)
@@ -90,47 +89,6 @@ async def _owned_item(item_service: ItemService, item_id: UUID, user: User) -> C
     if item is None:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
     return item
-
-
-def _crop_fallback_result(source_image, left, top, width, height, confidence):
-    """Rectangular crop result used when segmentation itself fails for one box."""
-    from io import BytesIO
-
-    from app.services.garment_segmentation import SegmentationResult, compose_preview
-
-    full_w, full_h = source_image.size
-    pad = 0.10 * max(width * full_w, height * full_h)
-    box_px = (
-        max(int(left * full_w - pad), 0),
-        max(int(top * full_h - pad), 0),
-        min(int((left + width) * full_w + pad) + 1, full_w),
-        min(int((top + height) * full_h + pad) + 1, full_h),
-    )
-    crop = source_image.crop(box_px)
-    buf = BytesIO()
-    crop.save(buf, format="JPEG", quality=90, optimize=True)
-    rgba = crop.convert("RGBA")
-    return SegmentationResult(
-        cutout=rgba,
-        preview=compose_preview(rgba),
-        crop_jpeg=buf.getvalue(),
-        method="crop_fallback",
-        coverage=1.0,
-        fill=1.0,
-        edge_touch=1.0,
-        quality=0.2,
-        needs_review=True,
-        warnings=("mask_unavailable",),
-        confidence=confidence,
-    )
-
-
-def _jpeg_bytes(image) -> bytes:
-    from io import BytesIO
-
-    buf = BytesIO()
-    image.save(buf, format="JPEG", quality=92, optimize=True)
-    return buf.getvalue()
 
 
 def _image_not_found() -> CodedHTTPException:
@@ -262,70 +220,39 @@ async def split_item(
     stored_assets: list[str] = []
     created: list[ClothingItem] = []
     try:
-        # Cut each garment out of the real pixels: the model's polygon (when the
-        # box came from detection) refined by the local background model, composed
-        # onto a neutral product canvas. No generative replacement is produced, so
-        # no paid image call (and no budget reservation) happens here. CPU-bound
-        # segmentation runs off the event loop; the split stays all-or-nothing
-        # because the row lock above is held until commit.
-        source_image = await asyncio.to_thread(image_service.open_rgb, locked.image_path)
-        segmenter = GarmentSegmenter()
+        # Fast path only: crop each box, create its item immediately, commit and
+        # return. The producer chain can take minutes of CPU segmentation per
+        # photo (rembg at full resolution, many boxes) — doing it in-request
+        # times out every proxy in front (Vercel function limit, nginx 504).
+        # Cutout extraction runs afterwards on the image queue
+        # (extract_garment_cutout_job) and swaps in the composed preview.
         for box in body.boxes:
             try:
-                try:
-                    result = await asyncio.to_thread(
-                        segmenter.extract,
-                        source_image,
-                        left=box.left,
-                        top=box.top,
-                        width=box.width,
-                        height=box.height,
-                        polygon=[tuple(p) for p in box.polygon] or None,
-                        confidence=box.confidence,
-                    )
-                except Exception as e:
-                    # One hard garment must not fail the whole split: keep its
-                    # rectangular crop, flagged for the user's review.
-                    logger.warning(
-                        "Garment segmentation failed for box %s on item %s: %s: %s",
-                        box.left,
-                        item_id,
-                        type(e).__name__,
-                        e,
-                    )
-                    result = await asyncio.to_thread(
-                        _crop_fallback_result,
-                        source_image,
-                        box.left,
-                        box.top,
-                        box.width,
-                        box.height,
-                        box.confidence,
-                    )
-                preview_data = await asyncio.to_thread(_jpeg_bytes, result.preview)
+                crop = await asyncio.to_thread(
+                    image_service.crop_to_jpeg,
+                    locked.image_path,
+                    box.left,
+                    box.top,
+                    box.width,
+                    box.height,
+                )
                 paths = await image_service.process_and_store(
                     user_id=current_user.id,
-                    image_data=preview_data,
-                    original_filename="product.jpg",
+                    image_data=crop,
+                    original_filename="split.jpg",
                     asset_type="garments",
                 )
                 stem = f"split_{uuid4().hex[:12]}"
                 crop_path = await asyncio.to_thread(
                     image_service.store_garment_asset,
                     current_user.id,
-                    result.crop_jpeg,
+                    crop,
                     filename=f"{stem}_crop.jpg",
-                )
-                cutout_path = await asyncio.to_thread(
-                    image_service.store_garment_asset,
-                    current_user.id,
-                    await asyncio.to_thread(to_cutout_webp, result.cutout),
-                    filename=f"{stem}_cutout.webp",
                 )
             except ValueError as e:
                 raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_PROCESSING_FAILED") from e
             stored.append(paths)
-            stored_assets.extend([crop_path, cutout_path])
+            stored_assets.append(crop_path)
             item = await item_service.create(
                 user_id=current_user.id,
                 item_data=ItemCreate(
@@ -348,13 +275,14 @@ async def split_item(
             item.style = box.style
             item.source_image_path = locked.image_path
             item.crop_image_path = crop_path
-            item.cutout_image_path = cutout_path
             item.extraction = {
-                **result.as_dict(),
+                "status": "pending",
                 "polygon": box.polygon,
                 "box": [box.left, box.top, box.width, box.height],
+                "confidence": box.confidence,
             }
-            item.image_review_required = result.needs_review
+            item.image_review_required = True
+            item.processing_kind = ProcessingKind.garment_extraction
             created.append(item)
         await item_service.archive(source, SPLIT_ARCHIVE_REASON)
         await db.commit()
@@ -367,7 +295,7 @@ async def split_item(
         )
         raise
 
-    await _start_tagging(db, item_service, image_service, created)
+    await _enqueue_extractions(db, item_service, current_user, created)
     return SplitResponse(source_id=source.id, item_ids=[i.id for i in created])
 
 
@@ -446,36 +374,49 @@ async def reextract_garment(
     return ReextractResponse(job_id=claim.job_id)
 
 
-async def _start_tagging(
+async def _enqueue_extractions(
     db: DbSession,
     item_service: ItemService,
-    image_service: ImageService,
+    current_user: User,
     items: list[ClothingItem],
 ) -> None:
-    """Queue normal AI tagging for each new item (or mark them ready when AI vision is off)."""
-    if not settings.effective_ai_vision_enabled:
-        for item in items:
-            await item_service.mark_pending(item, set_ready=True)
-        await db.commit()
-        return
-
+    """Queue cutout extraction per new item. Failures leave the crop preview
+    in place (flagged for review); the retry endpoint can re-queue later."""
     try:
         redis = await create_pool(get_redis_settings())
     except Exception as e:
-        logger.error(f"Failed to connect to Redis to tag split items: {e}")
+        logger.error(f"Failed to connect to Redis to queue garment extraction: {e}")
         return
     try:
         for item in items:
+            extraction = item.extraction or {}
+            box = extraction.get("box") or [0, 0, 0, 0]
+            claim = await item_service.claim_for_image_job(
+                item.id, current_user.id, ProcessingKind.garment_extraction
+            )
+            if claim is None:
+                logger.warning(f"Could not claim split item {item.id} for extraction")
+                continue
+            await db.commit()
             try:
                 job = await redis.enqueue_job(
-                    "tag_item_image",
+                    "extract_garment_cutout_job",
                     str(item.id),
-                    item.image_path,
-                    _queue_name=TAGGING_QUEUE,
+                    box[0],
+                    box[1],
+                    box[2],
+                    box[3],
+                    extraction.get("polygon") or None,
+                    extraction.get("confidence"),
+                    _job_id=claim.job_id,
+                    _queue_name=IMAGE_QUEUE,
+                    final_status=claim.final_status.value,
                 )
-                item.ai_job_id = job.job_id
-                await db.commit()
+                if job is None:
+                    raise RuntimeError("enqueue_job returned None")
             except Exception as e:
-                logger.error(f"Failed to queue tagging for split item {item.id}: {e}")
+                logger.error(f"Failed to queue garment extraction for split item {item.id}: {e}")
+                await item_service.release_image_job_claim(item.id, claim)
+                await db.commit()
     finally:
         await redis.aclose()

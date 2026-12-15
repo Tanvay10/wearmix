@@ -497,11 +497,11 @@ class TestSplitEndpoint:
     @pytest.fixture(autouse=True)
     def mock_segmenter(self):
         segmenter = _FakeSegmenter()
-        with patch("app.api.split.GarmentSegmenter", return_value=segmenter):
+        with patch("app.workers.garment_extraction.GarmentSegmenter", return_value=segmenter):
             yield segmenter
 
     @pytest.mark.asyncio
-    async def test_creates_one_item_per_box_queues_tagging_and_archives_the_source(
+    async def test_creates_one_item_per_box_queues_extraction_and_archives_the_source(
         self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
     ):
         source = await _make_item(db_session, test_user)
@@ -530,14 +530,19 @@ class TestSplitEndpoint:
         for item_id in body["item_ids"]:
             new = by_id[item_id]
             assert new.type == "unknown" and not new.is_archived
-            assert new.status == ItemStatus.processing and new.ai_job_id == "job-1"
+            # Created instantly from the crop; cutout extraction runs in the background.
+            assert new.status == ItemStatus.processing and new.ai_job_id
+            assert new.processing_kind == "garment_extraction"
+            assert new.extraction["status"] == "pending"
             assert (service.storage_path / new.image_path).exists()
+            assert (service.storage_path / new.crop_image_path).exists()
+            assert new.cutout_image_path is None
             assert new.image_path != source.image_path
 
         assert redis.enqueue_job.await_count == 2
         for call in redis.enqueue_job.await_args_list:
-            assert call.args[0] == "tag_item_image"
-            assert call.kwargs["_queue_name"] == "arq:tagging"
+            assert call.args[0] == "extract_garment_cutout_job"
+            assert call.kwargs["_queue_name"] == "arq:images"
 
     @pytest.mark.asyncio
     async def test_identical_boxes_are_not_rejected_as_duplicates(
@@ -578,15 +583,17 @@ class TestSplitEndpoint:
         [new_id] = response.json()["item_ids"]
         new = next(i for i in await _all_items(db_session, test_user) if str(i.id) == new_id)
         with Image.open(ImageService().storage_path / new.image_path) as crop:
-            # the segmented garment composed on the fixed neutral product canvas
-            assert crop.size == (1200, 1200)
+            # half of a 400x600 photo, plus the 2% padding on the sides that are not at an edge
+            assert 200 <= crop.width <= 212
+            assert 300 <= crop.height <= 318
 
     @pytest.mark.asyncio
-    async def test_segmentation_stores_cutout_and_marks_low_quality_for_review(
+    async def test_extraction_job_stores_cutout_and_queues_tagging(
         self,
         mock_segmenter,
         client: AsyncClient,
         db_session: AsyncSession,
+        session_maker,
         test_user,
         auth_headers,
     ):
@@ -603,20 +610,51 @@ class TestSplitEndpoint:
             )
 
         assert response.status_code == 201
-        assert len(mock_segmenter.calls) == 1
+        # Nothing is segmented inside the request anymore.
+        assert mock_segmenter.calls == []
         [item_id] = response.json()["item_ids"]
         generated = next(i for i in await _all_items(db_session, test_user) if str(i.id) == item_id)
-        assert generated.image_review_required is True
         assert generated.type == "shirt"
-        assert generated.cutout_image_path
+        assert generated.processing_kind == "garment_extraction"
         assert generated.crop_image_path
         assert generated.source_image_path == source.image_path
+        assert generated.cutout_image_path is None
+
+        # The background extraction job swaps in the product preview + cutout.
+        from app.workers.garment_extraction import extract_garment_cutout_job
+
+        tag_redis = _redis()
+        result = await extract_garment_cutout_job(
+            {"db_session_factory": session_maker, "job_id": generated.ai_job_id, "redis": tag_redis},
+            str(generated.id),
+            box["left"],
+            box["top"],
+            box["width"],
+            box["height"],
+            None,
+            None,
+        )
+        assert result["status"] == "success"
+
+        async with session_maker() as check_db:
+            generated = await check_db.get(ClothingItem, generated.id)
+        assert generated.image_review_required is True
+        assert generated.cutout_image_path
         with Image.open(ImageService().storage_path / generated.cutout_image_path) as cutout:
             assert cutout.mode == "RGBA"
         with Image.open(ImageService().storage_path / generated.image_path) as image:
             assert image.size == (1200, 1200)
             corner = image.convert("RGB").getpixel((0, 0))
             assert all(abs(a - b) <= 2 for a, b in zip(corner, (246, 244, 239), strict=True))
+
+        # Tagging is queued on the extracted image, back to processing/None kind.
+        assert tag_redis.enqueue_job.await_count == 1
+        tag_call = tag_redis.enqueue_job.await_args_list[0]
+        assert tag_call.args[0] == "tag_item_image"
+        assert tag_call.kwargs["_queue_name"] == "arq:tagging"
+        assert generated.status == ItemStatus.processing
+        assert generated.processing_kind is None
+        assert generated.ai_job_id == "job-1"
 
         reviewed = await client.patch(
             f"/api/v1/items/{generated.id}",
@@ -627,7 +665,7 @@ class TestSplitEndpoint:
         assert reviewed.json()["image_review_required"] is False
 
     @pytest.mark.asyncio
-    async def test_segmentation_failure_falls_back_to_the_crop_for_review(
+    async def test_split_never_segments_in_the_request(
         self,
         mock_segmenter,
         client: AsyncClient,
@@ -635,8 +673,8 @@ class TestSplitEndpoint:
         test_user,
         auth_headers,
     ):
-        # One bad extraction must not fail the split: the garment is kept as its
-        # rectangular crop, flagged for review, and the source is still archived.
+        # Even a segmenter that would fail cannot break the split: extraction
+        # runs in the background job, and the crop preview is the fallback.
         mock_segmenter.fail = True
         source = await _make_item(db_session, test_user)
 
@@ -649,22 +687,24 @@ class TestSplitEndpoint:
             )
 
         assert response.status_code == 201
+        assert mock_segmenter.calls == []
         items = await _all_items(db_session, test_user)
         created = [i for i in items if i.id != source.id]
         assert len(created) == len(BOXES)
         assert all(i.image_review_required for i in created)
-        assert all(i.extraction["method"] == "crop_fallback" for i in created)
+        assert all(i.extraction["status"] == "pending" for i in created)
         assert next(i for i in items if i.id == source.id).is_archived
 
     @pytest.mark.asyncio
-    async def test_with_ai_vision_off_the_new_items_are_ready_and_nothing_is_queued(
+    async def test_with_ai_vision_off_extraction_still_runs_locally(
         self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
     ):
         source = await _make_item(db_session, test_user)
+        redis = _redis()
 
         with (
             patch("app.api.split.settings", _vision(False)),
-            patch("app.api.split.create_pool", AsyncMock(side_effect=AssertionError)),
+            patch("app.api.split.create_pool", AsyncMock(return_value=redis)),
         ):
             response = await client.post(
                 f"/api/v1/items/{source.id}/split", json={"boxes": BOXES}, headers=auth_headers
@@ -673,14 +713,21 @@ class TestSplitEndpoint:
         assert response.status_code == 201
         ids = set(response.json()["item_ids"])
         new = [i for i in await _all_items(db_session, test_user) if str(i.id) in ids]
-        assert len(new) == 2 and all(i.status == ItemStatus.ready for i in new)
+        # Cutout extraction is local work: queued regardless of AI vision.
+        # (Tagging is skipped later by the extraction job when vision is off.)
+        assert len(new) == 2 and all(i.processing_kind == "garment_extraction" for i in new)
+        assert redis.enqueue_job.await_count == 2
+        assert all(
+            call.args[0] == "extract_garment_cutout_job"
+            for call in redis.enqueue_job.await_args_list
+        )
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("pool_error", "enqueue_errors", "expected_jobs"),
         [
-            (ConnectionError, [], [None, None]),
-            (None, [None, ConnectionError, None], ["job-1", None, "job-1"]),
+            (ConnectionError, [], [False, False]),
+            (None, [None, ConnectionError, None], [True, False, True]),
         ],
         ids=["redis-down", "one-enqueue-fails"],
     )
@@ -716,7 +763,7 @@ class TestSplitEndpoint:
         ids = response.json()["item_ids"]
         assert redis.enqueue_job.await_count == len(enqueue_errors)
         by_id = {str(i.id): i for i in await _all_items(db_session, test_user)}
-        assert [by_id[i].ai_job_id for i in ids] == expected_jobs
+        assert [bool(by_id[i].ai_job_id) for i in ids] == expected_jobs
         assert all(by_id[i].status == ItemStatus.processing for i in ids)
 
     @pytest.mark.asyncio

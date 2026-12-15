@@ -378,7 +378,7 @@ function EmptyWardrobe({ onAddClick, onScanClick }: { onAddClick: () => void; on
           {t('empty.addFirstItem')}
         </Button>
         <Button variant="outline" onClick={onScanClick}>
-          <ScanLine className="mr-2 h-4 w-4" />
+          <ScanLine className="mr-2 h-5 w-5" strokeWidth={2.5} />
           {t('empty.scanOutfit')}
         </Button>
       </div>
@@ -760,7 +760,7 @@ export default function WardrobePage() {
                 size="sm"
                 aria-label={t('actions.scanOutfit')}
               >
-                <ScanLine className="h-4 w-4" />
+                <ScanLine className="h-5 w-5" strokeWidth={2.5} />
               </Button>
               <Button
                 onClick={() => setAddDialogOpen(true)}
@@ -828,7 +828,7 @@ export default function WardrobePage() {
             {t('actions.export')}
           </Button>
           <Button variant="outline" onClick={() => setScanDialogOpen(true)}>
-            <ScanLine className="mr-2 h-4 w-4" />
+            <ScanLine className="mr-2 h-5 w-5" strokeWidth={2.5} />
             {t('actions.scanOutfit')}
           </Button>
           <Button onClick={() => setAddDialogOpen(true)}>

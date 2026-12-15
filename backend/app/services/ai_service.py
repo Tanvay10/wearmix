@@ -1010,7 +1010,7 @@ class AIService:
             },
         ]
         content, error, _ = await self._call_with_fallback(
-            messages, "garment detection", max_tokens=800
+            messages, "garment detection", max_tokens=2048
         )
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")

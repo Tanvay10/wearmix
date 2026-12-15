@@ -199,7 +199,15 @@ class GarmentSegmenter:
                 from app.services.background_removal import get_provider
 
                 self._bg_provider = get_provider()
-            result = self._bg_provider.remove(crop_rgb.copy())
+            # u2net cost scales with pixels; run it at <=640px and upscale the
+            # alpha — segmentation edges are unaffected at garment scale.
+            work = crop_rgb
+            if max(work.size) > 640:
+                work = work.copy()
+                work.thumbnail((640, 640), Image.Resampling.LANCZOS)
+            result = self._bg_provider.remove(work)
+            if result.size != crop_rgb.size:
+                result = result.resize(crop_rgb.size, Image.Resampling.BICUBIC)
             if result.mode != "RGBA":
                 result = result.convert("RGBA")
             return result.split()[3]

@@ -317,8 +317,16 @@ class ImageService:
         only after `new` is committed, so a failed commit never leaves a row
         pointing at a deleted file.
         """
-        kept = {path for path in new.values() if path}
-        self.delete_images({key: old[key] for key in new if key in old and old[key] not in kept})
+        # Written columns may include non-path values (e.g. extraction metadata);
+        # only strings can name files to keep/delete.
+        kept = {path for path in new.values() if isinstance(path, str) and path}
+        self.delete_images(
+            {
+                key: old[key]
+                for key in new
+                if key in old and isinstance(old[key], str) and old[key] not in kept
+            }
+        )
 
     def delete_images(self, paths: Mapping[str, str | None]) -> None:
         """Delete all image files for an item."""

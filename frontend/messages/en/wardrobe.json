@@ -380,8 +380,7 @@
   },
   "splitPhoto": {
     "addBox": "Add a box",
-    "archiveNote": "The original photo is kept but hidden from your wardrobe. It is not deleted.",
-    "boxLabel": "Garment {number}",
+    "archiveNote": "The original photo is not saved at our end only the AI model receives it to generate clothes from it.",
     "create": "{count, plural, =0 {Create items} one {Create # item} other {Create # items}}",
     "createFailed": "Could not split the photo",
     "created": "{count, plural, one {Created # item from this photo} other {Created # items from this photo}}",
