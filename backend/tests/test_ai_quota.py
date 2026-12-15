@@ -44,6 +44,26 @@ async def test_one_free_use_then_limit(db_session):
 
 
 @pytest.mark.asyncio
+async def test_beta_admin_bypasses_per_user_allowance_and_is_reported_unlimited(db_session):
+    user = await _make_user(db_session, "quota-admin@example.com")
+    settings = get_settings()
+    user.ai_uses_used = settings.ai_free_uses
+    user.is_beta_admin = True
+    await db_session.commit()
+
+    status = await quota_status(db_session, user)
+    assert status.unlimited
+    assert status.allowance is None
+    assert status.remaining is None
+
+    for _ in range(3):
+        await try_consume_ai_use(db_session, user.id)
+    await db_session.commit()
+    await db_session.refresh(user)
+    assert user.ai_uses_used == settings.ai_free_uses + 3
+
+
+@pytest.mark.asyncio
 async def test_verified_referral_grants_more_uses_once(db_session):
     settings = get_settings()
     referrer = await _make_user(db_session, "referrer@example.com")

@@ -11,12 +11,14 @@ import {
   MapPin,
   Palette,
   Camera,
+  ImagePlus,
   ChevronRight,
   ChevronLeft,
   Check,
   ArrowRight,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { FirstItemStep } from '@/components/first-item-step';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,6 +45,7 @@ import { useClothingColors, useClothingTypes } from '@/lib/hooks/use-translated-
 import { useTranslations } from 'next-intl';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import { BrandLogo } from '@/components/brand-logo';
 
 function StepIndicator({ currentStep }: { currentStep: number }) {
   const t = useTranslations('onboarding');
@@ -601,143 +604,6 @@ function PreferencesStep({ onNext, onSkip }: { onNext: () => void; onSkip: () =>
   );
 }
 
-function UploadStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [itemType, setItemType] = useState('');
-  const createItem = useCreateItem();
-  const t = useTranslations('onboarding');
-  const clothingTypes = useClothingTypes();
-
-  // Clean up blob URL on unmount or when preview changes on unmount or when preview changes
-  useEffect(() => {
-    return () => {
-      if (preview) {
-        URL.revokeObjectURL(preview);
-      }
-    };
-  }, [preview]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (selected) {
-      // Revoke previous preview URL if exists
-      if (preview) {
-        URL.revokeObjectURL(preview);
-      }
-      setFile(selected);
-      setPreview(URL.createObjectURL(selected));
-    }
-  };
-
-  const clearFile = () => {
-    if (preview) {
-      URL.revokeObjectURL(preview);
-    }
-    setFile(null);
-    setPreview(null);
-  };
-
-  const handleUpload = async () => {
-    if (!file || !itemType) return;
-
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('type', itemType);
-
-    try {
-      await createItem.mutateAsync(formData);
-      toast.success(t('firstItem.uploadSuccess'));
-      onNext();
-    } catch (error) {
-      toast.error(t('firstItem.uploadError'));
-    }
-  };
-
-  return (
-    <div className="space-y-6 max-w-md mx-auto">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{t('firstItem.title')}</h2>
-        <p className="text-muted-foreground mt-1">
-          {t('firstItem.description')}
-        </p>
-      </div>
-
-      <Card>
-        <CardContent className="pt-6 space-y-4">
-          {preview ? (
-            <div className="space-y-4">
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={preview}
-                  alt={t('firstItem.previewAlt')}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={clearFile}
-              >
-                {t('firstItem.chooseDifferentPhoto')}
-              </Button>
-            </div>
-          ) : (
-            <label className="flex flex-col items-center justify-center w-full aspect-square border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                <Camera className="w-12 h-12 text-muted-foreground mb-4" />
-                <p className="mb-2 text-sm font-medium">{t('firstItem.uploadPrompt')}</p>
-                <p className="text-xs text-muted-foreground">{t('firstItem.formatHint')}</p>
-              </div>
-              <input
-                type="file"
-                className="hidden"
-                accept={ACCEPTED_IMAGE_INPUT}
-                capture="environment"
-                onChange={handleFileChange}
-              />
-            </label>
-          )}
-
-          {file && (
-            <div className="space-y-2">
-              <Label htmlFor="item-type">{t('firstItem.typeLabel')}</Label>
-              <Select value={itemType} onValueChange={setItemType}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('firstItem.typePlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {clothingTypes.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <Button
-            className="w-full"
-            onClick={handleUpload}
-            disabled={!file || !itemType || createItem.isPending}
-          >
-            {createItem.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {t('firstItem.addToWardrobe')}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <div className="text-center">
-        <Button variant="ghost" onClick={onSkip}>
-          {t('skipForNow')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function CompleteStep({ onFinish, completing }: { onFinish: () => void; completing: boolean }) {
   const t = useTranslations('onboarding');
 
@@ -817,7 +683,8 @@ export default function OnboardingPage() {
   // Show loading state while checking authentication
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
+        <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -828,6 +695,9 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
+        <div className="mb-6 flex justify-center">
+          <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
+        </div>
         {currentStep < 5 && <StepIndicator currentStep={currentStep} />}
 
         <div className="py-8">
@@ -840,7 +710,7 @@ export default function OnboardingPage() {
             />
           )}
           {currentStep === 3 && <PreferencesStep onNext={nextStep} onSkip={nextStep} />}
-          {currentStep === 4 && <UploadStep onNext={nextStep} onSkip={nextStep} />}
+          {currentStep === 4 && <FirstItemStep onNext={nextStep} onSkip={nextStep} />}
           {currentStep === 5 && <CompleteStep onFinish={handleFinish} completing={completing} />}
         </div>
 

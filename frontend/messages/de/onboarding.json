@@ -32,7 +32,9 @@
     "typePlaceholder": "Typ auswählen...",
     "uploadError": "Stück konnte nicht hochgeladen werden. Bitte versuche es erneut.",
     "uploadPrompt": "Klicken zum Hochladen oder Foto aufnehmen",
-    "uploadSuccess": "Stück zu deinem Kleiderschrank hinzugefügt!"
+    "uploadSuccess": "Stück zu deinem Kleiderschrank hinzugefügt!",
+    "takePhoto": "Foto aufnehmen",
+    "chooseFromGallery": "Aus Galerie wählen"
   },
   "location": {
     "cityLabel": "Stadt/Ortsname",

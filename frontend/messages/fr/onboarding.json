@@ -32,7 +32,9 @@
     "typePlaceholder": "Sélectionnez le type...",
     "uploadError": "Échec du téléchargement de l'article. Veuillez réessayer.",
     "uploadPrompt": "Cliquez pour importer ou prendre une photo",
-    "uploadSuccess": "Article ajouté à votre garde-robe !"
+    "uploadSuccess": "Article ajouté à votre garde-robe !",
+    "takePhoto": "Prendre une photo",
+    "chooseFromGallery": "Choisir dans la galerie"
   },
   "location": {
     "cityLabel": "Ville / Lieu",

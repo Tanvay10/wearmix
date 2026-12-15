@@ -1,13 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" width="345" height="345" viewBox="0 0 345 345" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6d4de0"/>
-      <stop offset="100%" stop-color="#3b2a8c"/>
+    <linearGradient id="ribbon" x1="49" y1="262" x2="286" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3510B8"/>
+      <stop offset="0.28" stop-color="#8738F1"/>
+      <stop offset="0.55" stop-color="#D95AD8"/>
+      <stop offset="0.78" stop-color="#F477C6"/>
+      <stop offset="1" stop-color="#F45BAF"/>
+    </linearGradient>
+    <linearGradient id="sparkle" x1="273" y1="43" x2="316" y2="111" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F18BD6"/>
+      <stop offset="1" stop-color="#D94BCB"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="84" height="84" rx="22" fill="url(#bg)"/>
-  <rect x="10" y="10" width="80" height="38" rx="20" fill="#fff" opacity="0.07"/>
-  <!-- Two interleaved strokes forming a W: "wear" + "mix" -->
-  <path d="M24 32 L36 70 L50 42" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M50 42 L64 70 L76 32" fill="none" stroke="#ff9b7a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="url(#ribbon)" d="
+    M20.1 95.1
+    C17.8 95.1 16.8 97.2 17.8 99.5
+    L88.1 260.0
+    C94.1 273.7 103.5 282.0 119.0 282.0
+    L146.4 282.0
+    C165.2 282.0 178.0 272.1 186.1 253.4
+    L242.0 132.8
+    C246.1 123.9 250.8 119.5 257.0 119.5
+    C263.0 119.5 267.1 123.5 271.0 132.0
+    L313.7 224.0
+    C320.0 237.4 316.5 249.1 307.2 260.0
+    L294.7 274.5
+    C283.7 287.3 264.3 285.7 255.5 270.0
+    L217.5 192.0
+    L191.0 249.0
+    C181.4 270.0 168.0 282.0 146.4 282.0
+    L121.0 282.0
+    C106.0 282.0 96.2 275.0 89.5 260.0
+    L18.0 99.5
+    C16.8 97.0 17.8 95.1 20.1 95.1
+    Z"/>
+  <path fill="url(#sparkle)" d="
+    M295.8 41.0
+    C300.2 64.0 306.0 72.0 331.0 79.5
+    C306.0 86.2 300.0 94.0 295.8 117.0
+    C291.5 94.0 285.5 86.2 260.5 79.5
+    C285.5 72.0 291.5 64.0 295.8 41.0
+    Z"/>
 </svg>

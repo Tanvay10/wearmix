@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand-logo';
 import { useTranslations } from 'next-intl';
 
 export default function GlobalError({
@@ -21,6 +22,9 @@ export default function GlobalError({
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="text-center max-w-md">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
+        </div>
         <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-6">
           <AlertTriangle className="w-8 h-8 text-destructive" />
         </div>

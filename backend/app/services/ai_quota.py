@@ -72,8 +72,9 @@ async def quota_status(db: AsyncSession, user: User) -> AIQuotaStatus:
     )
     friends = int(friends or 0)
     # AI_USES_PER_REFERRAL=0 means one verified friend unlocks unlimited use;
-    # a positive value grants that many extra uses per verified friend.
-    if settings.ai_uses_per_referral == 0 and friends >= 1:
+    # beta admins also bypass the per-user allowance. The shared monthly budget
+    # is enforced separately by the AI usage ledger.
+    if user.is_beta_admin or (settings.ai_uses_per_referral == 0 and friends >= 1):
         allowance = None
     else:
         allowance = settings.ai_free_uses + friends * settings.ai_uses_per_referral
@@ -88,8 +89,8 @@ async def quota_status(db: AsyncSession, user: User) -> AIQuotaStatus:
 async def try_consume_ai_use(db: AsyncSession, user_id: UUID) -> None:
     """Atomically consume one use; raises AIUsageLimitReached when exhausted.
 
-    Unlimited mode (see quota_status): the use is still counted for stats but
-    never refused once a verified referral exists.
+    Beta admins and users with an unlimited referral allowance are still counted
+    for stats but are never refused by the per-user limit.
     """
     settings = get_settings()
     if settings.ai_uses_per_referral == 0:
@@ -106,7 +107,10 @@ async def try_consume_ai_use(db: AsyncSession, user_id: UUID) -> None:
             return
     result = await db.execute(
         update(User)
-        .where(User.id == user_id, User.ai_uses_used < _allowance_expr())
+        .where(
+            User.id == user_id,
+            (User.is_beta_admin.is_(True)) | (User.ai_uses_used < _allowance_expr()),
+        )
         .values(ai_uses_used=User.ai_uses_used + 1)
         .execution_options(synchronize_session=False)
     )

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Loader2, UserPlus } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useJoinFamilyByToken } from '@/lib/hooks/use-family';
 import { useDescribeError } from '@/lib/errors';
@@ -35,7 +36,8 @@ function InviteContent() {
 
   if (status === 'loading' || status === 'unauthenticated') {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
+        <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -52,7 +54,8 @@ function InviteContent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -85,7 +88,8 @@ export default function InvitePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="flex min-h-screen flex-col items-center justify-center gap-6">
+          <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       }

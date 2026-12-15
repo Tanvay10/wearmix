@@ -15,6 +15,7 @@ import { ImageLightbox } from '@/components/image-lightbox';
 import { LightboxProvider } from '@/lib/lightbox-context';
 import { useAuth } from '@/lib/hooks/use-auth';
 import { BetaUsageTracker } from '@/components/beta-usage-tracker';
+import { BrandLogo } from '@/components/brand-logo';
 
 export default function DashboardLayout({
   children,
@@ -43,7 +44,8 @@ export default function DashboardLayout({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
+        <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">{t('layout.loading')}</p>

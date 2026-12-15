@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
 
 const messages: Record<string, string> = {
   BETA_INVITE_INVALID: 'That invitation code is not valid. Check it and try again.',
@@ -14,16 +15,18 @@ const messages: Record<string, string> = {
   BETA_REGISTRATION_CLOSED: 'Private beta registration is currently closed.',
 };
 
-export default function BetaWelcomePage() {
+function BetaWelcomeContent() {
   const router = useRouter();
-  const [code, setCode] = useState('');
+  const searchParams = useSearchParams();
+  const [code, setCode] = useState(() => searchParams.get('code') ?? '');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    // Invitation tokens are in the URL fragment, which browsers never send to the server.
-    // Read it once, then remove it from the address bar while keeping the code in component state.
+    // Current invite links carry ?code= (survives messengers like WhatsApp);
+    // older links used the URL fragment — accept that too, then strip it.
+    if (searchParams.get('code')) return;
     const fragmentCode = window.location.hash.slice(1);
     if (!fragmentCode) return;
     try {
@@ -63,10 +66,13 @@ export default function BetaWelcomePage() {
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f7f5f1] px-4 py-12 text-[#25231f] dark:bg-[#171614] dark:text-[#f5f2ed]">
       <div aria-hidden className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-[#dcd5e8]/50 blur-3xl" />
       <section className="relative w-full max-w-lg rounded-[2rem] border border-black/5 bg-white/90 p-7 shadow-[0_24px_80px_rgba(42,37,31,.10)] dark:border-white/10 dark:bg-[#211f1c]/95 sm:p-10">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo alt="Wearmix" className="h-auto w-44 max-w-full" />
+        </div>
         <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e9e4ef] text-[#756486] dark:bg-[#38313f] dark:text-[#d6c7e8]">
           <Sparkles className="h-6 w-6" />
         </div>
-        <p className="text-xs font-semibold uppercase tracking-[.2em] text-muted-foreground">Wearmix · Private Beta</p>
+        <p className="text-xs font-semibold uppercase tracking-[.2em] text-muted-foreground">Private Beta</p>
         <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight">A more considered closet.</h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
           You’re invited to shape Wearmix before its public launch. Enter your personal invitation and the email address you’ll use with your sign-in provider.
@@ -90,5 +96,19 @@ export default function BetaWelcomePage() {
         <p className="mt-6 text-center text-sm text-muted-foreground">Already in Wearmix? <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">Sign in</Link></p>
       </section>
     </main>
+  );
+}
+
+export default function BetaWelcomePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#f7f5f1] p-4 dark:bg-[#171614]">
+          <BrandLogo alt="Wearmix" className="h-auto w-44 max-w-full" />
+        </main>
+      }
+    >
+      <BetaWelcomeContent />
+    </Suspense>
   );
 }

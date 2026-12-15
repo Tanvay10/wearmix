@@ -51,6 +51,7 @@ describe('InvitePage join errors', () => {
     renderPage()
 
     expect(screen.getByText(expected)).toBeInTheDocument()
+    expect(screen.getAllByAltText('Wearmix')).toHaveLength(2)
   })
 
   it('falls back to the default message for an uncoded error', () => {

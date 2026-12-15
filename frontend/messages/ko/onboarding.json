@@ -32,7 +32,9 @@
     "typePlaceholder": "종류 선택...",
     "uploadError": "아이템 업로드에 실패했어요. 다시 시도해 주세요.",
     "uploadPrompt": "클릭하여 업로드하거나 사진 찍기",
-    "uploadSuccess": "아이템이 옷장에 추가되었어요!"
+    "uploadSuccess": "아이템이 옷장에 추가되었어요!",
+    "takePhoto": "사진 찍기",
+    "chooseFromGallery": "갤러리에서 선택"
   },
   "location": {
     "cityLabel": "도시/지역 이름",

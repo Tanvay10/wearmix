@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import OnboardingPage from '@/app/onboarding/page'
@@ -45,6 +45,23 @@ afterEach(() => {
 })
 
 describe('onboarding redirects', () => {
+  it('shows Wearmix branding during setup', () => {
+    auth.current = {
+      user: { onboarding_completed: false },
+      isAuthenticated: true,
+      isLoading: false,
+      session: null,
+    }
+
+    render(
+      <RouterHarness onNavigate={() => {}}>
+        <OnboardingPage />
+      </RouterHarness>,
+    )
+
+    expect(screen.getAllByAltText('Wearmix')).toHaveLength(2)
+  })
+
   it.each([
     ['/login', { user: null, isAuthenticated: false }],
     ['/dashboard', { user: { onboarding_completed: true }, isAuthenticated: true }],

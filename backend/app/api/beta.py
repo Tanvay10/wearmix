@@ -92,7 +92,7 @@ async def create_member_invitation_link(
     # still control who can claim a beta place.
     await rate_limit_by_user(user.id, "beta_invitation_create", 20, 86400)
     invitation, code = await create_member_invitation(db, user)
-    invite_link = f"{get_settings().beta_frontend_url.rstrip('/')}/beta#{code}"
+    invite_link = f"{get_settings().beta_frontend_url.rstrip('/')}/beta?code={code}"
     # The plaintext code is returned only once to its authenticated creator; it is never stored or logged.
     return {"invitation_link": invite_link, "expires_at": invitation.expires_at.isoformat()}
 
@@ -134,7 +134,7 @@ async def generate_invitations(
     writer = csv.writer(buffer)
     writer.writerow(["invitation_link", "invitation_id", "expires_at_utc"])
     for code, invitation_id, expires_at in rows:
-        invite_link = f"{get_settings().beta_frontend_url.rstrip('/')}/beta#{code}"
+        invite_link = f"{get_settings().beta_frontend_url.rstrip('/')}/beta?code={code}"
         writer.writerow([invite_link, invitation_id, expires_at.isoformat()])
     buffer.seek(0)
     return StreamingResponse(

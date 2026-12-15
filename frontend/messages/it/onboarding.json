@@ -32,7 +32,9 @@
     "typePlaceholder": "Seleziona tipo...",
     "uploadError": "Caricamento capo fallito. Riprova.",
     "uploadPrompt": "Clicca per caricare o scattare una foto",
-    "uploadSuccess": "Capo aggiunto al tuo guardaroba!"
+    "uploadSuccess": "Capo aggiunto al tuo guardaroba!",
+    "takePhoto": "Scatta foto",
+    "chooseFromGallery": "Scegli dalla galleria"
   },
   "location": {
     "cityLabel": "Città / Nome località",

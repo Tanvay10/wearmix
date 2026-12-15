@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand-logo';
 import { getTranslations } from 'next-intl/server';
 
 export default async function NotFound() {
@@ -9,6 +10,9 @@ export default async function NotFound() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="text-center max-w-md">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo alt="Wearmix" className="h-auto w-40 max-w-full" />
+        </div>
         <h1 className="text-8xl font-bold text-muted-foreground mb-4">{t('notFoundCode')}</h1>
         <h2 className="text-2xl font-semibold mb-2">{t('notFound')}</h2>
         <p className="text-muted-foreground mb-6">

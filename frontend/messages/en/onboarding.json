@@ -32,7 +32,9 @@
     "typePlaceholder": "Select type...",
     "uploadError": "Failed to upload item. Please try again.",
     "uploadPrompt": "Click to upload or take photo",
-    "uploadSuccess": "Item added to your wardrobe!"
+    "uploadSuccess": "Item added to your wardrobe!",
+    "takePhoto": "Take photo",
+    "chooseFromGallery": "Choose from gallery"
   },
   "location": {
     "cityLabel": "City/Location Name",

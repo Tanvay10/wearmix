@@ -32,7 +32,9 @@
     "typePlaceholder": "选择类型...",
     "uploadError": "上传失败，请重试。",
     "uploadPrompt": "点击上传或拍照",
-    "uploadSuccess": "单品已添加到您的衣橱！"
+    "uploadSuccess": "单品已添加到您的衣橱！",
+    "takePhoto": "拍照",
+    "chooseFromGallery": "从相册选择"
   },
   "location": {
     "cityLabel": "城市/地区名称",

@@ -32,7 +32,9 @@
     "typePlaceholder": "タイプを選択...",
     "uploadError": "アイテムのアップロードに失敗しました。もう一度お試しください。",
     "uploadPrompt": "クリックしてアップロードまたは撮影",
-    "uploadSuccess": "ワードローブにアイテムを追加しました！"
+    "uploadSuccess": "ワードローブにアイテムを追加しました！",
+    "takePhoto": "写真を撮る",
+    "chooseFromGallery": "ギャラリーから選択"
   },
   "location": {
     "cityLabel": "市区町村名",
