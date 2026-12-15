@@ -22,23 +22,26 @@ ENV PIP_DEFAULT_TIMEOUT=120 \
 RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
     -r requirements.txt -r requirements-extras.txt
 
-# REMBG_HOME is outside /root because the app runs as non-root uids. The model is baked into
-# baked/ and linked from models/, so a volume mounted over models/ cannot hide it: the entrypoint
-# adds a link for every baked model the volume lacks. models/ is 1777 because PUID remapping
-# changes appuser's numeric uid, so a build-time chown would not survive.
-# Importing rembg JIT-compiles pymatting through numba for over a minute, so the bake also fills
-# the numba cache. A generic CPU target keeps those entries valid on hosts other than the builder,
-# and the cache stays writable by every uid because numba refuses a cache dir it cannot write to.
+# REMBG_HOME is outside /root because the app runs as non-root uids. When enabled, model weights
+# are baked into baked/ and linked from models/, so a mounted volume cannot hide them. The EC2
+# deployment skips this memory- and disk-intensive step while its image worker is disabled; rembg
+# can download the model into its persistent volume if that worker is enabled later.
+# models/ and the numba cache stay writable across PUID remapping.
 ARG BG_REMOVAL_MODEL=u2net
+ARG BAKE_REMBG_MODEL=true
 ENV REMBG_HOME=/opt/rembg \
     NUMBA_CACHE_DIR=/opt/numba_cache \
     NUMBA_CPU_NAME=generic
-RUN python -c "from rembg import new_session; new_session('$BG_REMOVAL_MODEL')" \
-    && mv /opt/rembg/models /opt/rembg/baked \
-    && mkdir -m 1777 /opt/rembg/models \
-    && ln -s /opt/rembg/baked/* /opt/rembg/models/ \
-    && chmod -R a+rX /opt/rembg/baked \
-    && chmod -R a+rwX /opt/numba_cache
+RUN if [ "$BAKE_REMBG_MODEL" = "true" ]; then \
+        python -c "from rembg import new_session; new_session('$BG_REMOVAL_MODEL')" \
+        && mv /opt/rembg/models /opt/rembg/baked \
+        && mkdir -m 1777 /opt/rembg/models \
+        && ln -s /opt/rembg/baked/* /opt/rembg/models/ \
+        && chmod -R a+rX /opt/rembg/baked \
+        && chmod -R a+rwX /opt/numba_cache; \
+    else \
+        mkdir -m 1777 -p /opt/rembg/models /opt/numba_cache; \
+    fi
 
 # Copy application code
 COPY . .

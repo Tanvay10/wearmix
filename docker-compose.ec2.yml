@@ -102,7 +102,10 @@ services:
     networks: [private]
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        BAKE_REMBG_MODEL: "false"
     environment: *backend-environment
     volumes:
       - uploads_data:/data/uploads
@@ -125,7 +128,10 @@ services:
 
   worker:
     profiles: ["optional-workers"]
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        BAKE_REMBG_MODEL: "false"
     command: ["arq", "app.workers.worker.WorkerSettings"]
     environment: *backend-environment
     volumes:
@@ -143,7 +149,10 @@ services:
 
   image-worker:
     profiles: ["optional-workers"]
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        BAKE_REMBG_MODEL: "false"
     command: ["arq", "app.workers.image_worker.ImageWorkerSettings"]
     environment: *backend-environment
     volumes:

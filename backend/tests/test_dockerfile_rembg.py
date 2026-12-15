@@ -49,6 +49,19 @@ def test_model_is_baked_into_the_pinned_cache():
     assert re.search(r"""new_session\(\s*['"]\$BG_REMOVAL_MODEL['"]\s*\)""", text), (
         "the build step must download the model named by BG_REMOVAL_MODEL, not rembg's own default"
     )
+    assert 'if [ "$BAKE_REMBG_MODEL" = "true" ]' in text
+
+
+def test_ec2_services_skip_model_baking():
+    compose = Path(__file__).resolve().parents[2] / "docker-compose.ec2.yml"
+    config = yaml.safe_load(compose.read_text())
+
+    for service_name in ("backend", "worker", "image-worker"):
+        service = config["services"][service_name]
+        assert service["build"]["args"]["BAKE_REMBG_MODEL"] == "false"
+
+    for service_name in ("worker", "image-worker"):
+        assert "optional-workers" in config["services"][service_name]["profiles"]
 
 
 def test_numba_cache_is_baked_portably_before_the_model_step():
