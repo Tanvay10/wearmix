@@ -41,6 +41,7 @@ interface GeneratedGarmentPreview {
   imageUrl?: string;
   type: string;
   needsReview: boolean;
+  extracting: boolean;
 }
 
 interface Drag {
@@ -170,11 +171,44 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
           imageUrl: item?.medium_url ?? item?.image_url,
           type: item?.type ?? 'unknown',
           needsReview: item?.image_review_required ?? true,
+          extracting: item?.processing_kind === 'garment_extraction',
         };
       })
     );
     setLoadingCreatedItems(false);
   };
+
+  // Extraction runs in the background (the split itself returns instantly);
+  // poll the created items until it settles so previews swap from the raw
+  // crop to the clean cutout without reopening the dialog.
+  const stillExtracting = createdItems?.some((item) => item.extracting) ?? false;
+  useEffect(() => {
+    if (!stillExtracting || !createdItems) return;
+    const timer = window.setInterval(async () => {
+      const pending = createdItems.filter((item) => item.extracting);
+      const details = await Promise.allSettled(
+        pending.map((item) => api.get<Item>(`/items/${item.id}`)),
+      );
+      setCreatedItems((all) =>
+        (all ?? []).map((entry) => {
+          const index = pending.findIndex((item) => item.id === entry.id);
+          if (index === -1) return entry;
+          const detail = details[index];
+          const item = detail.status === 'fulfilled' ? detail.value : undefined;
+          if (!item) return entry;
+          return {
+            ...entry,
+            imageUrl: item.medium_url ?? item.image_url,
+            needsReview: item.image_review_required,
+            extracting: item.processing_kind === 'garment_extraction',
+          };
+        }),
+      );
+    }, 2000);
+    return () => window.clearInterval(timer);
+    // createdItems intentionally re-subscribed whenever the extracting set changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stillExtracting, createdItems?.length]);
 
   const detectErrorMessage = (error: unknown) => {
     if (error instanceof ApiError && error.status === 429) return t('errors.rateLimited');
@@ -222,6 +256,12 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
                 {createdItems.map((item, index) => (
                   <article key={item.id} className="overflow-hidden rounded-xl border border-border/70 bg-card">
                     <div className="relative flex aspect-[4/5] items-center justify-center bg-white p-3">
+                      {item.extracting && (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white/70 text-sm text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                          {t('extracting')}
+                        </div>
+                      )}
                       {item.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -240,7 +280,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
                       <p className="text-sm font-medium capitalize">
                         {item.type === 'unknown' ? t('boxLabel', { number: index + 1 }) : item.type}
                       </p>
-                      {item.needsReview && (
+                      {item.needsReview && !item.extracting && (
                         <>
                           <Button
                             type="button"
@@ -261,6 +301,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
                                             ...entry,
                                             imageUrl: refreshed.medium_url ?? refreshed.image_url,
                                             needsReview: refreshed.image_review_required,
+                                            extracting: refreshed.processing_kind === 'garment_extraction',
                                           }
                                         : entry,
                                     ),
