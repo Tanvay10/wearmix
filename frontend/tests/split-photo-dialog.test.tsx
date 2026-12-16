@@ -76,6 +76,17 @@ beforeEach(() => {
 })
 
 describe('SplitPhotoDialog', () => {
+  it('falls back to synchronous detection when the async endpoint is missing (older backend)', async () => {
+    vi.mocked(api.post)
+      .mockRejectedValueOnce(new ApiError('Not Found', 404, { detail: 'Not Found' }))
+      .mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+    renderDialog()
+    expect(await screen.findByTestId('split-box-1')).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments/async')
+    expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments')
+  })
+
+
   it.each([
     { name: 'plain', strict: false, drawn: 0, total: 2 },
     { name: 'strict mode', strict: true, drawn: 0, total: 2 },
@@ -83,8 +94,8 @@ describe('SplitPhotoDialog', () => {
     { name: 'boxes drawn up to the limit while detecting', strict: true, drawn: MAX_BOXES - 1, total: MAX_BOXES },
   ])('asks the AI once and adds a numbered box per garment ($name)', async ({ strict, drawn, total }) => {
     const detection = deferred<{ status: string; garments: ReturnType<typeof garment>[] }>()
-    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
-    vi.mocked(api.get).mockReturnValueOnce(detection.promise)
+    vi.mocked(api.post).mockResolvedValue({ status: 'pending' })
+    vi.mocked(api.get).mockReturnValue(detection.promise)
 
     renderDialog({}, strict)
 

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { invalidateItemCaches } from '@/lib/hooks/cache-invalidation';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
@@ -63,8 +63,17 @@ export function useGarmentDetection(itemId: string, enabled: boolean) {
 
   return useQuery({
     queryKey: queryKeys.garmentDetection(itemId),
-    queryFn: async () => {
-      await api.post<DetectionStartResponse>(`/items/${itemId}/detect-garments/async`);
+    queryFn: async (): Promise<DetectGarmentsResponse> => {
+      try {
+        await api.post<DetectionStartResponse>(`/items/${itemId}/detect-garments/async`);
+      } catch (error) {
+        // Older backends (mid-deploy skew) have no async endpoint: fall back to
+        // the synchronous call instead of failing the dialog outright.
+        if (error instanceof ApiError && error.status === 404) {
+          return api.post<DetectGarmentsResponse>(`/items/${itemId}/detect-garments`);
+        }
+        throw error;
+      }
       const deadline = Date.now() + DETECTION_TIMEOUT_MS;
       for (;;) {
         const result = await api.get<DetectionResultResponse>(
