@@ -82,8 +82,9 @@ describe('SplitPhotoDialog', () => {
     { name: 'a box drawn while detecting', strict: true, drawn: 1, total: 3 },
     { name: 'boxes drawn up to the limit while detecting', strict: true, drawn: MAX_BOXES - 1, total: MAX_BOXES },
   ])('asks the AI once and adds a numbered box per garment ($name)', async ({ strict, drawn, total }) => {
-    const detection = deferred<{ garments: ReturnType<typeof garment>[] }>()
-    vi.mocked(api.post).mockReturnValueOnce(detection.promise)
+    const detection = deferred<{ status: string; garments: ReturnType<typeof garment>[] }>()
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockReturnValueOnce(detection.promise)
 
     renderDialog({}, strict)
 
@@ -95,20 +96,21 @@ describe('SplitPhotoDialog', () => {
       expect(screen.getByTestId(`split-box-${drawn}`)).toBeInTheDocument()
     }
 
-    detection.resolve({ garments: [garment(0.1, 0.1), garment(0.5, 0.5, 'jeans')] })
+    detection.resolve({ status: 'done', garments: [garment(0.1, 0.1), garment(0.5, 0.5, 'jeans')] })
 
     expect(await screen.findByTestId(`split-box-${total}`)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('detecting')).not.toBeInTheDocument())
     expect(screen.queryByTestId(`split-box-${total + 1}`)).not.toBeInTheDocument()
     expect(screen.getByTestId(`split-box-${drawn + 1}`).style.left).toBe('10%')
     expect(api.post).toHaveBeenCalledTimes(1)
-    expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments')
+    expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments/async')
     expect(screen.getByRole('button', { name: 'create' })).toBeEnabled()
     if (total === MAX_BOXES) expect(add).toBeDisabled()
   })
 
   it('positions each box as a percentage of the photo', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.2)] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.2)] })
 
     renderDialog()
 
@@ -119,7 +121,11 @@ describe('SplitPhotoDialog', () => {
   })
 
   it('removes a box', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1), garment(0.5, 0.5)] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({
+      status: 'done',
+      garments: [garment(0.1, 0.1), garment(0.5, 0.5)],
+    })
     renderDialog()
     await screen.findByTestId('split-box-2')
 
@@ -131,7 +137,8 @@ describe('SplitPhotoDialog', () => {
   })
 
   it('adds a box by hand, up to the limit', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [] })
     renderDialog()
     expect(await screen.findByText('noneFound')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'create' })).toBeDisabled()
@@ -145,7 +152,8 @@ describe('SplitPhotoDialog', () => {
   })
 
   it('moves a box when it is dragged', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.1)] })
     renderDialog()
     const box = await screen.findByTestId('split-box-1')
 
@@ -160,7 +168,8 @@ describe('SplitPhotoDialog', () => {
   })
 
   it('resizes a box from a corner without moving the opposite corner', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.1)] })
     renderDialog()
     const box = await screen.findByTestId('split-box-1')
     const handle = box.querySelector('[data-handle="se"]') as HTMLElement
@@ -177,9 +186,10 @@ describe('SplitPhotoDialog', () => {
 
   it('creates items from the edited boxes, then shows their standalone product photos', async () => {
     vi.mocked(api.post)
-      .mockResolvedValueOnce({ garments: [garment(0.1, 0.1), garment(0.5, 0.5, 'jeans')] })
+      .mockResolvedValueOnce({ status: 'pending' })
       .mockResolvedValueOnce({ source_id: 'item-1', item_ids: ['a', 'b'] })
     vi.mocked(api.get)
+      .mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.1), garment(0.5, 0.5, 'jeans')] })
       .mockResolvedValueOnce({ id: 'a', type: 'shirt', medium_url: '/a.png', image_review_required: true } as Item)
       .mockResolvedValueOnce({ id: 'b', type: 'jeans', medium_url: '/b.png', image_review_required: true } as Item)
     const { onClose, onDone } = renderDialog()
@@ -213,7 +223,8 @@ describe('SplitPhotoDialog', () => {
 
   it('keeps the source photo alive if the dialog is closed while splitting', async () => {
     const splitting = deferred<{ source_id: string; item_ids: string[] }>()
-    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.1)] })
     vi.mocked(api.post).mockReturnValueOnce(splitting.promise)
     const { onClose } = renderDialog()
     await screen.findByTestId('split-box-1')
@@ -240,8 +251,9 @@ describe('SplitPhotoDialog', () => {
     { name: 'a signed-out session', error: new ApiError('Not authenticated', 401, {}), text: null },
   ])('keeps the dialog open and shows one translated toast when creating fails ($name)', async ({ error, text }) => {
     vi.mocked(api.post)
-      .mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+      .mockResolvedValueOnce({ status: 'pending' })
       .mockRejectedValueOnce(error)
+    vi.mocked(api.get).mockResolvedValueOnce({ status: 'done', garments: [garment(0.1, 0.1)] })
     const { onClose, onDone } = renderDialog()
     await screen.findByTestId('split-box-1')
 
@@ -267,7 +279,8 @@ describe('SplitPhotoDialog', () => {
     { name: 'the rate limit', error: new ApiError('Too many requests', 429, { detail: 'Too many requests' }), text: 'errors.rateLimited', retry: true },
     { name: 'an uncoded server error', error: new ApiError('Internal Server Error', 500, {}), text: 'detectFailed', retry: true },
   ])('shows a detection failure inline, without a toast ($name)', async ({ error, text, retry }) => {
-    vi.mocked(api.post).mockRejectedValueOnce(error)
+    vi.mocked(api.post).mockResolvedValueOnce({ status: 'pending' })
+    vi.mocked(api.get).mockRejectedValueOnce(error)
     renderDialog()
 
     expect(await screen.findByText(text)).toBeInTheDocument()
@@ -280,8 +293,9 @@ describe('SplitPhotoDialog', () => {
   })
 
   it('offers a retry when the AI cannot be reached, and keeps boxes drawn by hand', async () => {
-    const retry = deferred<{ garments: ReturnType<typeof garment>[] }>()
-    vi.mocked(api.post).mockRejectedValueOnce(new Error('503')).mockReturnValueOnce(retry.promise)
+    const retry = deferred<{ status: string; garments: ReturnType<typeof garment>[] }>()
+    vi.mocked(api.post).mockResolvedValue({ status: 'pending' })
+    vi.mocked(api.get).mockRejectedValueOnce(new Error('503')).mockReturnValueOnce(retry.promise)
     renderDialog()
 
     expect(await screen.findByText('detectFailed')).toBeInTheDocument()
@@ -295,7 +309,7 @@ describe('SplitPhotoDialog', () => {
     expect(screen.queryByRole('button', { name: 'retry' })).not.toBeInTheDocument()
     expect(api.post).toHaveBeenCalledTimes(2)
 
-    retry.resolve({ garments: [garment(0.5, 0.5)] })
+    retry.resolve({ status: 'done', garments: [garment(0.5, 0.5)] })
 
     expect(await screen.findByTestId('split-box-2')).toBeInTheDocument()
     expect(screen.getByTestId('split-box-1').style.left).toBe('30%')

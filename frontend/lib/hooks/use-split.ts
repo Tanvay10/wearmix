@@ -37,15 +37,48 @@ interface SplitResponse {
   item_ids: string[];
 }
 
-/** Asks the AI where the garments in an item's photo are. Creates nothing. */
+interface DetectionStartResponse {
+  status: 'pending';
+}
+
+interface DetectionResultResponse extends DetectGarmentsResponse {
+  status: 'done';
+}
+
+const DETECTION_POLL_MS = 2000;
+const DETECTION_TIMEOUT_MS = 180_000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Asks the AI where the garments in an item's photo are. Creates nothing.
+ * Detection runs as a background job (the vision call outlives proxy timeouts
+ * when awaited inline), so this starts it and polls for the result.
+ */
 export function useGarmentDetection(itemId: string, enabled: boolean) {
   const { status } = useSession();
   useSetTokenIfAvailable();
 
   return useQuery({
     queryKey: queryKeys.garmentDetection(itemId),
-    // No abort signal: StrictMode's simulated unmount would cancel the POST and send it again.
-    queryFn: () => api.post<DetectGarmentsResponse>(`/items/${itemId}/detect-garments`),
+    queryFn: async () => {
+      await api.post<DetectionStartResponse>(`/items/${itemId}/detect-garments/async`);
+      const deadline = Date.now() + DETECTION_TIMEOUT_MS;
+      for (;;) {
+        const result = await api.get<DetectionResultResponse>(
+          `/items/${itemId}/detect-garments/result`,
+        );
+        if (result.status === 'done') {
+          return { garments: result.garments };
+        }
+        if (Date.now() >= deadline) {
+          throw new Error('Garment detection timed out');
+        }
+        await sleep(DETECTION_POLL_MS);
+      }
+    },
     enabled: enabled && status !== 'loading',
     retry: false,
     gcTime: 0,

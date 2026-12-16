@@ -24,6 +24,7 @@ from app.utils.auth import get_current_user
 from app.utils.errors import Coded, CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE
+from app.workers.garment_detection import detection_key
 from app.workers.settings import get_redis_settings
 
 logger = logging.getLogger(__name__)
@@ -173,6 +174,88 @@ async def detect_garments(
             for g in garments
         ]
     )
+
+
+@router.post("/{item_id}/detect-garments/async", status_code=status.HTTP_202_ACCEPTED)
+async def start_detect_garments(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    """Start garment detection in the background; poll the result endpoint.
+
+    The synchronous detect call waits on the vision provider longer than the
+    Vercel/nginx proxies allow, which surfaced as a gateway timeout in the
+    scan/split dialogs.
+    """
+    import json as _json
+
+    item = await _owned_item(ItemService(db), item_id, current_user)
+    if settings.garment_detector_provider != "rfdetr":
+        try:
+            require_internal_ai("vision")
+        except AIDisabledError as e:
+            raise CodedHTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE, "AI_VISION_DISABLED", "AI vision is disabled"
+            ) from e
+    await rate_limit_by_user(current_user.id, "detect-garments", max_requests=10, window_seconds=60)
+    if not ImageService().exists(item.image_path):
+        raise _image_not_found()
+
+    redis = await create_pool(get_redis_settings())
+    try:
+        key = detection_key(str(item_id))
+        existing = await redis.get(key)
+        if existing:
+            try:
+                if _json.loads(existing).get("status") == "pending":
+                    return {"status": "pending"}
+            except (TypeError, ValueError):
+                pass
+        await redis.set(key, _json.dumps({"status": "pending"}), ex=600)
+        await redis.enqueue_job(
+            "detect_garments_job",
+            str(item.id),
+            str(current_user.id),
+            _queue_name=TAGGING_QUEUE,
+        )
+    finally:
+        await redis.aclose()
+    return {"status": "pending"}
+
+
+@router.get("/{item_id}/detect-garments/result")
+async def get_detect_garments_result(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    import json as _json
+
+    await _owned_item(ItemService(db), item_id, current_user)
+    redis = await create_pool(get_redis_settings())
+    try:
+        raw = await redis.get(detection_key(str(item_id)))
+    finally:
+        await redis.aclose()
+    if raw is None:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "DETECTION_NOT_FOUND", "No detection result for this item"
+        )
+    try:
+        payload = _json.loads(raw)
+    except (TypeError, ValueError):
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "DETECTION_NOT_FOUND", "No detection result for this item"
+        ) from None
+    if payload.get("status") == "error":
+        raise CodedHTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            payload.get("error_code") or "AI_UNREACHABLE",
+            payload.get("detail") or "The AI provider could not complete garment detection",
+            payload.get("params") or None,
+        )
+    return payload
 
 
 @router.post("/{item_id}/split", response_model=SplitResponse, status_code=status.HTTP_201_CREATED)

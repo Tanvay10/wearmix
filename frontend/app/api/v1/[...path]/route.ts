@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+// Longest legitimate synchronous upstream waits (AI calls that have not been
+// moved to background jobs yet). Detection/split are async now; this bounds
+// the rest instead of inheriting the platform default.
+export const maxDuration = 60;
 
 // Resolved per request, not at module scope: next.config.js rewrites are serialized into
 // routes-manifest.json at build time, so a rewrite cannot honor a runtime BACKEND_URL in the

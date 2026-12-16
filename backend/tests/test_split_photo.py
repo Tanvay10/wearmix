@@ -964,3 +964,109 @@ class TestArchivedWhileAnalysing:
         [done] = [i for i in await _all_items(db_session, test_user) if i.id == item_id]
         assert done.status == ItemStatus.archived
         assert done.primary_color == "blue"
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.store: dict[str, str] = {}
+        self.enqueue_calls = []
+
+    async def get(self, key):
+        return self.store.get(key)
+
+    async def set(self, key, value, ex=None):
+        self.store[key] = value
+
+    async def enqueue_job(self, name, *args, **kwargs):
+        self.enqueue_calls.append((name, args, kwargs))
+        job = MagicMock()
+        job.job_id = "job-1"
+        return job
+
+    async def aclose(self):
+        pass
+
+
+class TestAsyncDetection:
+    @pytest.mark.asyncio
+    async def test_start_enqueues_once_then_result_round_trips(
+        self, client: AsyncClient, db_session: AsyncSession, session_maker, test_user, auth_headers
+    ):
+        from app.workers.garment_detection import detect_garments_job, detection_key
+
+        source = await _make_item(db_session, test_user)
+        redis = _FakeRedis()
+
+        with patch("app.api.split.create_pool", AsyncMock(return_value=redis)):
+            started = await client.post(
+                f"/api/v1/items/{source.id}/detect-garments/async", headers=auth_headers
+            )
+            assert started.status_code == 202
+            assert started.json() == {"status": "pending"}
+            again = await client.post(
+                f"/api/v1/items/{source.id}/detect-garments/async", headers=auth_headers
+            )
+            assert again.status_code == 202
+
+        assert len(redis.enqueue_calls) == 1
+        assert redis.enqueue_calls[0][0] == "detect_garments_job"
+
+        class _FakeAI:
+            def __init__(self, **kwargs):
+                pass
+
+            async def detect_garments(self, image_path):
+                return [
+                    DetectedGarment(
+                        "shirt",
+                        ["blue"],
+                        0.1,
+                        0.2,
+                        0.3,
+                        0.4,
+                        0.9,
+                        polygon=((0.1, 0.2), (0.4, 0.2), (0.4, 0.6)),
+                    )
+                ]
+
+        with patch("app.workers.garment_detection.AIService", _FakeAI):
+            result = await detect_garments_job(
+                {"redis": redis, "db_session_factory": session_maker},
+                str(source.id),
+                str(test_user.id),
+            )
+        assert result["status"] == "done"
+        assert json.loads(redis.store[detection_key(str(source.id))])["status"] == "done"
+
+        with patch("app.api.split.create_pool", AsyncMock(return_value=redis)):
+            fetched = await client.get(
+                f"/api/v1/items/{source.id}/detect-garments/result", headers=auth_headers
+            )
+        assert fetched.status_code == 200
+        body = fetched.json()
+        assert body["status"] == "done"
+        assert body["garments"][0]["type"] == "shirt"
+        assert body["garments"][0]["polygon"] == [[0.1, 0.2], [0.4, 0.2], [0.4, 0.6]]
+
+    @pytest.mark.asyncio
+    async def test_result_missing_and_pending(
+        self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
+    ):
+        source = await _make_item(db_session, test_user)
+        redis = _FakeRedis()
+
+        with patch("app.api.split.create_pool", AsyncMock(return_value=redis)):
+            missing = await client.get(
+                f"/api/v1/items/{source.id}/detect-garments/result", headers=auth_headers
+            )
+            assert missing.status_code == 404
+            assert missing.json()["error_code"] == "DETECTION_NOT_FOUND"
+
+            from app.workers.garment_detection import detection_key
+
+            redis.store[detection_key(str(source.id))] = json.dumps({"status": "pending"})
+            pending = await client.get(
+                f"/api/v1/items/{source.id}/detect-garments/result", headers=auth_headers
+            )
+            assert pending.status_code == 200
+            assert pending.json() == {"status": "pending"}

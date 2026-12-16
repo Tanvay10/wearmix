@@ -26,6 +26,7 @@ from app.workers.queues import (
     queue_for_kind,
 )
 from app.workers.settings import get_redis_settings
+from app.workers.garment_detection import detect_garments_job
 from app.workers.tagging import tag_item_image, worker_job_timeout_seconds
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,7 @@ def get_cron_jobs():
 class WorkerSettings:
     functions = [
         tag_item_image,
+        detect_garments_job,
         retry_failed_notifications,
         check_scheduled_notifications,
         process_scheduled_notification,
