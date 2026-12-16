@@ -1,4 +1,5 @@
 import pytest
+from fastapi import Response
 from httpx import AsyncClient
 
 from app.api.health import readiness_check
@@ -29,7 +30,7 @@ async def test_readiness_does_not_expose_database_exception_details():
         async def execute(self, _query):
             raise RuntimeError("postgres://private-user:secret@db.internal/wardrobe")
 
-    response = await readiness_check(BrokenDatabase())
+    response = await readiness_check(BrokenDatabase(), Response())
     assert response["status"] == "unhealthy"
     assert response["checks"]["database"] == "unhealthy"
     assert "secret" not in str(response)

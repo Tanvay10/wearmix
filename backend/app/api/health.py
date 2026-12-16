@@ -60,18 +60,20 @@ async def readiness_check(db: DbSession, response: Response) -> dict[str, Any]:
     try:
         await db.execute(text("SELECT 1"))
         checks["database"] = "healthy"
-    except Exception:
+    except Exception as exc:
         # Readiness is public in container orchestrators. Database exceptions can
         # include hostnames, usernames, or connection details, so keep those in logs.
-        logger.exception("Database readiness check failed")
+        # A warning (not a traceback): failing readiness during startup, while
+        # dependencies are still coming up, is the expected probe outcome.
+        logger.warning("Database readiness check failed: %s", type(exc).__name__)
         checks["database"] = "unhealthy"
 
     redis = Redis.from_url(get_settings().redis_url, socket_connect_timeout=2, socket_timeout=2)
     try:
         await redis.ping()
         checks["redis"] = "healthy"
-    except Exception:
-        logger.exception("Redis readiness check failed")
+    except Exception as exc:
+        logger.warning("Redis readiness check failed: %s", type(exc).__name__)
         checks["redis"] = "unhealthy"
     finally:
         await redis.aclose()
