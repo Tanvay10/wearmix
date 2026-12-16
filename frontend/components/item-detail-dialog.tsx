@@ -318,6 +318,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     typeLabel,
     subtypeLabel,
     (color) => colorLabel(color),
+    t('garmentFallback'),
   );
   const unrecognizedType = item.type === 'unknown' ? item.ai_unrecognized_type : null;
 

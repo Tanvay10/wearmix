@@ -65,6 +65,8 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                 ClothingItem.ai_job_id,
                 ClothingItem.processing_kind,
                 ClothingItem.is_archived,
+                ClothingItem.ai_started_at,
+                ClothingItem.updated_at,
             ).where(
                 ClothingItem.status == ItemStatus.processing,
                 or_(
@@ -80,8 +82,20 @@ async def recover_stale_processing_items(ctx: dict) -> None:
             )
         )
         condemned = 0
-        for item_id, ai_job_id, processing_kind, is_archived in candidates.all():
+        for item_id, ai_job_id, processing_kind, is_archived, ai_started_at, updated_at in candidates.all():
             lost = ai_job_id is None
+            if (
+                not lost
+                and processing_kind in IMAGE_PROCESSING_KINDS
+                and ai_started_at is None
+                and updated_at is not None
+                and updated_at < started_cutoff
+            ):
+                # Image jobs run in seconds-minutes; one still QUEUED past the
+                # job timeout means no image worker is consuming the queue
+                # (down or stale). Queue presence alone would keep its card
+                # spinning forever, so condemn it to a retryable error.
+                lost = True
             if not lost:
                 queue_name = queue_for_kind(processing_kind)
                 job_status = await Job(ai_job_id, redis, _queue_name=queue_name).status()

@@ -446,5 +446,6 @@
   "unfavorite": "お気に入りから外す",
   "favoriteAdded": "お気に入りに追加しました",
   "favoriteRemoved": "お気に入りから外しました",
-  "favoriteError": "お気に入りの更新に失敗しました"
+  "favoriteError": "お気に入りの更新に失敗しました",
+  "garmentFallback": "衣類"
 }

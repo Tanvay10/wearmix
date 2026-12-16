@@ -75,3 +75,23 @@ describe('itemTitle', () => {
     ).toBe('My favorite shirt');
   });
 });
+
+describe('itemTitle unknown-type fallbacks', () => {
+  it('uses the subtype alone instead of "Jacket Unknown"', () => {
+    expect(
+      itemTitle(item({ type: 'unknown', subtype: 'jacket', primary_color: 'black' }), typeLabel, subtypeLabel, label, 'Garment'),
+    ).toBe('Black jacket');
+  });
+
+  it('uses the colour alone when type and subtype are unknown', () => {
+    expect(
+      itemTitle(item({ type: 'unknown', primary_color: 'red' }), typeLabel, subtypeLabel, label, 'Garment'),
+    ).toBe('Red');
+  });
+
+  it('uses the supplied fallback label when nothing is known', () => {
+    expect(
+      itemTitle(item({ type: 'unknown' }), typeLabel, subtypeLabel, label, 'Garment'),
+    ).toBe('Garment');
+  });
+});

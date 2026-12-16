@@ -446,5 +446,6 @@
   "unfavorite": "즐겨찾기에서 제거",
   "favoriteAdded": "즐겨찾기에 추가했습니다",
   "favoriteRemoved": "즐겨찾기에서 제거했습니다",
-  "favoriteError": "즐겨찾기 업데이트 실패"
+  "favoriteError": "즐겨찾기 업데이트 실패",
+  "garmentFallback": "의류"
 }

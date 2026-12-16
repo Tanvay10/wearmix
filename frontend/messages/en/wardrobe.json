@@ -445,5 +445,6 @@
   "unfavorite": "Remove from favorites",
   "favoriteAdded": "Added to favorites",
   "favoriteRemoved": "Removed from favorites",
-  "favoriteError": "Failed to update favorite"
+  "favoriteError": "Failed to update favorite",
+  "garmentFallback": "Garment"
 }

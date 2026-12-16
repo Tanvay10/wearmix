@@ -410,3 +410,50 @@ class TestRecoverStaleProcessingItemsBackgroundRemoval:
         updated = result.scalar_one()
         assert updated.status == ItemStatus.processing
         assert updated.processing_kind == "background_removal"
+
+
+class _QueuedJob:
+    def __init__(self, job_id, redis, _queue_name=None):
+        self.job_id = job_id
+
+    async def status(self):
+        return JobStatus.queued
+
+
+class TestStaleImageJobs:
+    @pytest.mark.asyncio
+    async def test_long_queued_extraction_is_condemned_even_if_redis_still_has_it(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        # The stuck-spinner case: the extraction job sits in Redis forever
+        # because no image worker is consuming it. Queue presence alone must
+        # not keep the garment "processing" indefinitely.
+        monkeypatch.setattr(worker_module, "Job", _QueuedJob)
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="test/stuck-extraction.jpg",
+            status=ItemStatus.processing,
+            processing_kind="garment_extraction",
+            ai_job_id="queued-job-1",
+            ai_started_at=None,
+            updated_at=datetime.now(UTC) - timedelta(hours=3),
+        )
+        db_session.add(item)
+        await db_session.commit()
+        item_id = item.id
+
+        with (
+            patch("app.workers.worker.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await recover_stale_processing_items({"redis": _FAKE_REDIS})
+
+        db_session.expire_all()
+        result = await db_session.execute(select(ClothingItem).where(ClothingItem.id == item_id))
+        updated = result.scalar_one()
+        assert updated.status == ItemStatus.error
+        # Image-kind condemnations keep the kind (retryable) and never start
+        # an AI retry cooldown.
+        assert updated.processing_kind == "garment_extraction"
+        assert updated.ai_failed_at is None

@@ -446,5 +446,6 @@
   "unfavorite": "Retirer des favoris",
   "favoriteAdded": "Ajouté aux favoris",
   "favoriteRemoved": "Retiré des favoris",
-  "favoriteError": "Impossible de mettre à jour le favori"
+  "favoriteError": "Impossible de mettre à jour le favori",
+  "garmentFallback": "Vêtement"
 }

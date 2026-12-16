@@ -32,6 +32,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/hooks/use-split', () => ({ useReextractItem: () => ({ mutate: vi.fn() }) }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserTimezone: () => 'UTC' }))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))

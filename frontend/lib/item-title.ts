@@ -17,6 +17,7 @@ export function itemTitle(
   typeLabel: Label,
   subtypeLabel: Label,
   colorLabel: Label,
+  fallbackLabel?: string,
 ): string {
   const customName = item.name?.trim();
   if (customName && customName.toLowerCase() !== 'unknown') return customName;
@@ -25,10 +26,12 @@ export function itemTitle(
   const subtypeKey = subtype?.toLowerCase().replace(/\s+/g, '-');
   const typeKey = item.type.toLowerCase();
   const specificName = subtype
-    ? STANDALONE_SUBTYPES[typeKey]?.includes(subtypeKey ?? '')
+    ? typeKey === 'unknown' || STANDALONE_SUBTYPES[typeKey]?.includes(subtypeKey ?? '')
       ? lowerFirst(subtypeLabel(subtype))
       : `${lowerFirst(subtypeLabel(subtype))} ${lowerFirst(typeLabel(item.type))}`
-    : typeLabel(item.type);
+    : typeKey === 'unknown'
+      ? ''
+      : typeLabel(item.type);
 
   const rawColor = item.primary_color || item.tags?.primary_color || item.colors?.[0] || item.tags?.colors?.[0];
   const color = rawColor ? colorLabel(rawColor) : '';
@@ -37,5 +40,5 @@ export function itemTitle(
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return title ? title.charAt(0).toLocaleUpperCase() + title.slice(1) : typeLabel(item.type);
+  return title ? title.charAt(0).toLocaleUpperCase() + title.slice(1) : (fallbackLabel ?? typeLabel(item.type));
 }

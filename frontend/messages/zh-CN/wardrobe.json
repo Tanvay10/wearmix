@@ -446,5 +446,6 @@
   "unfavorite": "取消收藏",
   "favoriteAdded": "已加入收藏",
   "favoriteRemoved": "已取消收藏",
-  "favoriteError": "更新收藏失败"
+  "favoriteError": "更新收藏失败",
+  "garmentFallback": "衣物"
 }

@@ -446,5 +446,6 @@
   "unfavorite": "Rimuovi dai preferiti",
   "favoriteAdded": "Aggiunto ai preferiti",
   "favoriteRemoved": "Rimosso dai preferiti",
-  "favoriteError": "Impossibile aggiornare il preferito"
+  "favoriteError": "Impossibile aggiornare il preferito",
+  "garmentFallback": "Capo"
 }

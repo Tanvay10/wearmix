@@ -446,5 +446,6 @@
   "unfavorite": "Aus Favoriten entfernen",
   "favoriteAdded": "Zu Favoriten hinzugefügt",
   "favoriteRemoved": "Aus Favoriten entfernt",
-  "favoriteError": "Favorit konnte nicht aktualisiert werden"
+  "favoriteError": "Favorit konnte nicht aktualisiert werden",
+  "garmentFallback": "Kleidungsstück"
 }

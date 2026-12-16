@@ -31,6 +31,7 @@ import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
+import { useReextractItem } from '@/lib/hooks/use-split';
 import { useItems, useItem, useItemTypes, useUpdateItem, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -65,6 +66,7 @@ function ItemCard({
   onToggleFavorite,
   onRetry,
   onRetryBackgroundRemoval,
+  onRetryExtraction,
   onCancelAnalysis,
   onClick,
   onDismissError,
@@ -80,6 +82,7 @@ function ItemCard({
   onToggleFavorite?: (id: string) => void;
   onRetry?: (id: string) => void;
   onRetryBackgroundRemoval?: (id: string) => void;
+  onRetryExtraction?: (id: string) => void;
   onCancelAnalysis?: (id: string) => void;
   onClick?: () => void;
   onDismissError?: (id: string) => void;
@@ -99,6 +102,7 @@ function ItemCard({
     typeLabel,
     subtypeLabel,
     (color) => clothingColors.find((c) => c.value === normalizeColor(color))?.name ?? color.replace(/[-_]+/g, ' '),
+    t('garmentFallback'),
   );
   const isProcessing = item.status === 'processing';
   const isError = item.status === 'error' && !errorDismissed;
@@ -108,6 +112,18 @@ function ItemCard({
   // Neither rotation nor background removal touches AI tagging, so their
   // failures must not be reported as an analysis failure or offer its retry.
   const isImageOpKind = isBackgroundRemovalKind || isRotateKind || isExtractionKind;
+  // Never surface a bare "Unknown" category: fall back subtype -> colour -> generic garment.
+  const primaryColorName = item.primary_color;
+  const primaryColorLabel = primaryColorName
+    ? (clothingColors.find((c) => c.value === normalizeColor(primaryColorName))?.name ??
+      primaryColorName.replace(/[-_]+/g, ' '))
+    : null;
+  const categoryLabel =
+    item.type !== 'unknown'
+      ? typeLabel(item.type)
+      : item.subtype
+        ? subtypeLabel(item.subtype)
+        : (primaryColorLabel ?? t('garmentFallback'));
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -263,9 +279,11 @@ function ItemCard({
                 // They re-select and rotate again from the bulk toolbar.
                 const retry = isRotateKind
                   ? undefined
-                  : isBackgroundRemovalKind
-                    ? onRetryBackgroundRemoval
-                    : onRetry;
+                  : isExtractionKind
+                    ? onRetryExtraction
+                    : isBackgroundRemovalKind
+                      ? onRetryBackgroundRemoval
+                      : onRetry;
                 if (!retry) return null;
                 return (
                   <Button
@@ -308,8 +326,8 @@ function ItemCard({
               {title}
             </p>
             <p className="text-xs text-muted-foreground capitalize">
-              {typeLabel(item.type)}
-              {item.subtype && ` • ${subtypeLabel(item.subtype)}`}
+              {categoryLabel}
+              {item.type !== 'unknown' && item.subtype && ` • ${subtypeLabel(item.subtype)}`}
               {item.tags?.logprobs_confidence != null && ` · ${t('ai.confident', { percent: Math.round(item.tags.logprobs_confidence * 100) })}`}
             </p>
           </div>
@@ -537,6 +555,7 @@ export default function WardrobePage() {
     });
   };
 
+  const reextractItem = useReextractItem();
   const handleRetryBackgroundRemoval = (itemId: string) => {
     removeBackground.mutate({ id: itemId });
   };
@@ -961,6 +980,7 @@ export default function WardrobePage() {
                 onToggleFavorite={handleToggleFavorite}
                 onRetry={aiUiEnabled ? handleRetry : undefined}
                 onRetryBackgroundRemoval={handleRetryBackgroundRemoval}
+                onRetryExtraction={(id) => reextractItem.mutate(id)}
                 onCancelAnalysis={handleCancelAnalysis}
                 onClick={() => setDetailItemId(item.id)}
                 onDismissError={handleDismissError}

@@ -446,5 +446,6 @@
   "unfavorite": "移除最愛",
   "favoriteAdded": "已加入最愛",
   "favoriteRemoved": "已移除最愛",
-  "favoriteError": "更新最愛失敗"
+  "favoriteError": "更新最愛失敗",
+  "garmentFallback": "衣物"
 }
