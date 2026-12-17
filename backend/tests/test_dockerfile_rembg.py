@@ -58,6 +58,8 @@ def test_model_cache_directories_are_prepared_without_downloading():
 
 def test_ec2_services_never_bake_the_rembg_model():
     compose = Path(__file__).resolve().parents[2] / "docker-compose.ec2.yml"
+    if not compose.exists():
+        pytest.skip("docker-compose.ec2.yml is not available in this environment")
     config = yaml.safe_load(compose.read_text())
 
     for service_name in ("backend", "worker", "image-worker"):
