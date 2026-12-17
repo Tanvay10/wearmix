@@ -94,7 +94,8 @@
     "rotateQueued": "Zum Drehen eingereiht",
     "rotating": "Wird gedreht…",
     "extractingGarment": "Kleidungsstück wird freigestellt…",
-    "extractionFailed": "Freistellung fehlgeschlagen"
+    "extractionFailed": "Freistellung fehlgeschlagen",
+    "needsReview": "Prüfung nötig"
   },
   "allTypes": "Alle Typen",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "Freistellung wiederholen",
     "extracting": "Freistellung läuft…",
     "garmentType": "Kategorie",
-    "garmentColor": "Farbe"
+    "garmentColor": "Farbe",
+    "approve": "Bestätigen",
+    "approveAll": "Alle bestätigen",
+    "approved": "Bestätigt",
+    "approveFailed": "Dieses Kleidungsstück konnte nicht bestätigt werden",
+    "removeItem": "Entfernen",
+    "removeFailed": "Dieses Kleidungsstück konnte nicht entfernt werden",
+    "removed": "Entfernt"
   },
   "title": "Mein Kleiderschrank",
   "uploadQueue": {

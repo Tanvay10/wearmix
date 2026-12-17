@@ -94,7 +94,8 @@
     "rotateQueued": "回転のキューに追加しました",
     "rotating": "回転中…",
     "extractingGarment": "衣類を切り出しています…",
-    "extractionFailed": "切り抜きに失敗しました"
+    "extractionFailed": "切り抜きに失敗しました",
+    "needsReview": "要確認"
   },
   "allTypes": "すべてのタイプ",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "切り抜きを再試行",
     "extracting": "切り抜き中…",
     "garmentType": "カテゴリ",
-    "garmentColor": "色"
+    "garmentColor": "色",
+    "approve": "承認",
+    "approveAll": "すべて承認",
+    "approved": "承認しました",
+    "approveFailed": "この衣類を承認できませんでした",
+    "removeItem": "削除",
+    "removeFailed": "この衣類を削除できませんでした",
+    "removed": "削除しました"
   },
   "title": "マイワードローブ",
   "uploadQueue": {

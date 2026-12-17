@@ -27,9 +27,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 logger = logging.getLogger(__name__)
 
 CROP_PADDING = 0.10
-PREVIEW_SIZE = 1200
-PREVIEW_BACKGROUND = (246, 244, 239)
-PREVIEW_FIT = 0.86
+PREVIEW_SIZE = 1024
+PREVIEW_BACKGROUND = (255, 255, 255)
+PREVIEW_FIT = 0.94
 MIN_GARMENT_SIDE_PX = 24
 METHOD_VERSION = "polygon-clearbackdrop-v1"
 
@@ -120,19 +120,81 @@ def _edge_touch(mask: Image.Image) -> float:
     return sum(1 for v in border if v > 25) / len(border)
 
 
-def compose_preview(cutout_rgba: Image.Image) -> Image.Image.Image:
-    """Centre the garment on a fixed neutral canvas, aspect preserved, ~86% fit."""
-    canvas = Image.new("RGB", (PREVIEW_SIZE, PREVIEW_SIZE), PREVIEW_BACKGROUND)
+def normalize_product_image(
+    cutout_rgba: Image.Image,
+    *,
+    size: int = PREVIEW_SIZE,
+    fit: float = PREVIEW_FIT,
+    background: tuple[int, int, int] = PREVIEW_BACKGROUND,
+) -> Image.Image:
+    """Deterministic e-commerce framing: garment centred on a clean white
+    square canvas at a consistent scale, aspect preserved, never stretched.
+
+    Every wardrobe product preview goes through this one function so all
+    garments share the same visual rules (1024x1024, ~94% fit, white).
+    """
+    canvas = Image.new("RGB", (size, size), background)
     garment = cutout_rgba.copy()
-    garment.thumbnail(
-        (int(PREVIEW_SIZE * PREVIEW_FIT), int(PREVIEW_SIZE * PREVIEW_FIT)), Image.Resampling.LANCZOS
-    )
-    offset = ((PREVIEW_SIZE - garment.width) // 2, (PREVIEW_SIZE - garment.height) // 2)
+    garment.thumbnail((int(size * fit), int(size * fit)), Image.Resampling.LANCZOS)
+    offset = ((size - garment.width) // 2, (size - garment.height) // 2)
     if garment.mode == "RGBA":
         canvas.paste(garment, offset, garment.split()[3])
     else:
         canvas.paste(garment.convert("RGBA"), offset)
     return canvas
+
+
+def compose_preview(cutout_rgba: Image.Image) -> Image.Image:
+    """Centre the garment on the standard product canvas (see normalize_product_image)."""
+    return normalize_product_image(cutout_rgba)
+
+
+def _robust_bbox(mask: Image.Image.Image, alpha_threshold: int = 25):
+    """Garment extent from row/column alpha coverage, ignoring stray specks.
+
+    mask.getbbox() is speck-sensitive: a few stray alpha pixels far from the
+    garment inflate the box and shrink the garment in frame. Projection
+    coverage (a row/column counts only when >=1% of it is garment) trims
+    those outliers while keeping real edges like sleeves and hems.
+    """
+    true_bbox = mask.getbbox()
+    if true_bbox is None:
+        return None
+    small = mask.copy()
+    small.thumbnail((256, 256), Image.Resampling.BOX)
+    width, height = small.size
+    if width == 0 or height == 0:
+        return true_bbox
+    px = small.load()
+    col_counts = [0] * width
+    row_counts = [0] * height
+    for y in range(height):
+        for x in range(width):
+            if px[x, y] > alpha_threshold:
+                col_counts[x] += 1
+                row_counts[y] += 1
+    min_col = max(2, height * 0.01)
+    min_row = max(2, width * 0.01)
+    cols = [x for x, c in enumerate(col_counts) if c >= min_col]
+    rows = [y for y, c in enumerate(row_counts) if c >= min_row]
+    if not cols or not rows:
+        return true_bbox
+    scale_x = mask.width / width
+    scale_y = mask.height / height
+    left = int(cols[0] * scale_x)
+    top = int(rows[0] * scale_y)
+    right = int((cols[-1] + 1) * scale_x)
+    bottom = int((rows[-1] + 1) * scale_y)
+    # Small safety padding, clamped to the true alpha extent.
+    pad_x = max(2, int(mask.width * 0.01))
+    pad_y = max(2, int(mask.height * 0.01))
+    left = max(true_bbox[0], left - pad_x)
+    top = max(true_bbox[1], top - pad_y)
+    right = min(true_bbox[2], right + pad_x)
+    bottom = min(true_bbox[3], bottom + pad_y)
+    if right - left < 4 or bottom - top < 4:
+        return true_bbox
+    return (left, top, right, bottom)
 
 
 def to_cutout_webp(cutout_rgba: Image.Image) -> bytes:
@@ -299,25 +361,21 @@ class GarmentSegmenter:
 
         coverage = _coverage(mask)
         edge_touch = _edge_touch(mask)
-        bbox = mask.getbbox()
+        bbox = _robust_bbox(mask)
         if bbox is None:
             # Nothing survived: present the crop honestly as a fallback.
             mask = Image.new("L", crop.size, 255)
             method = "crop_fallback"
             coverage, edge_touch = 1.0, 1.0
+            bbox = (0, 0, crop.width, crop.height)
         alpha_area = coverage * crop.size[0] * crop.size[1]
-        trimmed = crop.copy()
-        if mask.getbbox() is not None:
-            area_w = max(1, mask.getbbox()[2] - mask.getbbox()[0])
-            area_h = max(1, mask.getbbox()[3] - mask.getbbox()[1])
-            fill = alpha_area / (area_w * area_h) if area_w and area_h else 0.0
-        else:
-            fill = 0.0
+        area_w = max(1, bbox[2] - bbox[0])
+        area_h = max(1, bbox[3] - bbox[1])
+        fill = alpha_area / (area_w * area_h)
 
         rgba = crop.convert("RGBA")
         rgba.putalpha(mask)
-        if mask.getbbox() is not None:
-            rgba = rgba.crop(mask.getbbox())
+        rgba = rgba.crop(bbox)
 
         quality, needs_review = _assess(
             method=method,

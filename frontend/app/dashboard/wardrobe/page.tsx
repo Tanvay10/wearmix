@@ -3,9 +3,19 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, X, Download, ScanLine, CheckSquare } from 'lucide-react';
+import { Plus, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, X, Download, ScanLine, CheckSquare, Search, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -32,13 +42,13 @@ import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useReextractItem } from '@/lib/hooks/use-split';
-import { useItems, useItem, useItemTypes, useUpdateItem, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useItems, useItem, useItemTypes, useUpdateItem, useDeleteItem, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
 import { itemTitle } from '@/lib/item-title';
-import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useClothingTypes, useClothingColors, usePatternLabel, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
 import { cn, formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
@@ -68,6 +78,7 @@ function ItemCard({
   onRetryBackgroundRemoval,
   onRetryExtraction,
   onCancelAnalysis,
+  onDelete,
   onClick,
   onDismissError,
   errorDismissed,
@@ -84,6 +95,7 @@ function ItemCard({
   onRetryBackgroundRemoval?: (id: string) => void;
   onRetryExtraction?: (id: string) => void;
   onCancelAnalysis?: (id: string) => void;
+  onDelete?: (id: string) => void;
   onClick?: () => void;
   onDismissError?: (id: string) => void;
   errorDismissed?: boolean;
@@ -95,6 +107,7 @@ function ItemCard({
   const tc = useTranslations('common');
   const clothingColors = useClothingColors();
   const subtypeLabel = useSubtypeLabel();
+  const patternLabel = usePatternLabel();
   const primaryColor = item.primary_color ? normalizeColor(item.primary_color) : null;
   const colorName = clothingColors.find((c) => c.value === primaryColor)?.name ?? item.primary_color;
   const title = itemTitle(
@@ -145,10 +158,10 @@ function ItemCard({
       onClick={handleCardClick}
       aria-pressed={selectMode ? selected : undefined}
     >
-      <div className="relative aspect-square overflow-hidden bg-[hsl(var(--muted)/0.55)]">
-        {item.thumbnail_url ? (
+      <div className="relative aspect-square overflow-hidden bg-white">
+        {item.medium_url || item.thumbnail_url ? (
           <Image
-            src={item.thumbnail_url}
+            src={(item.medium_url ?? item.thumbnail_url)!}
             alt={title}
             fill
             className="object-contain transition-transform duration-300 group-hover:scale-[1.035]"
@@ -197,6 +210,39 @@ function ItemCard({
           >
             <Heart className={cn('h-5 w-5', item.favorite && 'fill-rose-500 text-rose-500')} />
           </Button>
+        )}
+        {item.image_review_required && item.status === 'ready' && (
+          <span className="absolute left-2 top-14 z-10 rounded-full bg-amber-500/90 px-2 py-0.5 text-[11px] font-medium text-white shadow-sm">
+            {t('ai.needsReview')}
+          </span>
+        )}
+        {!selectMode && onDelete && (
+          <div className="absolute right-2 top-14 z-10 flex flex-col gap-1.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+            <button
+              type="button"
+              aria-label={t('itemDetail.actions.editItem')}
+              title={t('itemDetail.actions.editItem')}
+              className="rounded-full bg-background/85 p-1.5 shadow-sm backdrop-blur-sm hover:bg-background"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick?.();
+              }}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={t('itemDetail.actions.deleteItem')}
+              title={t('itemDetail.actions.deleteItem')}
+              className="rounded-full bg-background/85 p-1.5 shadow-sm backdrop-blur-sm hover:bg-background hover:text-destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(item.id);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
         {neverSuggested && (
           <div className="absolute bottom-2 left-2 z-10">
@@ -328,6 +374,7 @@ function ItemCard({
             <p className="text-xs text-muted-foreground capitalize">
               {categoryLabel}
               {item.type !== 'unknown' && item.subtype && ` • ${subtypeLabel(item.subtype)}`}
+              {item.tags?.pattern && ` • ${patternLabel(item.tags.pattern)}`}
               {item.tags?.logprobs_confidence != null && ` · ${t('ai.confident', { percent: Math.round(item.tags.logprobs_confidence * 100) })}`}
             </p>
           </div>
@@ -429,6 +476,15 @@ export default function WardrobePage() {
     searchParams.get('favorite') === 'true' ? 'favorites' : 'all'
   );
   const [typeFilter, setTypeFilter] = useState<string>(() => searchParams.get('type') ?? 'all');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') ?? '');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchTerm(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const [sortIndex, setSortIndex] = useState(() => {
     const raw = Number(searchParams.get('sort'));
     return Number.isInteger(raw) && raw >= 0 && raw < SORT_OPTIONS.length ? raw : 0;
@@ -474,7 +530,7 @@ export default function WardrobePage() {
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
 
-    params.delete('search');
+    if (searchTerm) params.set('search', searchTerm); else params.delete('search');
     params.delete('needsWash');
     if (typeFilter !== 'all') params.set('type', typeFilter); else params.delete('type');
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
@@ -486,7 +542,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [typeFilter, sortIndex, view, page, pageSize, searchParams, router]);
+  }, [typeFilter, sortIndex, view, page, pageSize, searchTerm, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -495,7 +551,12 @@ export default function WardrobePage() {
     favorite: view === 'favorites' ? true : undefined,
     is_archived: false,
   };
-  const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
+  const filters = {
+    ...listFilters,
+    search: searchTerm || undefined,
+    sort_by: sortOption.value,
+    sort_order: sortOption.order,
+  };
 
   // Fetch items with automatic polling (faster when items are processing)
   const { data, isLoading, error } = useItems(filters, page, pageSize);
@@ -505,6 +566,8 @@ export default function WardrobePage() {
   const reanalyze = useReanalyzeItem();
   const cancelAnalysis = useCancelAnalysis();
   const updateItem = useUpdateItem();
+  const deleteItem = useDeleteItem();
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const bulkDelete = useBulkDeleteItems();
   const bulkReanalyze = useBulkReanalyzeItems();
   const bulkCancelAnalysis = useBulkCancelAnalysis();
@@ -896,6 +959,16 @@ export default function WardrobePage() {
                   }))
                 : t('bulkActions.select')}
             </Button>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('search')}
+                aria-label={t('search')}
+                className="h-9 w-[170px] pl-8"
+              />
+            </div>
             <Select
               value={typeFilter}
               onValueChange={(value) => {
@@ -981,6 +1054,7 @@ export default function WardrobePage() {
                 onRetry={aiUiEnabled ? handleRetry : undefined}
                 onRetryBackgroundRemoval={handleRetryBackgroundRemoval}
                 onRetryExtraction={(id) => reextractItem.mutate(id)}
+                onDelete={(id) => setPendingDeleteId(id)}
                 onCancelAnalysis={handleCancelAnalysis}
                 onClick={() => setDetailItemId(item.id)}
                 onDismissError={handleDismissError}
@@ -1038,6 +1112,45 @@ export default function WardrobePage() {
           retryPending={reanalyze.isPending}
         />
       )}
+      <AlertDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('itemDetail.actions.deleteConfirm')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('itemDetail.actions.deleteDescription', {
+                name:
+                  items.find((i) => i.id === pendingDeleteId)?.name?.trim() ||
+                  items.find((i) => i.id === pendingDeleteId)?.type ||
+                  '',
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteItem.isPending}
+              onClick={async () => {
+                if (!pendingDeleteId) return;
+                const id = pendingDeleteId;
+                setPendingDeleteId(null);
+                try {
+                  await deleteItem.mutateAsync(id);
+                  if (detailItemId === id) setDetailItemId(null);
+                } catch {
+                  toast.error(t('itemDetail.actions.deleteError'));
+                }
+              }}
+            >
+              {t('itemDetail.actions.deleteItem')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <ItemDetailDialog
         item={detailItem}
         open={!!detailItemId}

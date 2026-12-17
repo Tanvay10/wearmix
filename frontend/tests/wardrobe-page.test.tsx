@@ -24,6 +24,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
     useCancelAnalysis: () => mutation,
     useBulkDeleteItems: () => mutation,
     useUpdateItem: () => mutation,
+    useDeleteItem: () => mutation,
     useBulkReanalyzeItems: () => mutation,
     useBulkCancelAnalysis: () => mutation,
     useBulkRotateItems: () => mutation,
@@ -41,6 +42,7 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
   useClothingTypes: () => [],
   useClothingColors: () => [],
   useSubtypeLabel: () => (value: string) => value,
+  usePatternLabel: () => (value: string) => value,
   useTypeLabel: () => (value: string) => value,
 }))
 

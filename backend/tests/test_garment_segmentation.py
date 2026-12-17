@@ -48,8 +48,8 @@ def test_polygon_is_refined_by_provider_and_background_removed():
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
     assert result.cutout.getpixel((w // 2, h // 2))[:3] == (200, 40, 40)
     assert result.cutout.getpixel((2, 2))[3] < 64  # background corner is transparent
-    assert result.preview.size == (1200, 1200)
-    assert result.preview.convert("RGB").getpixel((0, 0)) == (246, 244, 239)
+    assert result.preview.size == (1024, 1024)
+    assert result.preview.convert("RGB").getpixel((0, 0)) == (255, 255, 255)
 
 
 def test_without_polygon_the_provider_alpha_is_the_mask():
@@ -85,10 +85,12 @@ def test_low_confidence_is_flagged_for_review():
 def test_preview_preserves_aspect_ratio_without_stretching():
     tall = Image.new("RGBA", (100, 400), (40, 60, 180, 255))
     preview = compose_preview(tall)
-    assert preview.size == (1200, 1200)
-    # Center column is garment blue; corners stay neutral (no stretching to canvas).
-    assert preview.getpixel((600, 600)) == (40, 60, 180)
-    assert preview.getpixel((0, 0)) == (246, 244, 239)
+    assert preview.size == (1024, 1024)
+    # Center column is garment blue; corners stay white (no stretching to canvas).
+    assert preview.getpixel((512, 512)) == (40, 60, 180)
+    assert preview.getpixel((0, 0)) == (255, 255, 255)
+    # The garment is centred at full size (thumbnail never upscales small inputs).
+    assert preview.getpixel((512, 320)) == (40, 60, 180)
 
 
 def test_parser_reads_polygon_and_metadata_and_rejects_bogus_outline():
@@ -136,3 +138,40 @@ def test_parser_salvages_complete_garments_from_truncated_reply():
     )
     garments = parse_detection(reply)
     assert [g.type for g in garments] == ["shirt", "pants"]
+
+
+def test_robust_bbox_ignores_stray_alpha_specks():
+    from app.services.garment_segmentation import _robust_bbox
+
+    mask = Image.new("L", (400, 400), 0)
+    # Main garment block.
+    for y in range(150, 250):
+        for x in range(150, 250):
+            mask.putpixel((x, y), 255)
+    # Stray specks far away (provider noise) — getbbox would span nearly all.
+    mask.putpixel((5, 5), 255)
+    mask.putpixel((390, 390), 255)
+    mask.putpixel((390, 10), 255)
+
+    bbox = _robust_bbox(mask)
+    assert bbox is not None
+    left, top, right, bottom = bbox
+    # Trimmed to the garment block (+1% safety padding), not the specks.
+    assert 130 <= left <= 150
+    assert 130 <= top <= 150
+    assert 250 <= right <= 270
+    assert 250 <= bottom <= 270
+
+
+def test_normalize_product_image_is_deterministic_square_white():
+    from app.services.garment_segmentation import normalize_product_image
+
+    cutout = Image.new("RGBA", (300, 100), (10, 20, 30, 255))
+    out = normalize_product_image(cutout)
+    assert out.size == (1024, 1024)
+    assert out.mode == "RGB"
+    assert out.getpixel((0, 0)) == (255, 255, 255)
+    # Wide garment: full width at 94% fit, vertically centred.
+    assert out.getpixel((512, 512)) == (10, 20, 30)
+    again = normalize_product_image(cutout)
+    assert list(out.getdata()) == list(again.getdata())

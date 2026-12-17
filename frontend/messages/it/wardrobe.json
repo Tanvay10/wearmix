@@ -94,7 +94,8 @@
     "rotateQueued": "In coda per la rotazione",
     "rotating": "Rotazione in corso…",
     "extractingGarment": "Estrazione del capo…",
-    "extractionFailed": "Estrazione non riuscita"
+    "extractionFailed": "Estrazione non riuscita",
+    "needsReview": "Da rivedere"
   },
   "allTypes": "Tutti i tipi",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "Riprova estrazione",
     "extracting": "Estrazione in corso…",
     "garmentType": "Categoria",
-    "garmentColor": "Colore"
+    "garmentColor": "Colore",
+    "approve": "Approva",
+    "approveAll": "Approva tutto",
+    "approved": "Approvato",
+    "approveFailed": "Impossibile approvare questo capo",
+    "removeItem": "Rimuovi",
+    "removeFailed": "Impossibile rimuovere questo capo",
+    "removed": "Rimosso"
   },
   "title": "Il mio guardaroba",
   "uploadQueue": {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ImageOff, Loader2, Plus, X } from 'lucide-react';
+import { Check, ImageOff, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { ApiError, api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { AdProcessingController } from '@/components/ads/AdProcessingController';
 import { useGarmentDetection, useReextractItem, useSplitItem, type SplitGarment } from '@/lib/hooks/use-split';
+import { useDeleteItem, useUpdateItem } from '@/lib/hooks/use-items';
 import { useClothingColors, useClothingTypes } from '@/lib/hooks/use-translated-constants';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Item } from '@/lib/types';
@@ -66,6 +67,8 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
   const detect = useGarmentDetection(itemId, open);
   const split = useSplitItem();
   const reextract = useReextractItem();
+  const updateItem = useUpdateItem();
+  const deleteItem = useDeleteItem();
   const clothingTypes = useClothingTypes();
   const clothingColors = useClothingColors();
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -182,6 +185,25 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
   // poll the created items until it settles so previews swap from the raw
   // crop to the clean cutout without reopening the dialog.
   const stillExtracting = createdItems?.some((item) => item.extracting) ?? false;
+  const reviewPending =
+    createdItems?.filter((item) => item.needsReview && !item.extracting) ?? [];
+
+  const approveItem = async (id: string) => {
+    await updateItem.mutateAsync({ id, data: { image_review_required: false } });
+    setCreatedItems((all) =>
+      (all ?? []).map((entry) => (entry.id === id ? { ...entry, needsReview: false } : entry)),
+    );
+  };
+
+  const approveAll = async () => {
+    const pending = reviewPending;
+    const results = await Promise.allSettled(pending.map((item) => approveItem(item.id)));
+    if (results.some((r) => r.status === 'rejected')) {
+      toast.error(t('approveFailed'));
+    } else {
+      toast.success(t('approved'));
+    }
+  };
   useEffect(() => {
     if (!stillExtracting || !createdItems) return;
     const timer = window.setInterval(async () => {
@@ -319,6 +341,44 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
                             ) : null}
                             {t('retryExtraction')}
                           </Button>
+                          <div className="flex gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-9 flex-1"
+                              disabled={updateItem.isPending}
+                              onClick={async () => {
+                                try {
+                                  await approveItem(item.id);
+                                  toast.success(t('approved'));
+                                } catch (error) {
+                                  toast.error(describeError(error, t('approveFailed')));
+                                }
+                              }}
+                            >
+                              <Check className="mr-1.5 h-3.5 w-3.5" />
+                              {t('approve')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-9 flex-1"
+                              disabled={deleteItem.isPending}
+                              onClick={async () => {
+                                try {
+                                  await deleteItem.mutateAsync(item.id);
+                                  setCreatedItems((all) => (all ?? []).filter((entry) => entry.id !== item.id));
+                                  toast.success(t('removed'));
+                                } catch (error) {
+                                  toast.error(describeError(error, t('removeFailed')));
+                                }
+                              }}
+                            >
+                              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                              {t('removeItem')}
+                            </Button>
+                          </div>
                         </>
                       )}
                     </div>
@@ -327,7 +387,20 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
               </div>
             )}
 
-            <div className="mt-4 flex justify-end border-t pt-4">
+            <div className="mt-4 flex items-center justify-between border-t pt-4">
+              {reviewPending.length > 1 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={updateItem.isPending}
+                  onClick={approveAll}
+                >
+                  <Check className="mr-1.5 h-4 w-4" />
+                  {t('approveAll')}
+                </Button>
+              ) : (
+                <span />
+              )}
               <Button onClick={onClose}>{tc('done')}</Button>
             </div>
           </>

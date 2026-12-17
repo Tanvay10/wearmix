@@ -94,7 +94,8 @@
     "rotateQueued": "회전 대기 중",
     "rotating": "회전 중…",
     "extractingGarment": "의상을 추출하는 중…",
-    "extractionFailed": "추출 실패"
+    "extractionFailed": "추출 실패",
+    "needsReview": "검토 필요"
   },
   "allTypes": "전체 유형",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "추출 다시 시도",
     "extracting": "추출 중…",
     "garmentType": "카테고리",
-    "garmentColor": "색상"
+    "garmentColor": "색상",
+    "approve": "승인",
+    "approveAll": "모두 승인",
+    "approved": "승인했습니다",
+    "approveFailed": "이 의류를 승인하지 못했습니다",
+    "removeItem": "제거",
+    "removeFailed": "이 의류를 제거하지 못했습니다",
+    "removed": "제거됨"
   },
   "title": "내 옷장",
   "uploadQueue": {

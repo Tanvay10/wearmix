@@ -643,9 +643,9 @@ class TestSplitEndpoint:
         with Image.open(ImageService().storage_path / generated.cutout_image_path) as cutout:
             assert cutout.mode == "RGBA"
         with Image.open(ImageService().storage_path / generated.image_path) as image:
-            assert image.size == (1200, 1200)
+            assert image.size == (1024, 1024)
             corner = image.convert("RGB").getpixel((0, 0))
-            assert all(abs(a - b) <= 2 for a, b in zip(corner, (246, 244, 239), strict=True))
+            assert all(abs(a - b) <= 2 for a, b in zip(corner, (255, 255, 255), strict=True))
 
         # Tagging is queued on the extracted image, back to processing/None kind.
         assert tag_redis.enqueue_job.await_count == 1

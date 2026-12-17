@@ -94,7 +94,8 @@
     "rotateQueued": "已排队等待旋转",
     "rotating": "旋转中…",
     "extractingGarment": "正在抠图…",
-    "extractionFailed": "抠图失败"
+    "extractionFailed": "抠图失败",
+    "needsReview": "需要审核"
   },
   "allTypes": "所有类型",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "重试抠图",
     "extracting": "正在抠图中…",
     "garmentType": "品类",
-    "garmentColor": "颜色"
+    "garmentColor": "颜色",
+    "approve": "通过",
+    "approveAll": "全部通过",
+    "approved": "已通过",
+    "approveFailed": "无法通过此衣物",
+    "removeItem": "移除",
+    "removeFailed": "无法移除此衣物",
+    "removed": "已移除"
   },
   "title": "我的衣柜",
   "uploadQueue": {

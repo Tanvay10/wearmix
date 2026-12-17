@@ -94,7 +94,8 @@
     "rotateQueued": "已排入佇列等待旋轉",
     "rotating": "旋轉中…",
     "extractingGarment": "正在去背…",
-    "extractionFailed": "去背失敗"
+    "extractionFailed": "去背失敗",
+    "needsReview": "需要審核"
   },
   "allTypes": "所有類型",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "重試去背",
     "extracting": "去背中…",
     "garmentType": "類別",
-    "garmentColor": "顏色"
+    "garmentColor": "顏色",
+    "approve": "通過",
+    "approveAll": "全部通過",
+    "approved": "已通過",
+    "approveFailed": "無法通過此衣物",
+    "removeItem": "移除",
+    "removeFailed": "無法移除此衣物",
+    "removed": "已移除"
   },
   "title": "我的衣櫥",
   "uploadQueue": {

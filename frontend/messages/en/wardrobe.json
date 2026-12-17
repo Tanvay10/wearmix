@@ -94,7 +94,8 @@
     "rotateQueued": "Queued for rotation",
     "rotating": "Rotating…",
     "extractingGarment": "Extracting garment…",
-    "extractionFailed": "Extraction failed"
+    "extractionFailed": "Extraction failed",
+    "needsReview": "Needs review"
   },
   "allTypes": "All types",
   "bulkActions": {
@@ -407,7 +408,14 @@
     "retryExtraction": "Retry extraction",
     "extracting": "Extracting cutout…",
     "garmentType": "Category",
-    "garmentColor": "Colour"
+    "garmentColor": "Colour",
+    "approve": "Approve",
+    "approveAll": "Approve all",
+    "approved": "Approved",
+    "approveFailed": "Could not approve this garment",
+    "removeItem": "Remove",
+    "removeFailed": "Could not remove this garment",
+    "removed": "Removed"
   },
   "title": "My Wardrobe",
   "uploadQueue": {

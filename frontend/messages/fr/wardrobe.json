@@ -94,7 +94,8 @@
     "rotateQueued": "En attente de rotation",
     "rotating": "Rotation en cours…",
     "extractingGarment": "Extraction du vêtement…",
-    "extractionFailed": "Échec de l'extraction"
+    "extractionFailed": "Échec de l'extraction",
+    "needsReview": "À vérifier"
   },
   "allTypes": "Tous les types",
   "bulkActions": {
@@ -408,7 +409,14 @@
     "retryExtraction": "Réessayer l'extraction",
     "extracting": "Extraction en cours…",
     "garmentType": "Catégorie",
-    "garmentColor": "Couleur"
+    "garmentColor": "Couleur",
+    "approve": "Approuver",
+    "approveAll": "Tout approuver",
+    "approved": "Approuvé",
+    "approveFailed": "Impossible d'approuver ce vêtement",
+    "removeItem": "Retirer",
+    "removeFailed": "Impossible de retirer ce vêtement",
+    "removed": "Retiré"
   },
   "title": "Ma Garde-robe",
   "uploadQueue": {
