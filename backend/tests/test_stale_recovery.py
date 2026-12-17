@@ -386,6 +386,10 @@ class TestRecoverStaleProcessingItemsBackgroundRemoval:
 
     @pytest.mark.asyncio
     async def test_live_job_left_alone(self, db_session: AsyncSession, test_user, monkeypatch):
+        # A freshly-started in-progress job is left alone. (An image job
+        # started PAST the sweep cutoff is condemned even if Redis still
+        # reports in_progress - the worker is gone and will never write a
+        # terminal status; see TestStartedButDeadImageJobs.)
         monkeypatch.setattr(worker_module, "Job", self._fake_job_class(JobStatus.in_progress))
         item = ClothingItem(
             user_id=test_user.id,
@@ -394,7 +398,7 @@ class TestRecoverStaleProcessingItemsBackgroundRemoval:
             status=ItemStatus.processing,
             processing_kind="background_removal",
             ai_job_id="fake-job-id",
-            ai_started_at=datetime.now(UTC) - timedelta(hours=2),
+            ai_started_at=datetime.now(UTC) - timedelta(minutes=1),
         )
         db_session.add(item)
         await db_session.commit()
@@ -457,3 +461,46 @@ class TestStaleImageJobs:
         # an AI retry cooldown.
         assert updated.processing_kind == "garment_extraction"
         assert updated.ai_failed_at is None
+
+
+class _InProgressJob:
+    def __init__(self, job_id, redis, _queue_name=None):
+        self.job_id = job_id
+
+    async def status(self):
+        return JobStatus.in_progress
+
+
+class TestStartedButDeadImageJobs:
+    @pytest.mark.asyncio
+    async def test_started_extraction_past_cutoff_is_condemned_even_if_redis_says_in_progress(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        # Worker died mid-job (deploy/OOM): Redis still reports in_progress,
+        # but no worker will ever write a terminal status. Image jobs are
+        # hard-timed well below the sweep cutoff, so condemn.
+        monkeypatch.setattr(worker_module, "Job", _InProgressJob)
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="test/dead-extraction.jpg",
+            status=ItemStatus.processing,
+            processing_kind="garment_extraction",
+            ai_job_id="dead-job-1",
+            ai_started_at=datetime.now(UTC) - timedelta(hours=3),
+        )
+        db_session.add(item)
+        await db_session.commit()
+        item_id = item.id
+
+        with (
+            patch("app.workers.worker.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await recover_stale_processing_items({"redis": _FAKE_REDIS})
+
+        db_session.expire_all()
+        result = await db_session.execute(select(ClothingItem).where(ClothingItem.id == item_id))
+        updated = result.scalar_one()
+        assert updated.status == ItemStatus.error
+        assert updated.processing_kind == "garment_extraction"

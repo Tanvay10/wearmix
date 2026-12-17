@@ -117,7 +117,7 @@ docker compose -f docker-compose.ec2.yml up -d
 docker compose -f docker-compose.ec2.yml ps
 ```
 
-Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2. The background `worker` and `image-worker` services are in the `optional-workers` profile and are not started by the default `up -d`; enable them when ready with `docker compose -f docker-compose.ec2.yml --profile optional-workers up -d worker image-worker`. While disabled, queued tagging, scheduled jobs and image processing will not run.
+Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2. The background `worker` (tagging/detection + recovery-sweep cron) and `image-worker` (extraction/background jobs) services start with the default `up -d`. They must never be profile-gated or stopped: without them, uploads stay `processing` forever (the backend still accepts work). To verify, `docker compose -f docker-compose.ec2.yml ps` must show both `worker` and `image-worker` as Up, and `logs image-worker` should show `Starting worker for 3 functions: rotate_item_image_job, remove_item_background_job, extract_garment_cutout_job`.
 
 EC2 disables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=false`); this stops scheduled notification checks, wash reminders, learning-profile refreshes, stale-item recovery, and deferred-storage cleanup. Manually queued worker jobs remain available. Set `WORKER_CRON_JOBS_ENABLED=true` in `.env` to re-enable these schedules, then recreate the worker.
 

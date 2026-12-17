@@ -6,6 +6,7 @@ tagging never has to race the extraction swap. Also backs the retry endpoint.
 """
 
 import logging
+import time
 from io import BytesIO
 from uuid import UUID, uuid4
 
@@ -45,6 +46,11 @@ async def extract_garment_cutout_job(
             raise ValueError("Item has no source photo to extract from")
         source = await asyncio.to_thread(service.open_rgb, source_ref)
         points = [tuple(p) for p in polygon] if polygon else None
+        logger.info(
+            "extraction stage=start item_id=%s box=%.3f,%.3f,%.3f,%.3f polygon=%s",
+            item_id, left, top, width, height, bool(points),
+        )
+        started = time.monotonic()
         result = await asyncio.to_thread(
             GarmentSegmenter().extract,
             source,
@@ -54,6 +60,10 @@ async def extract_garment_cutout_job(
             height=height,
             polygon=points,
             confidence=confidence,
+        )
+        logger.info(
+            "extraction stage=segmented item_id=%s duration_ms=%d needs_review=%s",
+            item_id, int((time.monotonic() - started) * 1000), result.needs_review,
         )
         # The storage folder is the owning user's id, read back from the current
         # preview path ("<user_id>/<filename>").

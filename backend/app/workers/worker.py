@@ -96,6 +96,17 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                 # (down or stale). Queue presence alone would keep its card
                 # spinning forever, so condemn it to a retryable error.
                 lost = True
+            if (
+                not lost
+                and processing_kind in IMAGE_PROCESSING_KINDS
+                and ai_started_at is not None
+                and ai_started_at < started_cutoff
+            ):
+                # Started but never finished past the cutoff: the image
+                # worker died mid-job (deploy, OOM) and will never write a
+                # terminal status. Image jobs are hard-timed at
+                # image_job_timeout, so nothing legitimately runs this long.
+                lost = True
             if not lost:
                 queue_name = queue_for_kind(processing_kind)
                 job_status = await Job(ai_job_id, redis, _queue_name=queue_name).status()
