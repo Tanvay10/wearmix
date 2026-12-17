@@ -119,9 +119,9 @@ docker compose -f docker-compose.ec2.yml ps
 
 Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are only reachable on the private Compose network. The Next.js frontend is intentionally not run on EC2. The background `worker` (tagging/detection + recovery-sweep cron) and `image-worker` (extraction/background jobs) services start with the default `up -d`. They must never be profile-gated or stopped: without them, uploads stay `processing` forever (the backend still accepts work). To verify, `docker compose -f docker-compose.ec2.yml ps` must show both `worker` and `image-worker` as Up, and `logs image-worker` should show `Starting worker for 3 functions: rotate_item_image_job, remove_item_background_job, extract_garment_cutout_job`.
 
-EC2 disables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=false`); this stops scheduled notification checks, wash reminders, learning-profile refreshes, stale-item recovery, and deferred-storage cleanup. Manually queued worker jobs remain available. Set `WORKER_CRON_JOBS_ENABLED=true` in `.env` to re-enable these schedules, then recreate the worker.
+EC2 enables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=true`), including stale-item recovery and deferred-storage cleanup. Keep it enabled in production.
 
-The EC2 build sets `BAKE_REMBG_MODEL=false` to avoid loading the 176 MB U2Net model during image construction. The optional image worker downloads it into the persistent `rembg_models` volume on first use when enabled, so allow sufficient disk and memory before turning that worker on.
+No image build downloads or initializes the rembg model. When `image-worker` starts, it initializes one process-wide rembg session; rembg downloads the configured model into the persistent `rembg_models` volume only if missing, and later jobs reuse that session. Allow sufficient disk, memory, and first-start time for that one-time download.
 
 ## 6. Configure Vercel
 

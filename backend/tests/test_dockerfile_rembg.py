@@ -29,11 +29,12 @@ def _env_index(name):
     return None, None
 
 
-def test_baked_rembg_model_matches_settings_default():
-    match = re.search(r"^ARG BG_REMOVAL_MODEL=(\S+)\s*$", _dockerfile_text(), re.MULTILINE)
+def test_dockerfile_never_initializes_rembg_at_build_time():
+    text = _dockerfile_text()
 
-    assert match, "Dockerfile must declare `ARG BG_REMOVAL_MODEL=<model>` for the baked rembg model"
-    assert match.group(1) == Settings.model_fields["bg_removal_model"].default
+    assert "new_session" not in text
+    assert "BAKE_REMBG_MODEL" not in text
+    assert not re.search(r"^ARG BG_REMOVAL_MODEL=", text, re.MULTILINE)
 
 
 def test_rembg_cache_is_outside_any_home_directory():
@@ -43,40 +44,38 @@ def test_rembg_cache_is_outside_any_home_directory():
     assert not rembg_home.startswith(("/root", "/home", "~"))
 
 
-def test_model_is_baked_into_the_pinned_cache():
-    text = _dockerfile_text()
+def test_model_cache_directories_are_prepared_without_downloading():
+    instructions = _instructions()
 
-    assert re.search(r"""new_session\(\s*['"]\$BG_REMOVAL_MODEL['"]\s*\)""", text), (
-        "the build step must download the model named by BG_REMOVAL_MODEL, not rembg's own default"
-    )
-    assert 'if [ "$BAKE_REMBG_MODEL" = "true" ]' in text
+    assert any(
+        line.startswith("RUN ")
+        and "/opt/rembg/models" in line
+        and "/opt/numba_cache" in line
+        and "1777" in line
+        for line in instructions
+    ), "the build may create the runtime cache directories, but must not populate them"
 
 
-def test_ec2_services_skip_model_baking():
+def test_ec2_services_never_bake_the_rembg_model():
     compose = Path(__file__).resolve().parents[2] / "docker-compose.ec2.yml"
     config = yaml.safe_load(compose.read_text())
 
     for service_name in ("backend", "worker", "image-worker"):
         service = config["services"][service_name]
-        assert service["build"]["args"]["BAKE_REMBG_MODEL"] == "false"
+        build_args = service.get("build", {}).get("args", {}) or {}
+        assert "BAKE_REMBG_MODEL" not in build_args
 
     for service_name in ("worker", "image-worker"):
-        assert "optional-workers" in config["services"][service_name]["profiles"]
+        assert "profiles" not in config["services"][service_name]
 
 
-def test_numba_cache_is_baked_portably_before_the_model_step():
-    bake = next(
-        index
-        for index, line in enumerate(_instructions())
-        if line.startswith("RUN ") and "new_session" in line
-    )
-    cache_index, cache_dir = _env_index("NUMBA_CACHE_DIR")
-    cpu_index, cpu_name = _env_index("NUMBA_CPU_NAME")
+def test_numba_cache_is_configured_portably():
+    _, cache_dir = _env_index("NUMBA_CACHE_DIR")
+    _, cpu_name = _env_index("NUMBA_CPU_NAME")
 
     # numba keys cache entries by host CPU, and CI on one runner cannot notice a miss on another
     assert cpu_name == "generic"
     assert cache_dir and not cache_dir.startswith(("/root", "/home", "~", "/tmp"))
-    assert cache_index < bake and cpu_index < bake
 
 
 @pytest.mark.parametrize("compose_name", ["docker-compose.yml", "docker-compose.prod.yml"])

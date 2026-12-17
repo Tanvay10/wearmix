@@ -22,26 +22,15 @@ ENV PIP_DEFAULT_TIMEOUT=120 \
 RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
     -r requirements.txt -r requirements-extras.txt
 
-# REMBG_HOME is outside /root because the app runs as non-root uids. When enabled, model weights
-# are baked into baked/ and linked from models/, so a mounted volume cannot hide them. The EC2
-# deployment skips this memory- and disk-intensive step while its image worker is disabled; rembg
-# can download the model into its persistent volume if that worker is enabled later.
-# models/ and the numba cache stay writable across PUID remapping.
-ARG BG_REMOVAL_MODEL=u2net
-ARG BAKE_REMBG_MODEL=true
+# REMBG_HOME is outside /root because the app runs as non-root uids. The image build
+# intentionally does not download or initialize the rembg model. At runtime the
+# image worker initializes one process-wide session at startup; rembg downloads
+# the configured model into /opt/rembg/models only when that persistent cache is
+# missing it. models/ and the numba cache stay writable across PUID remapping.
 ENV REMBG_HOME=/opt/rembg \
     NUMBA_CACHE_DIR=/opt/numba_cache \
     NUMBA_CPU_NAME=generic
-RUN if [ "$BAKE_REMBG_MODEL" = "true" ]; then \
-        python -c "from rembg import new_session; new_session('$BG_REMOVAL_MODEL')" \
-        && mv /opt/rembg/models /opt/rembg/baked \
-        && mkdir -m 1777 /opt/rembg/models \
-        && ln -s /opt/rembg/baked/* /opt/rembg/models/ \
-        && chmod -R a+rX /opt/rembg/baked \
-        && chmod -R a+rwX /opt/numba_cache; \
-    else \
-        mkdir -m 1777 -p /opt/rembg/models /opt/numba_cache; \
-    fi
+RUN mkdir -m 1777 -p /opt/rembg/models /opt/numba_cache
 
 # Copy application code
 COPY . .

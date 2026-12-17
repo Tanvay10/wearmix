@@ -65,6 +65,9 @@ async def _start_tagging_worker(monkeypatch, settings):
 async def _start_image_worker(monkeypatch, settings):
     monkeypatch.setattr(image_worker, "get_settings", lambda: settings)
     monkeypatch.setattr(image_worker, "init_db", _noop)
+    # Startup intentionally initializes rembg (which may download on first run);
+    # this logging test only needs the call to be a harmless no-op.
+    monkeypatch.setattr(image_worker, "initialize_provider", lambda: object())
     await image_worker.startup({})
 
 

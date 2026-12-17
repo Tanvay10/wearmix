@@ -1,3 +1,5 @@
+import threading
+import time
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
@@ -9,6 +11,7 @@ from app.services.background_removal import (
     HttpProvider,
     RembgProvider,
     get_provider,
+    initialize_provider,
 )
 
 
@@ -68,6 +71,46 @@ class TestRembgProvider:
             provider.remove(_make_rgb_image())
 
         mock_new_session.assert_called_once_with("isnet-general-use")
+
+    def test_initialize_creates_and_reuses_one_session(self):
+        provider = RembgProvider(model="u2net")
+        mock_new_session = MagicMock(return_value="fake-session")
+        with patch.dict("sys.modules", {"rembg": MagicMock(new_session=mock_new_session)}):
+            provider.initialize()
+            provider.initialize()
+            assert provider._get_session() == "fake-session"
+
+        mock_new_session.assert_called_once_with("u2net")
+
+    def test_concurrent_initialization_creates_only_one_session(self):
+        provider = RembgProvider(model="u2net")
+        calls = 0
+        calls_lock = threading.Lock()
+        fake_session = object()
+
+        def slow_new_session(model):
+            nonlocal calls
+            with calls_lock:
+                calls += 1
+            time.sleep(0.05)
+            assert model == "u2net"
+            return fake_session
+
+        sessions = []
+
+        def initialize():
+            provider.initialize()
+            sessions.append(provider._get_session())
+
+        with patch.dict("sys.modules", {"rembg": MagicMock(new_session=slow_new_session)}):
+            threads = [threading.Thread(target=initialize) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+        assert calls == 1
+        assert sessions == [fake_session] * 8
 
 
 class TestHttpProvider:
@@ -175,6 +218,56 @@ class TestGetProvider:
             p1 = get_provider()
             p2 = get_provider()
         assert p1 is p2
+
+    def test_concurrent_first_access_constructs_one_provider(self):
+        import app.services.background_removal as mod
+
+        mod._provider = None
+        constructions = 0
+        constructions_lock = threading.Lock()
+
+        class SlowProvider:
+            def __init__(self, model=None):
+                nonlocal constructions
+                with constructions_lock:
+                    constructions += 1
+                time.sleep(0.05)
+                self.model = model
+
+            def initialize(self):
+                pass
+
+        settings = MagicMock()
+        settings.bg_removal_provider = "rembg"
+        settings.bg_removal_model = "u2net"
+        providers = []
+        barrier = threading.Barrier(8)
+
+        def fetch():
+            barrier.wait()
+            providers.append(get_provider())
+
+        with (
+            patch("app.services.background_removal.get_settings", return_value=settings),
+            patch("app.services.background_removal.RembgProvider", SlowProvider),
+        ):
+            threads = [threading.Thread(target=fetch) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+        assert constructions == 1
+        assert all(provider is providers[0] for provider in providers)
+
+    def test_initialize_provider_initializes_the_singleton(self):
+        import app.services.background_removal as mod
+
+        provider = MagicMock()
+        mod._provider = provider
+
+        assert initialize_provider() is provider
+        provider.initialize.assert_called_once_with()
 
     def test_is_abstract(self):
         with pytest.raises(TypeError):

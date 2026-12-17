@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
 from app.services.image_service import ImageService
+from app.workers import image_worker
 from app.workers.background_removal import remove_item_background_job
 from app.workers.image_worker import ImageWorkerSettings
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
@@ -95,6 +96,34 @@ class TestWorkerSplit:
     def test_image_worker_can_abort_jobs(self):
         # cancel-analysis aborts a queued rotate or background removal.
         assert ImageWorkerSettings.allow_abort_jobs is True
+
+
+class TestImageWorkerStartup:
+    @pytest.mark.asyncio
+    async def test_startup_initializes_background_removal_once(self, monkeypatch):
+        initialize = MagicMock(return_value=object())
+        monkeypatch.setattr(image_worker, "configure_logging", lambda settings: None)
+        monkeypatch.setattr(image_worker, "get_settings", lambda: MagicMock())
+        monkeypatch.setattr(image_worker, "cleanup_stale_image_tempdirs", lambda: None)
+        monkeypatch.setattr(image_worker, "init_db", AsyncMock())
+        monkeypatch.setattr(image_worker, "initialize_provider", initialize)
+
+        await image_worker.startup({})
+
+        initialize.assert_called_once_with()
+
+    @pytest.mark.asyncio
+    async def test_startup_survives_provider_initialization_failure(self, monkeypatch):
+        initialize = MagicMock(side_effect=RuntimeError("model download unavailable"))
+        monkeypatch.setattr(image_worker, "configure_logging", lambda settings: None)
+        monkeypatch.setattr(image_worker, "get_settings", lambda: MagicMock())
+        monkeypatch.setattr(image_worker, "cleanup_stale_image_tempdirs", lambda: None)
+        monkeypatch.setattr(image_worker, "init_db", AsyncMock())
+        monkeypatch.setattr(image_worker, "initialize_provider", initialize)
+
+        await image_worker.startup({})
+
+        initialize.assert_called_once_with()
 
 
 class TestRotateItemImageJob:

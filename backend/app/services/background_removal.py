@@ -1,4 +1,5 @@
 import logging
+import threading
 from abc import ABC, abstractmethod
 from io import BytesIO
 
@@ -15,6 +16,9 @@ class BackgroundRemovalProvider(ABC):
     def remove(self, image: Image.Image) -> Image.Image:
         """Remove background from image. Returns RGBA image with transparent background."""
 
+    def initialize(self) -> None:
+        """Warm any process-wide runtime state. Providers without sessions need nothing."""
+
 
 # rembg is imported lazily because it is an optional extra (requirements-extras.txt): a
 # module-level import would break every install that uses the http provider or none.
@@ -22,12 +26,26 @@ class RembgProvider(BackgroundRemovalProvider):
     def __init__(self, model: str = "u2net"):
         self.model = model
         self._session = None
+        self._session_lock = threading.Lock()
+
+    def initialize(self) -> None:
+        """Create the singleton session once.
+
+        rembg checks its persistent model cache and downloads the configured
+        model only when it is missing.
+        """
+        self._get_session()
 
     def _get_session(self):
+        # Double-checked locking: concurrent first jobs must not race to build
+        # multiple ONNX sessions (or trigger duplicate model downloads).
         if self._session is None:
-            from rembg import new_session
+            with self._session_lock:
+                if self._session is None:
+                    from rembg import new_session
 
-            self._session = new_session(self.model)
+                    self._session = new_session(self.model)
+                    logger.info("Initialized rembg session for model %s", self.model)
         return self._session
 
     def remove(self, image: Image.Image) -> Image.Image:
@@ -62,6 +80,7 @@ class HttpProvider(BackgroundRemovalProvider):
 
 
 _provider: BackgroundRemovalProvider | None = None
+_provider_lock = threading.Lock()
 
 
 def get_provider() -> BackgroundRemovalProvider:
@@ -69,16 +88,30 @@ def get_provider() -> BackgroundRemovalProvider:
     if _provider is not None:
         return _provider
 
-    settings = get_settings()
-    provider_type = settings.bg_removal_provider
+    # Several jobs can ask for the provider in parallel threads on first use;
+    # construct the process-wide singleton exactly once.
+    with _provider_lock:
+        if _provider is not None:
+            return _provider
 
-    if provider_type == "rembg":
-        _provider = RembgProvider(model=settings.bg_removal_model)
-    elif provider_type == "http":
-        if not settings.bg_removal_url:
-            raise ValueError("BG_REMOVAL_URL is required when BG_REMOVAL_PROVIDER=http")
-        _provider = HttpProvider(url=settings.bg_removal_url, api_key=settings.bg_removal_api_key)
-    else:
-        raise ValueError(f"Unknown BG_REMOVAL_PROVIDER: {provider_type}. Use 'rembg' or 'http'.")
+        settings = get_settings()
+        provider_type = settings.bg_removal_provider
 
-    return _provider
+        if provider_type == "rembg":
+            provider: BackgroundRemovalProvider = RembgProvider(model=settings.bg_removal_model)
+        elif provider_type == "http":
+            if not settings.bg_removal_url:
+                raise ValueError("BG_REMOVAL_URL is required when BG_REMOVAL_PROVIDER=http")
+            provider = HttpProvider(url=settings.bg_removal_url, api_key=settings.bg_removal_api_key)
+        else:
+            raise ValueError(f"Unknown BG_REMOVAL_PROVIDER: {provider_type}. Use 'rembg' or 'http'.")
+
+        _provider = provider
+        return _provider
+
+
+def initialize_provider() -> BackgroundRemovalProvider:
+    """Return the singleton provider and initialize its runtime state once."""
+    provider = get_provider()
+    provider.initialize()
+    return provider

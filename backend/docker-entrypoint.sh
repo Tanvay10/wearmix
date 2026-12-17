@@ -1,29 +1,20 @@
 #!/bin/sh
 set -e
 
-# A models volume keeps whatever the image that first seeded it baked, so links to models this
-# image no longer bakes are dropped (rembg cannot create a model dir over a dangling link) and
-# models it does bake are linked in. Skipped when the dir is not writable, e.g. a read-only mount.
-# Failures only warn, because a stale cache entry must not keep the worker from starting.
-link_baked_models() {
+# Models are downloaded at runtime into this cache, never baked into the image. Older
+# images seeded the volume with symlinks into /opt/rembg/baked; remove dangling links so
+# rembg can create/download the real model directory. Skipped when the dir is not
+# writable, e.g. a read-only mount. Failures only warn, because a stale cache entry must
+# not keep the worker from starting.
+remove_dangling_model_links() {
     home="${REMBG_HOME:-/opt/rembg}"
     if [ ! -d "$home/models" ] || [ ! -w "$home/models" ]; then
         return 0
     fi
     for entry in "$home/models"/*; do
         if [ -L "$entry" ] && [ ! -e "$entry" ]; then
-            case "$(readlink "$entry")" in
-                "$home/baked"/*) ;;
-                *) [ -d "$home/baked/${entry##*/}" ] || continue ;;
-            esac
             rm -f "$entry" ||
-                echo "warning: cannot remove stale link $entry; delete it, or background removal with that model fails" >&2
-        fi
-    done
-    for baked in "$home/baked"/*; do
-        target="$home/models/${baked##*/}"
-        if [ -d "$baked" ] && [ ! -e "$target" ] && [ ! -L "$target" ]; then
-            ln -s "$baked" "$home/models/" || echo "warning: cannot link baked model $baked" >&2
+                echo "warning: cannot remove stale model link $entry; delete it, or background removal with that model fails" >&2
         fi
     done
 }
@@ -47,7 +38,7 @@ if [ "$(id -u)" = "0" ]; then
         fi
     done
 
-    link_baked_models
+    remove_dangling_model_links
     # rembg saves a model 0600 in a 0755 dir owned by the uid that downloaded it, so after a PUID
     # change a persisted model is unreadable and an interrupted download cannot be resumed.
     # -h changes a link itself, never the file it points to.
@@ -60,5 +51,5 @@ if [ "$(id -u)" = "0" ]; then
     exec gosu appuser "$@"
 fi
 
-link_baked_models
+remove_dangling_model_links
 exec "$@"
