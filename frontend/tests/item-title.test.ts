@@ -95,3 +95,23 @@ describe('itemTitle unknown-type fallbacks', () => {
     ).toBe('Garment');
   });
 });
+
+describe('itemTitle internal-name guard', () => {
+  it('never surfaces a dotted i18n key path as the name', () => {
+    expect(
+      itemTitle(
+        item({ name: 'Wardrobe.SplitPhoto.BoxLabel', type: 'shirt' }),
+        typeLabel,
+        subtypeLabel,
+        label,
+        'Garment',
+      ),
+    ).toBe('Shirt');
+  });
+
+  it('ignores a key-like fallback label', () => {
+    expect(
+      itemTitle(item({ type: 'unknown' }), typeLabel, subtypeLabel, label, 'wardrobe.garmentFallback'),
+    ).toBe('Unknown');
+  });
+});

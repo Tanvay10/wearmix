@@ -19,8 +19,13 @@ export function itemTitle(
   colorLabel: Label,
   fallbackLabel?: string,
 ): string {
+  // A missing i18n message renders as its dotted key path (e.g.
+  // "wardrobe.splitPhoto.boxLabel"); such strings must never surface as names.
+  const isKeyLike = (value: string) => /^[A-Za-z][\w]*(\.[\w]+)+$/.test(value);
   const customName = item.name?.trim();
-  if (customName && customName.toLowerCase() !== 'unknown') return customName;
+  if (customName && customName.toLowerCase() !== 'unknown' && !isKeyLike(customName)) {
+    return customName;
+  }
 
   const subtype = item.subtype?.trim();
   const subtypeKey = subtype?.toLowerCase().replace(/\s+/g, '-');
@@ -40,5 +45,10 @@ export function itemTitle(
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return title ? title.charAt(0).toLocaleUpperCase() + title.slice(1) : (fallbackLabel ?? typeLabel(item.type));
+  const safeFallback =
+    fallbackLabel && !isKeyLike(fallbackLabel) ? fallbackLabel : undefined;
+  const safeTitle = title && !isKeyLike(title) ? title : '';
+  return safeTitle
+    ? safeTitle.charAt(0).toLocaleUpperCase() + safeTitle.slice(1)
+    : (safeFallback ?? typeLabel(item.type));
 }

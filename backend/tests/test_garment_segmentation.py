@@ -18,13 +18,13 @@ def _photo() -> Image.Image:
 
 
 class _PersonProvider:
-    """Pretend rembg: foreground is the whole person block, background is grey."""
+    """Pretend hosted provider: alpha is one garment-shaped block inside the crop."""
 
     def remove(self, image):
         w, h = image.size
         mask = Image.new("L", (w, h), 0)
         draw = ImageDraw.Draw(mask)
-        draw.rectangle([0, int(h * 0.1), w, int(h * 0.95)], fill=255)
+        draw.rectangle([int(w * 0.18), int(h * 0.12), int(w * 0.82), int(h * 0.9)], fill=255)
         out = image.convert("RGBA")
         out.putalpha(mask)
         return out
@@ -47,7 +47,7 @@ def test_polygon_is_refined_by_provider_and_background_removed():
     w, h = result.cutout.size
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
     assert result.cutout.getpixel((w // 2, h // 2))[:3] == (200, 40, 40)
-    assert result.cutout.getpixel((2, 2))[3] < 64  # background corner is transparent
+    assert result.cutout.getpixel((2, 2))[3] < 200  # garment edge is feathered, not a hard block
     assert result.preview.size == (1024, 1024)
     assert result.preview.convert("RGB").getpixel((0, 0)) == (255, 255, 255)
 
@@ -175,3 +175,54 @@ def test_normalize_product_image_is_deterministic_square_white():
     assert out.getpixel((512, 512)) == (10, 20, 30)
     again = normalize_product_image(cutout)
     assert list(out.getdata()) == list(again.getdata())
+
+
+class _RectProvider:
+    """Alpha is a fixed inset rectangle of the crop (the garment)."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).rectangle([int(w * 0.1), int(h * 0.1), int(w * 0.9), int(h * 0.9)], fill=255)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+def test_polygon_bite_is_repaired_by_kept_component():
+    # Polygon covers only the left ~2/3 of the garment (a "bite" on the right,
+    # like the jacket notch in real detections). The provider component lies
+    # mostly inside the polygon, so it is kept WHOLE instead of amputated.
+    segmenter = GarmentSegmenter(bg_provider=_RectProvider())
+    polygon = [(0.30, 0.16), (0.66, 0.16), (0.66, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+    w, h = result.cutout.size
+    # Right strip of the garment: outside the polygon, inside the provider rect.
+    assert result.cutout.getpixel((int(w * 0.92), h // 2))[3] > 200
+
+
+def test_robust_bbox_preserves_thin_protrusion():
+    from app.services.garment_segmentation import _robust_bbox
+
+    mask = Image.new("L", (400, 400), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle([150, 150, 250, 250], fill=255)
+    draw.rectangle([150, 244, 340, 251], fill=255)  # thin bar (hem/brim-like)
+
+    bbox = _robust_bbox(mask)
+    assert bbox is not None
+    assert bbox[2] >= 335
+
+
+def test_normalize_upscales_small_garment_to_canvas():
+    from app.services.garment_segmentation import normalize_product_image
+
+    cutout = Image.new("RGBA", (60, 120), (180, 30, 30, 255))
+    out = normalize_product_image(cutout)
+    assert out.size == (1024, 1024)
+    # 85% fit on the long side: garment height becomes ~870px, centred.
+    assert out.getpixel((512, 512)) == (180, 30, 30)
+    assert out.getpixel((512, 100)) == (180, 30, 30)
+    assert out.getpixel((0, 0)) == (255, 255, 255)

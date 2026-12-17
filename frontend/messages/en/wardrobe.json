@@ -415,7 +415,8 @@
     "approveFailed": "Could not approve this garment",
     "removeItem": "Remove",
     "removeFailed": "Could not remove this garment",
-    "removed": "Removed"
+    "removed": "Removed",
+    "boxLabel": "Garment {number}"
   },
   "title": "My Wardrobe",
   "uploadQueue": {
