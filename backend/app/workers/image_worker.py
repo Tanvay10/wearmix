@@ -22,12 +22,9 @@ async def startup(ctx: dict) -> None:
     logger.info("Image worker starting up...")
     await init_db(ctx)
 
-    # The Docker image contains no model weights. Initialize the one
-    # process-wide rembg session here: rembg downloads the configured model
-    # into REMBG_HOME only if it is missing, and every later job reuses this
-    # session. Run it off the event loop because first-run download/session
-    # creation is blocking. A failure is logged rather than hiding the worker:
-    # providers retry initialization (still under the singleton lock) on use.
+    # Background removal is hosted (ClearBackdrop): initializing the provider
+    # here only constructs the singleton — no model download, no local session,
+    # so the worker starts instantly on the small EC2 host.
     started = time.monotonic()
     logger.info("Initializing background-removal provider...")
     try:
@@ -52,7 +49,7 @@ async def shutdown(ctx: dict) -> None:
 class ImageWorkerSettings:
     """Local image work, kept off arq:tagging.
 
-    Rotation and background removal are deterministic Pillow/rembg operations
+    Rotation and background removal are deterministic Pillow/hosted-API operations
     with no external AI call, and a bulk batch of them can run to hundreds of
     jobs. Sharing arq:tagging meant one such batch blocked every AI tagging job
     behind it, because that queue drains oldest-first at a concurrency of one.

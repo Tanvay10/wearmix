@@ -35,14 +35,14 @@ class _BrokenProvider:
         raise RuntimeError("model unavailable")
 
 
-def test_polygon_is_refined_by_local_model_and_background_removed():
+def test_polygon_is_refined_by_provider_and_background_removed():
     segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
     polygon = [(0.28, 0.14), (0.72, 0.14), (0.72, 0.43), (0.28, 0.43)]
     result = segmenter.extract(
         _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
     )
 
-    assert result.method == "polygon_rembg"
+    assert result.method == "polygon_clearbackdrop"
     assert not result.needs_review
     w, h = result.cutout.size
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
@@ -52,11 +52,11 @@ def test_polygon_is_refined_by_local_model_and_background_removed():
     assert result.preview.convert("RGB").getpixel((0, 0)) == (246, 244, 239)
 
 
-def test_without_polygon_the_local_model_alpha_is_the_mask():
+def test_without_polygon_the_provider_alpha_is_the_mask():
     segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
     result = segmenter.extract(_photo(), left=0.27, top=0.13, width=0.46, height=0.31)
 
-    assert result.method == "rembg"
+    assert result.method == "clearbackdrop"
     w, h = result.cutout.size
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
 

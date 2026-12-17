@@ -51,8 +51,9 @@ async def extract_garment_cutout_job(
             item_id, left, top, width, height, bool(points),
         )
         started = time.monotonic()
+        segmenter = GarmentSegmenter()
         result = await asyncio.to_thread(
-            GarmentSegmenter().extract,
+            segmenter.extract,
             source,
             left=left,
             top=top,
@@ -82,10 +83,16 @@ async def extract_garment_cutout_job(
             filename=f"split_{uuid4().hex[:12]}_cutout.webp",
         )
         written["cutout_image_path"] = cutout_path
+        from app.config import get_settings
+
+        bg_settings = get_settings()
         written["extraction"] = {
             **result.as_dict(),
             "polygon": polygon or [],
             "box": [left, top, width, height],
+            "bg_provider": "clearbackdrop",
+            "bg_model": getattr(segmenter, "last_bg_model_used", None)
+            or bg_settings.clearbackdrop_model,
         }
         written["image_review_required"] = result.needs_review
         return written

@@ -33,11 +33,7 @@ x-backend-environment: &backend-environment
   AI_FREE_USES: ${AI_FREE_USES:-1}
   AI_USES_PER_REFERRAL: ${AI_USES_PER_REFERRAL:-0}
   AI_IMAGE_GENERATION_ENABLED: ${AI_IMAGE_GENERATION_ENABLED:-false}
-  AI_IMAGE_PROVIDER: ${AI_IMAGE_PROVIDER:-disabled}
-  AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2}
-  AI_GARMENT_IMAGE_QUALITY: ${AI_GARMENT_IMAGE_QUALITY:-low}
   GEMINI_IMAGE_ESTIMATE_INR: ${GEMINI_IMAGE_ESTIMATE_INR:-3}
-  GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-2.5-flash-image}
   VIRTUAL_TRYON_PROVIDER: ${VIRTUAL_TRYON_PROVIDER:-disabled}
   FASHN_API_KEY: ${FASHN_API_KEY:-}
   FASHN_MODEL: ${FASHN_MODEL:-tryon-v1.6}
@@ -59,8 +55,13 @@ x-backend-environment: &backend-environment
   # Keep multipart framing below Vercel's opt-in 20 MiB function request cap.
   MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-18}
   MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-40}
-  BG_REMOVAL_PROVIDER: ${BG_REMOVAL_PROVIDER:-rembg}
-  BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2net}
+  # Background removal: ClearBackdrop is the only provider (hosted API,
+  # no local model/session on the 1GB EC2 host).
+  BACKGROUND_REMOVAL_PROVIDER: clearbackdrop
+  CLEARBACKDROP_API_KEY: ${CLEARBACKDROP_API_KEY:-}
+  CLEARBACKDROP_API_URL: ${CLEARBACKDROP_API_URL:-https://clearbackdrop.com/api/v1/remove-background}
+  CLEARBACKDROP_MODEL: ${CLEARBACKDROP_MODEL:-fast}
+  CLEARBACKDROP_TIMEOUT: ${CLEARBACKDROP_TIMEOUT:-60}
   NTFY_SERVER: ${NTFY_SERVER:-}
   NTFY_TOKEN: ${NTFY_TOKEN:-}
   MAILTRAP_API_KEY: ${MAILTRAP_API_KEY:-}
@@ -110,7 +111,6 @@ services:
     environment: *backend-environment
     volumes:
       - uploads_data:/data/uploads
-      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:
@@ -134,7 +134,6 @@ services:
     environment: *backend-environment
     volumes:
       - uploads_data:/data/uploads
-      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:
@@ -152,7 +151,6 @@ services:
     environment: *backend-environment
     volumes:
       - uploads_data:/data/uploads
-      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:
@@ -187,7 +185,6 @@ volumes:
   postgres_data:
   redis_data:
   uploads_data:
-  rembg_models:
 
 networks:
   private:

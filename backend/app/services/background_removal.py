@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 from abc import ABC, abstractmethod
 from io import BytesIO
 
@@ -17,66 +18,124 @@ class BackgroundRemovalProvider(ABC):
         """Remove background from image. Returns RGBA image with transparent background."""
 
     def initialize(self) -> None:
-        """Warm any process-wide runtime state. Providers without sessions need nothing."""
+        """Warm any process-wide runtime state. Hosted providers need nothing."""
 
 
-# rembg is imported lazily because it is an optional extra (requirements-extras.txt): a
-# module-level import would break every install that uses the http provider or none.
-class RembgProvider(BackgroundRemovalProvider):
-    def __init__(self, model: str = "u2net"):
-        self.model = model
-        self._session = None
-        self._session_lock = threading.Lock()
+class BackgroundRemovalError(RuntimeError):
+    """Hosted background-removal failure with a stable machine-readable code."""
 
-    def initialize(self) -> None:
-        """Create the singleton session once.
-
-        rembg checks its persistent model cache and downloads the configured
-        model only when it is missing.
-        """
-        self._get_session()
-
-    def _get_session(self):
-        # Double-checked locking: concurrent first jobs must not race to build
-        # multiple ONNX sessions (or trigger duplicate model downloads).
-        if self._session is None:
-            with self._session_lock:
-                if self._session is None:
-                    from rembg import new_session
-
-                    self._session = new_session(self.model)
-                    logger.info("Initialized rembg session for model %s", self.model)
-        return self._session
-
-    def remove(self, image: Image.Image) -> Image.Image:
-        from rembg import remove
-
-        return remove(image, session=self._get_session())
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
 
 
-class HttpProvider(BackgroundRemovalProvider):
-    def __init__(self, url: str, api_key: str | None = None):
-        self.url = url.rstrip("/")
+class ClearBackdropProvider(BackgroundRemovalProvider):
+    """The only background-removal provider: hosted ClearBackdrop API.
+
+    Sends one garment crop per call (`image` multipart field, `model` query
+    param, `X-API-Key` header) and validates the transparent PNG that comes
+    back. Transient failures (network, 429, 5xx) retry with exponential
+    backoff up to two retries; auth failures and invalid images never retry.
+    No local model or inference session exists anywhere in the worker.
+    """
+
+    DEFAULT_API_URL = "https://clearbackdrop.com/api/v1/remove-background"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str = "fast",
+        timeout: float = 60,
+        max_attempts: int = 3,
+        transport: httpx.BaseTransport | None = None,
+        api_url: str | None = None,
+    ):
         self.api_key = api_key
+        self.model = (model or "fast").lower()
+        self.timeout = timeout
+        self.max_attempts = max(1, max_attempts)
+        self.transport = transport
+        self.api_url = api_url or self.DEFAULT_API_URL
+        self.last_model_used: str | None = None
 
     def remove(self, image: Image.Image) -> Image.Image:
         buf = BytesIO()
-        image.save(buf, format="PNG")
-        buf.seek(0)
+        image.convert("RGB").save(buf, format="PNG")
+        payload = buf.getvalue()
+        headers = {"X-API-Key": self.api_key} if self.api_key else {}
 
-        headers = {}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        backoff = 1.0
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                with httpx.Client(
+                    timeout=self.timeout,
+                    transport=self.transport,
+                    follow_redirects=True,
+                ) as client:
+                    response = client.post(
+                        self.api_url,
+                        params={"model": self.model},
+                        headers=headers,
+                        files={"image": ("garment.png", payload, "image/png")},
+                    )
+            except httpx.HTTPError as exc:
+                if attempt >= self.max_attempts:
+                    raise BackgroundRemovalError(
+                        "clearbackdrop_unavailable",
+                        "ClearBackdrop could not be reached",
+                    ) from exc
+                time.sleep(backoff)
+                backoff *= 2
+                continue
 
-        with httpx.Client(timeout=120, follow_redirects=True) as client:
-            response = client.post(
-                f"{self.url}/api/remove-background",
-                files={"file": ("image.png", buf, "image/png")},
-                headers=headers,
+            status = response.status_code
+            if status in (401, 403):
+                raise BackgroundRemovalError(
+                    "clearbackdrop_auth_failed",
+                    f"ClearBackdrop rejected the API key (HTTP {status})",
+                )
+            if status == 429 or status >= 500:
+                if attempt >= self.max_attempts:
+                    code = (
+                        "clearbackdrop_rate_limited"
+                        if status == 429
+                        else "clearbackdrop_unavailable"
+                    )
+                    raise BackgroundRemovalError(code, f"ClearBackdrop returned HTTP {status}")
+                time.sleep(backoff)
+                backoff *= 2
+                continue
+            if status != 200:
+                raise BackgroundRemovalError(
+                    "clearbackdrop_invalid_request",
+                    f"ClearBackdrop returned HTTP {status}",
+                )
+
+            self.last_model_used = response.headers.get("x-model-used") or self.model
+            return self._validate_png(response.content)
+
+        raise BackgroundRemovalError("clearbackdrop_unavailable", "ClearBackdrop failed")  # pragma: no cover
+
+    @staticmethod
+    def _validate_png(content: bytes) -> Image.Image:
+        if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise BackgroundRemovalError(
+                "clearbackdrop_invalid_image", "ClearBackdrop did not return a PNG"
             )
-            response.raise_for_status()
-
-        return Image.open(BytesIO(response.content)).convert("RGBA")
+        try:
+            image = Image.open(BytesIO(content))
+            image.load()
+        except Exception as exc:
+            raise BackgroundRemovalError(
+                "clearbackdrop_invalid_image", "ClearBackdrop returned an unreadable image"
+            ) from exc
+        rgba = image.convert("RGBA")
+        if rgba.split()[3].getextrema()[0] == 255:
+            raise BackgroundRemovalError(
+                "clearbackdrop_invalid_image",
+                "ClearBackdrop returned a fully opaque image (background not removed)",
+            )
+        return rgba
 
 
 _provider: BackgroundRemovalProvider | None = None
@@ -95,23 +154,21 @@ def get_provider() -> BackgroundRemovalProvider:
             return _provider
 
         settings = get_settings()
-        provider_type = settings.bg_removal_provider
-
-        if provider_type == "rembg":
-            provider: BackgroundRemovalProvider = RembgProvider(model=settings.bg_removal_model)
-        elif provider_type == "http":
-            if not settings.bg_removal_url:
-                raise ValueError("BG_REMOVAL_URL is required when BG_REMOVAL_PROVIDER=http")
-            provider = HttpProvider(url=settings.bg_removal_url, api_key=settings.bg_removal_api_key)
-        else:
-            raise ValueError(f"Unknown BG_REMOVAL_PROVIDER: {provider_type}. Use 'rembg' or 'http'.")
-
-        _provider = provider
+        _provider = ClearBackdropProvider(
+            api_key=settings.clearbackdrop_api_key,
+            model=settings.clearbackdrop_model,
+            timeout=settings.clearbackdrop_timeout,
+            api_url=settings.clearbackdrop_api_url,
+        )
         return _provider
 
 
 def initialize_provider() -> BackgroundRemovalProvider:
-    """Return the singleton provider and initialize its runtime state once."""
+    """Return the singleton provider and initialize its runtime state once.
+
+    ClearBackdrop is hosted, so initialization is a no-op beyond constructing
+    the singleton — the image worker starts instantly with no model download.
+    """
     provider = get_provider()
     provider.initialize()
     return provider

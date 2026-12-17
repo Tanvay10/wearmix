@@ -121,7 +121,7 @@ Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are on
 
 EC2 enables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=true`), including stale-item recovery and deferred-storage cleanup. Keep it enabled in production.
 
-No image build downloads or initializes the rembg model. When `image-worker` starts, it initializes one process-wide rembg session; rembg downloads the configured model into the persistent `rembg_models` volume only if missing, and later jobs reuse that session. Allow sufficient disk, memory, and first-start time for that one-time download.
+Background removal is exclusively the hosted ClearBackdrop API (`BACKGROUND_REMOVAL_PROVIDER=clearbackdrop`, `CLEARBACKDROP_API_URL=https://clearbackdrop.com/api/v1/remove-background`, `CLEARBACKDROP_MODEL=fast`, `CLEARBACKDROP_TIMEOUT=60`, optional `CLEARBACKDROP_API_KEY`). There is no local inference model, no build-time download, and no model session to warm up: the image worker starts immediately and each garment crop is sent to ClearBackdrop, whose transparent PNG is stored as the garment cutout. If ClearBackdrop fails after retries, garment extraction falls back to the detection polygon (flagged for review) and whole-item background-removal jobs surface the recorded error for retry.
 
 ## 6. Configure Vercel
 
@@ -172,7 +172,7 @@ sudo certbot renew --quiet && docker compose -f /opt/wearmix/docker-compose.ec2.
 
 ## Resource profile
 
-On a 4 vCPU / 16 GiB EC2 instance, start with one API container, one tagging worker, one image worker, PostgreSQL and Redis. Worker concurrency is set to one for CPU-heavy image work. The database pool defaults to 3 connections plus 2 overflow per Python process; monitor PostgreSQL connections and memory before increasing. Keep AI models and rembg workers CPU-only; large local model inference is not part of the default deployment. Cloudinary removes permanent image storage growth only after the storage adapter rollout is complete.
+On a 4 vCPU / 16 GiB EC2 instance, start with one API container, one tagging worker, one image worker, PostgreSQL and Redis. Worker concurrency is set to one for CPU-heavy image work. The database pool defaults to 3 connections plus 2 overflow per Python process; monitor PostgreSQL connections and memory before increasing. Background removal runs on the hosted ClearBackdrop API, so no local inference model is part of the default deployment. Cloudinary removes permanent image storage growth only after the storage adapter rollout is complete.
 
 ## Manual setup and implementation boundary
 

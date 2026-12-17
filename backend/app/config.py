@@ -126,18 +126,10 @@ class Settings(BaseSettings):
     openclip_checkpoint_path: str | None = None
     openclip_weights_license_confirmed: bool = False
     # Local pose model for composite try-on placement (empty = bundled default).
-    # Flat per-image estimate (INR) reserved+settled for Gemini image edits;
-    # the generic image estimate (20) overstates flash-image cost ~7x and
-    # failed calls keep their full reservation in spent budget.
     outfit_recommendation_mode: Literal["local", "gemini"] = "local"
     pairing_recommendation_mode: Literal["local", "gemini"] = "local"
     ai_vision_model: str = Field(default="gemini-3.5-flash-lite")
     ai_text_model: str = Field(default="gemini-3.5-flash-lite")
-    ai_image_generation_enabled: bool = Field(default=False)
-    ai_image_provider: Literal["disabled", "openai_compatible"] = "disabled"
-    ai_image_estimate_per_request_inr: float = Field(default=20.0, ge=0)
-    ai_image_model: str = Field(default="gpt-image-2")
-    ai_garment_image_quality: Literal["low", "medium", "high"] = Field(default="low")
     ai_vision_max_side: int = Field(default=448, ge=256, le=1024)
     # Tagging identifies one main garment, so a smaller image is enough there;
     # detection (finding every garment) keeps the larger vision size.
@@ -213,8 +205,8 @@ class Settings(BaseSettings):
 
     # Concurrency for the arq:images worker (rotation, background removal).
     # Kept at 1 by default for the same reason as ai_tagging_concurrency: the
-    # smallest supported deployment is a Pi, and rembg inference holds a model
-    # plus its working buffers per concurrent job.
+    # smallest supported deployment is a Pi, and image jobs hold full-resolution
+    # buffers per concurrent job.
     image_worker_concurrency: int = Field(default=1, ge=1)
     image_job_timeout: int = Field(default=300, ge=1)
 
@@ -224,11 +216,17 @@ class Settings(BaseSettings):
     # walked in batches via the response cursor rather than rejected.
     max_bulk_action_count: int = Field(default=200, ge=1)
 
-    # Background removal
-    bg_removal_provider: str = Field(default="rembg")  # "rembg" or "http"
-    bg_removal_model: str = Field(default="u2net")  # rembg model name
-    bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
-    bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
+    # Background removal: ClearBackdrop is the only provider (hosted API; no
+    # local model or inference session on the worker host).
+    # BACKGROUND_REMOVAL_PROVIDER is accepted for compatibility and ignored —
+    # there is exactly one provider.
+    background_removal_provider: str = Field(default="clearbackdrop")
+    clearbackdrop_api_key: str | None = Field(default=None)
+    clearbackdrop_api_url: str = Field(
+        default="https://clearbackdrop.com/api/v1/remove-background"
+    )
+    clearbackdrop_model: str = Field(default="fast")  # "fast" (cheap) or "hd" (Pro key)
+    clearbackdrop_timeout: float = Field(default=60, gt=0)
 
     @property
     def effective_ai_vision_enabled(self) -> bool:
@@ -251,15 +249,6 @@ class Settings(BaseSettings):
         if not self.ai_internal_enabled:
             return False
         return True if self.ai_text_enabled is None else self.ai_text_enabled
-
-    @property
-    def effective_ai_image_generation_enabled(self) -> bool:
-        return (
-            self.ai_internal_enabled
-            and self.ai_image_generation_enabled
-            and self.ai_image_provider == "openai_compatible"
-            and bool(self.ai_api_key and self.ai_base_url)
-        )
 
     @property
     def effective_gemini_api_key(self) -> str | None:

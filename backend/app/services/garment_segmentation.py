@@ -4,10 +4,10 @@ Provider order (each step is optional and failure-tolerant):
 
 1. The vision model's approximate polygon (see ``garment_detector``) — the outline
    of the garment itself, never a rectangle.
-2. The project's existing local background-removal model (rembg/u2net, already used
-   for whole-item background removal) run on the padded crop, intersected with the
-   polygon so background corners the polygon overincludes are trimmed to the real
-   garment edge. Without a polygon the rembg alpha is the mask.
+2. The hosted ClearBackdrop API (the only background-removal provider) run on the
+   padded crop, intersected with the polygon so background corners the polygon
+   overincludes are trimmed to the real garment edge. Without a polygon the
+   provider alpha is the mask.
 3. A feathered rectangular fallback — flagged ``needs_review`` — when neither is
    available, so a split never fails wholesale over one hard garment.
 
@@ -31,7 +31,7 @@ PREVIEW_SIZE = 1200
 PREVIEW_BACKGROUND = (246, 244, 239)
 PREVIEW_FIT = 0.86
 MIN_GARMENT_SIDE_PX = 24
-METHOD_VERSION = "polygon-rembg-v1"
+METHOD_VERSION = "polygon-clearbackdrop-v1"
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class SegmentationResult:
     cutout: Image.Image  # RGBA, trimmed to the garment
     preview: Image.Image  # RGB, neutral canvas
     crop_jpeg: bytes  # padded rectangular crop (review fallback asset)
-    method: str  # polygon | rembg | polygon_rembg | crop_fallback
+    method: str  # polygon | clearbackdrop | polygon_clearbackdrop | crop_fallback
     coverage: float  # share of the padded crop covered by alpha > 25
     fill: float  # alpha area / its own bounding box area
     edge_touch: float  # share of crop border covered by alpha (clipped garment?)
@@ -187,32 +187,46 @@ def _assess(
 
 
 class GarmentSegmenter:
-    """Segmentation provider seam: swap the rembg refine step without touching callers."""
+    """Segmentation provider seam: the background provider refine step."""
 
     def __init__(self, bg_provider=None):
         self._bg_provider = bg_provider
         self._cache: dict[str, SegmentationResult] = {}
+        self.last_bg_model_used: str | None = None
+        self.last_bg_error_code: str | None = None
 
-    def _rembg_alpha(self, crop_rgb: Image.Image) -> Image.Image.Image | None:
+    def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
             if self._bg_provider is None:
                 from app.services.background_removal import get_provider
 
                 self._bg_provider = get_provider()
-            # u2net cost scales with pixels; run it at <=640px and upscale the
+            # Provider cost scales with pixels; run it at <=640px and upscale the
             # alpha — segmentation edges are unaffected at garment scale.
             work = crop_rgb
             if max(work.size) > 640:
                 work = work.copy()
                 work.thumbnail((640, 640), Image.Resampling.LANCZOS)
             result = self._bg_provider.remove(work)
+            self.last_bg_model_used = (
+                getattr(self._bg_provider, "last_model_used", None)
+                or getattr(self._bg_provider, "model", None)
+            )
             if result.size != crop_rgb.size:
                 result = result.resize(crop_rgb.size, Image.Resampling.BICUBIC)
             if result.mode != "RGBA":
                 result = result.convert("RGBA")
+            self.last_bg_error_code = None
             return result.split()[3]
         except Exception as e:
-            logger.warning("Garment segmentation refine unavailable: %s", type(e).__name__)
+            from app.services.background_removal import BackgroundRemovalError
+
+            self.last_bg_error_code = (
+                e.code if isinstance(e, BackgroundRemovalError) else type(e).__name__
+            )
+            logger.warning(
+                "Garment segmentation refine unavailable: %s", self.last_bg_error_code
+            )
             return None
 
     def cache_key(
@@ -256,23 +270,25 @@ class GarmentSegmenter:
         if polygon and len(polygon) >= 3:
             polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, list(polygon))
 
-        rembg_alpha = self._rembg_alpha(crop)
+        provider_alpha = self._provider_alpha(crop)
+        if self.last_bg_error_code:
+            warnings.append(f"bg_removal_failed:{self.last_bg_error_code}")
 
         method: str
         mask: Image.Image.Image
-        if polygon_mask is not None and rembg_alpha is not None:
-            # Keep the garment the model outlined, trimmed where the local model
+        if polygon_mask is not None and provider_alpha is not None:
+            # Keep the garment the model outlined, trimmed where the provider
             # is confident the pixel is background.
-            refined = ImageChops_refine(polygon_mask, rembg_alpha)
+            refined = ImageChops_refine(polygon_mask, provider_alpha)
             mask = refined
-            method = "polygon_rembg"
+            method = "polygon_clearbackdrop"
         elif polygon_mask is not None:
             mask = polygon_mask
             method = "polygon"
-        elif rembg_alpha is not None:
-            opened = rembg_alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+        elif provider_alpha is not None:
+            opened = provider_alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
             mask = opened
-            method = "rembg"
+            method = "clearbackdrop"
         else:
             mask = Image.new("L", crop.size, 255)
             method = "crop_fallback"
@@ -330,10 +346,10 @@ class GarmentSegmenter:
         return result
 
 
-def ImageChops_refine(polygon_mask: Image.Image.Image, rembg_alpha: Image.Image.Image) -> Image.Image.Image:
+def ImageChops_refine(polygon_mask: Image.Image.Image, provider_alpha: Image.Image.Image) -> Image.Image.Image:
     from PIL import ImageChops
 
-    # Where rembg is confidently background (<10), drop the pixel; elsewhere keep
-    # the polygon. point() thresholds rembg into keep/cut at 10/255.
-    cut_background = rembg_alpha.point(lambda v: 0 if v < 10 else 255)
+    # Where the provider is confidently background (<10), drop the pixel; elsewhere keep
+    # the polygon. point() thresholds the alpha into keep/cut at 10/255.
+    cut_background = provider_alpha.point(lambda v: 0 if v < 10 else 255)
     return ImageChops.multiply(polygon_mask, cut_background)

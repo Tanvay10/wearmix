@@ -305,7 +305,7 @@ async def split_item(
     try:
         # Fast path only: crop each box, create its item immediately, commit and
         # return. The producer chain can take minutes of CPU segmentation per
-        # photo (rembg at full resolution, many boxes) — doing it in-request
+        # photo (hosted removal at full resolution, many boxes) — doing it in-request
         # times out every proxy in front (Vercel function limit, nginx 504).
         # Cutout extraction runs afterwards on the image queue
         # (extract_garment_cutout_job) and swaps in the composed preview.

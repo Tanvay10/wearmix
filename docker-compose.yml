@@ -91,9 +91,11 @@ x-backend-env: &backend-env
   MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-50}
   MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-}
   MAX_BULK_ACTION_COUNT: ${MAX_BULK_ACTION_COUNT:-}
-  BG_REMOVAL_PROVIDER: ${BG_REMOVAL_PROVIDER:-rembg}
-  BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2net}
-  BG_REMOVAL_URL: ${BG_REMOVAL_URL:-}
+  BACKGROUND_REMOVAL_PROVIDER: clearbackdrop
+  CLEARBACKDROP_API_KEY: ${CLEARBACKDROP_API_KEY:-}
+  CLEARBACKDROP_API_URL: ${CLEARBACKDROP_API_URL:-https://clearbackdrop.com/api/v1/remove-background}
+  CLEARBACKDROP_MODEL: ${CLEARBACKDROP_MODEL:-fast}
+  CLEARBACKDROP_TIMEOUT: ${CLEARBACKDROP_TIMEOUT:-60}
   NTFY_SERVER: ${NTFY_SERVER:-}
   NTFY_TOKEN: ${NTFY_TOKEN:-}
   MAILTRAP_API_KEY: ${MAILTRAP_API_KEY:-}
@@ -229,10 +231,8 @@ services:
     environment:
       <<: *backend-env
       IMAGE_WORKER_CONCURRENCY: ${IMAGE_WORKER_CONCURRENCY:-1}
-      BG_REMOVAL_API_KEY: ${BG_REMOVAL_API_KEY:-}
     volumes:
       - wardrobe_data:/data/wardrobe
-      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:
@@ -246,4 +246,3 @@ volumes:
   postgres_data:
   redis_data:
   wardrobe_data:
-  rembg_models:

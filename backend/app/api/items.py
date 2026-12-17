@@ -2168,3 +2168,4 @@ async def set_primary_image(
     await db.flush()
     await db.refresh(item)
     return ItemResponse.model_validate(item)
+
