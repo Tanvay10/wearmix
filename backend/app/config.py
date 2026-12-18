@@ -228,6 +228,16 @@ class Settings(BaseSettings):
     clearbackdrop_model: str = Field(default="fast")  # "fast" (cheap) or "hd" (Pro key)
     clearbackdrop_timeout: float = Field(default=60, gt=0)
 
+    # Clothing-specific human parsing (SegFormer). Disabled by default: it
+    # pulls torch + model weights into the image worker only, and must be a
+    # deliberate deployment choice on small instances. When enabled, garment
+    # masks come from parsing classes (dress, upper-clothes, pants, shoes…)
+    # fenced by the Gemini polygon/box; the background provider is then only
+    # a fallback, never the garment separator.
+    human_parsing_enabled: bool = Field(default=False)
+    human_parsing_model: str = Field(default="mattmdjaga/segformer_b2_clothes")
+    human_parsing_max_side: int = Field(default=512, ge=128, le=1024)
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.

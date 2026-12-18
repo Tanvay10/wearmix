@@ -462,7 +462,7 @@ class _FakeSegmenter:
         self.fail = False
         self.calls = []
 
-    def extract(self, source, *, left, top, width, height, polygon=None, confidence=None):
+    def extract(self, source, *, left, top, width, height, polygon=None, confidence=None, garment_type=None):
         self.calls.append(
             {"left": left, "top": top, "width": width, "height": height, "polygon": polygon}
         )

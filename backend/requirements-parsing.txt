@@ -1,0 +1,7 @@
+# Optional human-parsing stack (image worker only, opt-in via
+# INSTALL_HUMAN_PARSING=true at image build). CPU-only torch keeps the
+# image free of CUDA wheels; versions pinned to the last known-good combo
+# with transformers on Python 3.11.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+transformers==4.46.3

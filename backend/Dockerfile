@@ -14,13 +14,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
-COPY requirements.txt requirements-extras.txt ./
+COPY requirements.txt requirements-extras.txt requirements-parsing.txt ./
 # PyPI metadata and large binary wheels can be slow to fetch on EC2/desktop Docker
 # networks. Raise pip's short default timeout and retry transient connection stalls.
 ENV PIP_DEFAULT_TIMEOUT=120 \
     PIP_RETRIES=10
 RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
     -r requirements.txt -r requirements-extras.txt
+
+# Optional clothing-parsing stack (image worker only). Off by default so the
+# API image stays lean; enable with INSTALL_HUMAN_PARSING=true on the
+# image-worker build. Model weights still download at runtime into the volume.
+ARG INSTALL_HUMAN_PARSING=false
+RUN if [ "$INSTALL_HUMAN_PARSING" = "true" ]; then \
+        python -m pip install --no-cache-dir --retries 10 --timeout 120 \
+        -r requirements-parsing.txt; \
+    fi
 
 # REMBG_HOME is outside /root because the app runs as non-root uids. The image build
 # intentionally does not download or initialize the rembg model: the image worker

@@ -337,3 +337,83 @@ def test_provider_low_coverage_falls_back_to_polygon_and_flags_review():
     assert "provider_low_coverage" in result.warnings
     assert result.needs_review
     assert result.coverage > 0.2
+
+
+class _FakeParsing:
+    """Human-parsing stand-in: label -> rectangle (fractions of the crop)."""
+
+    provider_name = "fake-parsing"
+
+    def __init__(self, rects):
+        self._rects = rects
+
+    def parse(self, image):
+        w, h = image.size
+        out = {}
+        for label, (fx0, fy0, fx1, fy1) in self._rects.items():
+            mask = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(mask).rectangle(
+                [int(w * fx0), int(h * fy0), int(w * fx1), int(h * fy1)], fill=255
+            )
+            out[label] = mask
+        return out
+
+
+def test_parsing_mask_excludes_face_and_keeps_garment():
+    # Shirt crop: parsing says upper-clothes is the shirt block, face sits
+    # above it. The garment mask must come from parsing classes (face
+    # excluded), not from the person-wide provider alpha.
+    parsing = _FakeParsing(
+        {
+            "upper-clothes": (0.09, 0.09, 0.91, 0.90),
+            "face": (0.35, 0.0, 0.65, 0.12),
+            "skin": (0.35, 0.12, 0.65, 0.20),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    w, h = result.cutout.size
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 200
+    # Trimmed to the garment block only — the face strip above it is gone.
+    assert 150 < h < 200
+
+
+def test_parsing_low_coverage_falls_back_to_provider_path():
+    parsing = _FakeParsing({"upper-clothes": (0.45, 0.45, 0.55, 0.55)})
+    segmenter = GarmentSegmenter(bg_provider=_RectProvider(), parsing_provider=parsing)
+    polygon = [(0.30, 0.16), (0.66, 0.16), (0.66, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon,
+        confidence=0.9, garment_type="shirt",
+    )
+    assert result.method != "human_parsing"
+    assert any(w.startswith("human_parsing_failed:") for w in result.warnings)
+
+
+def test_parsing_unmapped_garment_type_uses_provider_path():
+    parsing = _FakeParsing({"upper-clothes": (0.09, 0.09, 0.91, 0.90)})
+    segmenter = GarmentSegmenter(bg_provider=_RectProvider(), parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="tie",
+    )
+    assert result.method == "rembg"
+
+
+def test_parsing_far_smaller_than_polygon_falls_back():
+    # Parsing found only a sliver where the detector traced a full garment:
+    # the sliver must not become the product image.
+    parsing = _FakeParsing({"upper-clothes": (0.40, 0.40, 0.60, 0.60)})
+    segmenter = GarmentSegmenter(bg_provider=_RectProvider(), parsing_provider=parsing)
+    polygon = [(0.30, 0.16), (0.66, 0.16), (0.66, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon,
+        confidence=0.9, garment_type="shirt",
+    )
+    assert result.method != "human_parsing"
+    assert "human_parsing_failed:low_coverage" in result.warnings
+    assert result.coverage > 0.2

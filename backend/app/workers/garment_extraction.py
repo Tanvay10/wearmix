@@ -34,6 +34,7 @@ async def extract_garment_cutout_job(
     height: float,
     polygon: list | None = None,
     confidence: float | None = None,
+    garment_type: str | None = None,
     *,
     final_status: str = ItemStatus.ready,
 ) -> dict:
@@ -61,6 +62,7 @@ async def extract_garment_cutout_job(
             height=height,
             polygon=points,
             confidence=confidence,
+            garment_type=garment_type,
         )
         logger.info(
             "extraction stage=segmented item_id=%s duration_ms=%d needs_review=%s",

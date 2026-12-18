@@ -126,6 +126,7 @@ async def main() -> None:
             height=g.height,
             polygon=[tuple(p) for p in g.polygon] if g.polygon else None,
             confidence=g.confidence,
+            garment_type=g.type,
         )
         final_alpha = result.cutout.split()[3]
         small = result.preview.convert("RGB").resize((128, 128))

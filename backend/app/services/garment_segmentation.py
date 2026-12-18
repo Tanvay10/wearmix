@@ -398,14 +398,27 @@ def _combine_provider_with_polygon(
     return _fill_small_holes(mask, dilated)
 
 
+def _box_region_mask(crop_size, box_px, source_size, left, top, width, height):
+    """Detection-box rectangle expressed in padded-crop coordinates."""
+    mask = Image.new("L", crop_size, 0)
+    x0 = int(left * source_size[0]) - box_px[0]
+    y0 = int(top * source_size[1]) - box_px[1]
+    x1 = int((left + width) * source_size[0]) - box_px[0]
+    y1 = int((top + height) * source_size[1]) - box_px[1]
+    ImageDraw.Draw(mask).rectangle([x0, y0, x1, y1], fill=255)
+    return mask
+
+
 class GarmentSegmenter:
     """Segmentation provider seam: the background provider refine step."""
 
-    def __init__(self, bg_provider=None):
+    def __init__(self, bg_provider=None, parsing_provider=None):
         self._bg_provider = bg_provider
+        self._parsing_provider = parsing_provider
         self._cache: dict[str, SegmentationResult] = {}
         self.last_bg_model_used: str | None = None
         self.last_bg_error_code: str | None = None
+        self.last_parsing_error_code: str | None = None
 
     def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
@@ -449,6 +462,53 @@ class GarmentSegmenter:
             )
             return None
 
+    def _parsed_garment_mask(
+        self, crop: Image.Image.Image, garment_type: str | None
+    ) -> Image.Image.Image | None:
+        """Clothing-parsing mask for this garment type, or None to fall back.
+
+        Disabled/unavailable parsing, an unmapped garment type (tie), no
+        matching class, or near-empty coverage all return None (recorded in
+        last_parsing_error_code) so the caller uses the polygon+provider path.
+        """
+        from app.services.human_parsing import get_human_parsing_provider, labels_for_garment
+
+        self.last_parsing_error_code = None
+        labels = labels_for_garment(garment_type)
+        if labels is None:
+            return None
+        provider = self._parsing_provider or get_human_parsing_provider()
+        if provider is None:
+            return None
+        try:
+            from app.config import get_settings
+
+            max_side = get_settings().human_parsing_max_side
+            work = crop
+            if max(work.size) > max_side:
+                work = work.copy()
+                work.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            masks = provider.parse(work)
+        except Exception as exc:  # noqa: BLE001 - recorded, caller falls back
+            self.last_parsing_error_code = type(exc).__name__
+            logger.warning("Human parsing unavailable: %s", self.last_parsing_error_code)
+            return None
+        selected: Image.Image.Image | None = None
+        for label in labels:
+            label_mask = masks.get(label)
+            if label_mask is None:
+                continue
+            selected = label_mask if selected is None else ImageChops.lighter(selected, label_mask)
+        if selected is None:
+            self.last_parsing_error_code = "no_matching_class"
+            return None
+        if selected.size != crop.size:
+            selected = selected.resize(crop.size, Image.Resampling.BICUBIC)
+        if _coverage(selected) < 0.02:
+            self.last_parsing_error_code = "low_coverage"
+            return None
+        return selected
+
     def cache_key(
         self,
         source_size: tuple[int, int],
@@ -469,6 +529,7 @@ class GarmentSegmenter:
         height: float,
         polygon: list[tuple[float, float]] | tuple[tuple[float, float], ...] | None = None,
         confidence: float | None = None,
+        garment_type: str | None = None,
     ) -> SegmentationResult:
         """Cut ``box`` out of ``source`` (PIL RGB image already EXIF-transposed)."""
         source = ImageOps.exif_transpose(source).convert("RGB")
@@ -490,7 +551,22 @@ class GarmentSegmenter:
         if polygon and len(polygon) >= 3:
             polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, list(polygon))
 
-        provider_alpha = self._provider_alpha(crop)
+        parsed_mask = self._parsed_garment_mask(crop, garment_type)
+        if self.last_parsing_error_code:
+            warnings.append(f"human_parsing_failed:{self.last_parsing_error_code}")
+        elif (
+            parsed_mask is not None
+            and polygon_mask is not None
+            and _coverage(parsed_mask) < 0.3 * _coverage(polygon_mask)
+        ):
+            # The parser barely found the garment where the detector traced
+            # it (e.g. trousers labelled upper-clothes by the checkpoint).
+            # Trust the polygon+provider path instead of a shard mask.
+            warnings.append("human_parsing_failed:low_coverage")
+            parsed_mask = None
+        # When parsing produced a garment mask, the background provider is
+        # not run at all — only one heavy model is resident in the worker.
+        provider_alpha = None if parsed_mask is not None else self._provider_alpha(crop)
         if self.last_bg_error_code:
             warnings.append(f"bg_removal_failed:{self.last_bg_error_code}")
 
@@ -498,7 +574,19 @@ class GarmentSegmenter:
         mask: Image.Image.Image
         force_review = False
         provider_name = getattr(self._bg_provider, "provider_name", None) or "provider"
-        if provider_alpha is not None:
+        if parsed_mask is not None:
+            if polygon_mask is not None:
+                kernel = min(31, max(5, (min(crop.size) // 33) | 1))
+                region = polygon_mask.filter(ImageFilter.MaxFilter(kernel))
+            else:
+                region = _box_region_mask(
+                    crop.size, box_px, source.size, left, top, width, height
+                )
+            mask = _fill_small_holes(
+                _filter_specks(ImageChops.multiply(parsed_mask, region)), region
+            )
+            method = "human_parsing"
+        elif provider_alpha is not None:
             if polygon_mask is not None:
                 if (
                     _coverage(provider_alpha) < 0.5 * _coverage(polygon_mask)
@@ -522,12 +610,9 @@ class GarmentSegmenter:
                     # the detection box — far more reliable — flagged for review.
                     provider_fg = _coverage(provider_alpha)
                     if provider_fg > 0 and _coverage(mask) / provider_fg < 0.5:
-                        box_mask = Image.new("L", crop.size, 0)
-                        bx0 = int(left * source.size[0]) - box_px[0]
-                        by0 = int(top * source.size[1]) - box_px[1]
-                        bx1 = int((left + width) * source.size[0]) - box_px[0]
-                        by1 = int((top + height) * source.size[1]) - box_px[1]
-                        ImageDraw.Draw(box_mask).rectangle([bx0, by0, bx1, by1], fill=255)
+                        box_mask = _box_region_mask(
+                            crop.size, box_px, source.size, left, top, width, height
+                        )
                         mask = _fill_small_holes(
                             _filter_specks(ImageChops.multiply(provider_alpha, box_mask)),
                             box_mask,
