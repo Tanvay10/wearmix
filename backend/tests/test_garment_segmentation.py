@@ -18,6 +18,8 @@ def _photo() -> Image.Image:
 
 
 class _PersonProvider:
+    provider_name = "rembg"
+
     """Pretend hosted provider: alpha is one garment-shaped block inside the crop."""
 
     def remove(self, image):
@@ -42,7 +44,7 @@ def test_polygon_is_refined_by_provider_and_background_removed():
         _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
     )
 
-    assert result.method == "polygon_clearbackdrop"
+    assert result.method == "polygon_rembg"
     assert not result.needs_review
     w, h = result.cutout.size
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
@@ -56,7 +58,7 @@ def test_without_polygon_the_provider_alpha_is_the_mask():
     segmenter = GarmentSegmenter(bg_provider=_PersonProvider())
     result = segmenter.extract(_photo(), left=0.27, top=0.13, width=0.46, height=0.31)
 
-    assert result.method == "clearbackdrop"
+    assert result.method == "rembg"
     w, h = result.cutout.size
     assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
 
@@ -178,6 +180,8 @@ def test_normalize_product_image_is_deterministic_square_white():
 
 
 class _RectProvider:
+    provider_name = "rembg"
+
     """Alpha is a fixed inset rectangle of the crop (the garment)."""
 
     def remove(self, image):
@@ -189,18 +193,96 @@ class _RectProvider:
         return out
 
 
-def test_polygon_bite_is_repaired_by_kept_component():
-    # Polygon covers only the left ~2/3 of the garment (a "bite" on the right,
-    # like the jacket notch in real detections). The provider component lies
-    # mostly inside the polygon, so it is kept WHOLE instead of amputated.
-    segmenter = GarmentSegmenter(bg_provider=_RectProvider())
+class _FullProvider:
+    provider_name = "rembg"
+
+    """Alpha is the whole crop (foreground everywhere) — worst-case provider."""
+
+    def remove(self, image):
+        out = image.convert("RGBA")
+        out.putalpha(255)
+        return out
+
+
+class _HoledProvider:
+    provider_name = "rembg"
+
+    """Garment rect with a small centre hole (dark fabric the provider missed)."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.rectangle([int(w * 0.1), int(h * 0.1), int(w * 0.9), int(h * 0.9)], fill=255)
+        r = int(w * 0.08)
+        draw.ellipse([w // 2 - r, h // 2 - r, w // 2 + r, h // 2 + r], fill=0)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+class _BarsProvider:
+    provider_name = "rembg"
+
+    """Three separated bars — a fragmented foreground."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(mask)
+        for frac in (0.12, 0.42, 0.72):
+            x0 = int(w * frac)
+            draw.rectangle([x0, int(h * 0.15), x0 + int(w * 0.16), int(h * 0.85)], fill=255)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+def test_wrong_polygon_falls_back_to_detection_box():
+    # Provider marks the whole crop; the polygon band captures only ~40% of
+    # that foreground (a traced fragment, like trousers traced as waistband).
+    # The box constraint must take over instead of amputating the garment,
+    # and the result is flagged for review.
+    segmenter = GarmentSegmenter(bg_provider=_FullProvider())
+    polygon = [(0.30, 0.20), (0.70, 0.20), (0.70, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+    assert result.method == "box_rembg"
+    assert "polygon_low_capture" in result.warnings
+    assert result.needs_review
+    # Box fallback: coverage is the detection box fraction of the padded crop,
+    # and the cutout is shorter than the full crop (padding excluded).
+    assert result.coverage > 0.6
+    assert result.cutout.size[1] < 210
+
+
+def test_small_holes_inside_garment_are_filled():
+    segmenter = GarmentSegmenter(bg_provider=_HoledProvider())
     polygon = [(0.30, 0.16), (0.66, 0.16), (0.66, 0.40), (0.30, 0.40)]
     result = segmenter.extract(
         _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
     )
     w, h = result.cutout.size
-    # Right strip of the garment: outside the polygon, inside the provider rect.
-    assert result.cutout.getpixel((int(w * 0.92), h // 2))[3] > 200
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 200
+
+
+def test_fragmented_mask_is_flagged_for_review():
+    segmenter = GarmentSegmenter(bg_provider=_BarsProvider())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9
+    )
+    assert result.needs_review
+    assert "fragmented_mask" in result.warnings
+
+
+def test_mask_touching_crop_edge_is_flagged_for_review():
+    segmenter = GarmentSegmenter(bg_provider=_FullProvider())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9
+    )
+    assert result.needs_review
+    assert "mask_touches_crop_edge" in result.warnings
 
 
 def test_robust_bbox_preserves_thin_protrusion():
@@ -226,3 +308,32 @@ def test_normalize_upscales_small_garment_to_canvas():
     assert out.getpixel((512, 512)) == (180, 30, 30)
     assert out.getpixel((512, 100)) == (180, 30, 30)
     assert out.getpixel((0, 0)) == (255, 255, 255)
+
+
+class _NearEmptyProvider:
+    provider_name = "rembg"
+
+    """Returns foreground over only a tiny patch (provider failure mode)."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).rectangle([int(w * 0.4), int(h * 0.4), int(w * 0.5), int(h * 0.5)], fill=255)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+def test_provider_low_coverage_falls_back_to_polygon_and_flags_review():
+    # rembg returned only a hand-sized patch where the detector traced a
+    # vest. The polygon — not the provider fragment — must define the
+    # garment, and the result must be flagged for review.
+    segmenter = GarmentSegmenter(bg_provider=_NearEmptyProvider())
+    polygon = [(0.30, 0.16), (0.66, 0.16), (0.66, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+    assert result.method == "polygon"
+    assert "provider_low_coverage" in result.warnings
+    assert result.needs_review
+    assert result.coverage > 0.2

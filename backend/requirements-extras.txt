@@ -1,2 +1,4 @@
 # Optional dependencies — install for extra features
-# (none currently: background removal is hosted via ClearBackdrop)
+# Background removal (rembg CPU build; model weights download at runtime
+# into the persistent /opt/rembg/models volume, never at image build time)
+rembg[cpu]==2.0.88

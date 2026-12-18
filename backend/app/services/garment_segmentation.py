@@ -4,10 +4,10 @@ Provider order (each step is optional and failure-tolerant):
 
 1. The vision model's approximate polygon (see ``garment_detector``) — the outline
    of the garment itself, never a rectangle.
-2. The hosted ClearBackdrop API (the only background-removal provider) run on the
-   padded crop, intersected with the polygon so background corners the polygon
-   overincludes are trimmed to the real garment edge. Without a polygon the
-   provider alpha is the mask.
+2. The configured background-removal provider (local rembg or hosted
+   ClearBackdrop) run on the padded crop, constrained to a slightly dilated
+   polygon so face, hands, phone and neighbouring garments stay outside the
+   garment boundary. Without a polygon the provider alpha is the mask.
 3. A feathered rectangular fallback — flagged ``needs_review`` — when neither is
    available, so a split never fails wholesale over one hard garment.
 
@@ -33,7 +33,7 @@ PREVIEW_SIZE = 1024
 PREVIEW_BACKGROUND = (255, 255, 255)
 PREVIEW_FIT = 0.85
 MIN_GARMENT_SIDE_PX = 24
-METHOD_VERSION = "polygon-clearbackdrop-v1"
+METHOD_VERSION = "polygon-provider-v2"
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class SegmentationResult:
     cutout: Image.Image  # RGBA, trimmed to the garment
     preview: Image.Image  # RGB, neutral canvas
     crop_jpeg: bytes  # padded rectangular crop (review fallback asset)
-    method: str  # polygon | clearbackdrop | polygon_clearbackdrop | crop_fallback
+    method: str  # polygon | <provider> | polygon_<provider> | crop_fallback
     coverage: float  # share of the padded crop covered by alpha > 25
     fill: float  # alpha area / its own bounding box area
     edge_touch: float  # share of crop border covered by alpha (clipped garment?)
@@ -250,35 +250,18 @@ def _assess(
     return round(max(0.0, min(1.0, quality)), 3), needs_review
 
 
-def _kept_component_mask(
-    provider_alpha: Image.Image.Image, polygon_mask: Image.Image.Image
-) -> Image.Image.Image | None:
-    """Full-resolution mask of provider components that mostly lie in the polygon.
-
-    Gemini polygons are rough: they bite chunks out of garments and clip
-    limbs, so intersecting provider alpha with them hard amputates the
-    garment. Instead, a provider component lying mostly (>=50%) inside the
-    polygon is kept whole; components with little overlap (other garments,
-    background people) are dropped. Analysis runs at <=256px; the keep-mask
-    is upscaled nearest-neighbour and intersected at full resolution.
-    """
-    small_alpha = provider_alpha.copy()
-    small_alpha.thumbnail((256, 256), Image.Resampling.BOX)
-    small_poly = polygon_mask.copy()
-    small_poly.thumbnail((256, 256), Image.Resampling.BOX)
-    width, height = small_alpha.size
+def _label_components(small: Image.Image.Image, threshold: int = 25) -> list[list[tuple[int, int]]]:
+    """Connected components of alpha>threshold in a <=256px mask (BFS)."""
+    width, height = small.size
     if width == 0 or height == 0:
-        return None
-    apx = small_alpha.load()
-    ppx = small_poly.load()
+        return []
+    px = small.load()
     visited = bytearray(width * height)
-    keep = Image.new("L", (width, height), 0)
-    kpx = keep.load()
-    found = False
+    components: list[list[tuple[int, int]]] = []
     for y in range(height):
         for x in range(width):
             idx = y * width + x
-            if visited[idx] or apx[x, y] <= 25:
+            if visited[idx] or px[x, y] <= threshold:
                 continue
             queue = deque([(x, y)])
             visited[idx] = 1
@@ -288,36 +271,131 @@ def _kept_component_mask(
                 for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
                     if 0 <= nx < width and 0 <= ny < height:
                         nidx = ny * width + nx
-                        if not visited[nidx] and apx[nx, ny] > 25:
+                        if not visited[nidx] and px[nx, ny] > threshold:
                             visited[nidx] = 1
                             queue.append((nx, ny))
                             pixels.append((nx, ny))
-            overlap = sum(1 for px_, py_ in pixels if ppx[px_, py_] > 128)
-            if pixels and overlap / len(pixels) >= 0.5:
-                found = True
-                for px_, py_ in pixels:
-                    kpx[px_, py_] = 255
-    if not found:
-        return None
-    return keep.resize(provider_alpha.size, Image.Resampling.NEAREST)
+            components.append(pixels)
+    return components
+
+
+def _small_copy(mask: Image.Image.Image) -> Image.Image.Image:
+    small = mask.copy()
+    small.thumbnail((256, 256), Image.Resampling.BOX)
+    return small
+
+
+def _filter_specks(mask: Image.Image.Image) -> Image.Image.Image:
+    """Drop mask specks under 1% of the foreground (analysis at <=256px)."""
+    small = _small_copy(mask)
+    components = _label_components(small)
+    total = sum(len(c) for c in components)
+    if not components or total == 0:
+        return mask
+    keep = Image.new("L", small.size, 0)
+    kpx = keep.load()
+    for comp in components:
+        if len(comp) >= max(2, total * 0.01):
+            for x, y in comp:
+                kpx[x, y] = 255
+    return ImageChops.multiply(mask, keep.resize(mask.size, Image.Resampling.NEAREST))
+
+
+def _significant_component_count(mask: Image.Image.Image) -> int:
+    """Components worth noticing: each at least 1% of the foreground area."""
+    small = _small_copy(mask)
+    components = _label_components(small)
+    total = sum(len(c) for c in components)
+    if total == 0:
+        return 0
+    return sum(1 for c in components if len(c) >= max(2, total * 0.01))
+
+
+def _fill_small_holes(
+    mask: Image.Image.Image,
+    region_mask: Image.Image.Image,
+    max_hole_frac: float = 0.05,
+) -> Image.Image.Image:
+    """Fill small enclosed holes inside the garment region.
+
+    Providers drop dark fabric interiors (near-black trousers, patterned
+    cloth); those holes are fully enclosed by garment alpha. Exterior flood
+    from the borders distinguishes real holes from background; only holes
+    up to max_hole_frac of the foreground inside the region are filled, so
+    genuine gaps (between arm and torso, between pant legs) stay open.
+    """
+    small = _small_copy(mask)
+    region = _small_copy(region_mask)
+    width, height = small.size
+    if width == 0 or height == 0:
+        return mask
+    px = small.load()
+    rp = region.load()
+    fg_total = sum(1 for y in range(height) for x in range(width) if px[x, y] > 25)
+    if fg_total == 0:
+        return mask
+    exterior = bytearray(width * height)
+    queue: deque[tuple[int, int]] = deque()
+
+    def seed(x: int, y: int) -> None:
+        idx = y * width + x
+        if not exterior[idx] and px[x, y] <= 25:
+            exterior[idx] = 1
+            queue.append((x, y))
+
+    for x in range(width):
+        seed(x, 0)
+        seed(x, height - 1)
+    for y in range(height):
+        seed(0, y)
+        seed(width - 1, y)
+    while queue:
+        cx, cy = queue.popleft()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < width and 0 <= ny < height:
+                nidx = ny * width + nx
+                if not exterior[nidx] and px[nx, ny] <= 25:
+                    exterior[nidx] = 1
+                    queue.append((nx, ny))
+
+    # Hole candidates: not exterior, not foreground, inside the garment region.
+    hole_alpha = Image.new("L", (width, height), 0)
+    hpx = hole_alpha.load()
+    for y in range(height):
+        for x in range(width):
+            if not exterior[y * width + x] and px[x, y] <= 25 and rp[x, y] > 128:
+                hpx[x, y] = 255
+    fill = Image.new("L", (width, height), 0)
+    fpx = fill.load()
+    for comp in _label_components(hole_alpha):
+        if len(comp) <= max_hole_frac * fg_total:
+            for x, y in comp:
+                fpx[x, y] = 255
+    filled = ImageChops.lighter(
+        mask,
+        ImageChops.multiply(fill.resize(mask.size, Image.Resampling.NEAREST), region_mask),
+    )
+    return filled
 
 
 def _combine_provider_with_polygon(
     provider_alpha: Image.Image.Image, polygon_mask: Image.Image.Image
 ) -> Image.Image.Image:
-    """Provider alpha constrained by the polygon, without amputating the garment.
+    """Garment mask: provider alpha constrained to a slightly dilated polygon.
 
-    Base layer: provider alpha inside a dilated polygon. Kept components
-    (mostly inside the polygon) are restored whole, which repairs polygon
-    bites and clipped limbs while still excluding unrelated regions.
+    The polygon decides WHAT is the garment — provider alpha outside it
+    (face, hands, phone, neighbouring garments, background) is excluded.
+    Dilation (~3% of the smaller crop side) absorbs polygon coarseness at
+    the edges without admitting much beyond the garment boundary. Specks
+    are dropped and small enclosed holes (dark fabric the provider missed)
+    are filled within the region. Deliberately NOT kept-whole components:
+    a hat touches the head and a sweater touches arms/face in provider
+    alpha, so whole-component keeping leaks body parts into the garment.
     """
-    kernel = min(31, max(5, (min(provider_alpha.size) // 25) | 1))
+    kernel = min(31, max(5, (min(provider_alpha.size) // 33) | 1))
     dilated = polygon_mask.filter(ImageFilter.MaxFilter(kernel))
-    base = ImageChops.multiply(provider_alpha, dilated)
-    keep = _kept_component_mask(provider_alpha, polygon_mask)
-    if keep is None:
-        return base
-    return ImageChops.lighter(base, ImageChops.multiply(provider_alpha, keep))
+    mask = _filter_specks(ImageChops.multiply(provider_alpha, dilated))
+    return _fill_small_holes(mask, dilated)
 
 
 class GarmentSegmenter:
@@ -418,13 +496,48 @@ class GarmentSegmenter:
 
         method: str
         mask: Image.Image.Image
+        force_review = False
+        provider_name = getattr(self._bg_provider, "provider_name", None) or "provider"
         if provider_alpha is not None:
             if polygon_mask is not None:
-                mask = _combine_provider_with_polygon(provider_alpha, polygon_mask)
-                method = "polygon_clearbackdrop"
+                if (
+                    _coverage(provider_alpha) < 0.5 * _coverage(polygon_mask)
+                    and _coverage(polygon_mask) > 0.2
+                ):
+                    # Provider found almost nothing where the detector traced
+                    # a garment (e.g. rembg returning only a hand for a vest
+                    # crop). Trust the polygon instead and flag for review —
+                    # never present a provider fragment as the garment.
+                    mask = polygon_mask
+                    method = "polygon"
+                    force_review = True
+                    warnings.append("provider_low_coverage")
+                else:
+                    mask = _combine_provider_with_polygon(provider_alpha, polygon_mask)
+                    method = f"polygon_{provider_name}"
+                    # Polygon capture check: if the polygon accounts for only a
+                    # minority of the provider foreground in this crop, the
+                    # polygon is wrong (e.g. trousers traced as a small
+                    # waistband quad, which amputates the legs). Fall back to
+                    # the detection box — far more reliable — flagged for review.
+                    provider_fg = _coverage(provider_alpha)
+                    if provider_fg > 0 and _coverage(mask) / provider_fg < 0.5:
+                        box_mask = Image.new("L", crop.size, 0)
+                        bx0 = int(left * source.size[0]) - box_px[0]
+                        by0 = int(top * source.size[1]) - box_px[1]
+                        bx1 = int((left + width) * source.size[0]) - box_px[0]
+                        by1 = int((top + height) * source.size[1]) - box_px[1]
+                        ImageDraw.Draw(box_mask).rectangle([bx0, by0, bx1, by1], fill=255)
+                        mask = _fill_small_holes(
+                            _filter_specks(ImageChops.multiply(provider_alpha, box_mask)),
+                            box_mask,
+                        )
+                        method = f"box_{provider_name}"
+                        force_review = True
+                        warnings.append("polygon_low_capture")
             else:
-                mask = provider_alpha
-                method = "clearbackdrop"
+                mask = _filter_specks(provider_alpha)
+                method = provider_name
         elif polygon_mask is not None:
             mask = polygon_mask
             method = "polygon"
@@ -467,6 +580,19 @@ class GarmentSegmenter:
         if method != "crop_fallback" and (area_w * area_h) / (crop.width * crop.height) < 0.02:
             needs_review = True
             warnings.append("tiny_fragment")
+
+        if force_review:
+            needs_review = True
+
+        if method != "crop_fallback" and edge_touch > 0.15:
+            # Substantial garment alpha on the crop border usually means a
+            # neighbouring body part or garment was included.
+            needs_review = True
+            warnings.append("mask_touches_crop_edge")
+
+        if method != "crop_fallback" and _significant_component_count(mask) > 2:
+            needs_review = True
+            warnings.append("fragmented_mask")
 
         result = SegmentationResult(
             cutout=rgba,

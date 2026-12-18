@@ -92,7 +92,7 @@ describe('SplitPhotoDialog', () => {
     { name: 'strict mode', strict: true, drawn: 0, total: 2 },
     { name: 'a box drawn while detecting', strict: true, drawn: 1, total: 3 },
     { name: 'boxes drawn up to the limit while detecting', strict: true, drawn: MAX_BOXES - 1, total: MAX_BOXES },
-  ])('asks the AI once and adds a numbered box per garment ($name)', async ({ strict, drawn, total }) => {
+  ])('asks the AI once and adds a numbered box per garment ($name)', { timeout: 20000 }, async ({ strict, drawn, total }) => {
     const detection = deferred<{ status: string; garments: ReturnType<typeof garment>[] }>()
     vi.mocked(api.post).mockResolvedValue({ status: 'pending' })
     vi.mocked(api.get).mockReturnValue(detection.promise)

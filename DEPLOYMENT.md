@@ -121,7 +121,7 @@ Nginx terminates TLS and proxies `/api/` to FastAPI. PostgreSQL and Redis are on
 
 EC2 enables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JOBS_ENABLED=true`), including stale-item recovery and deferred-storage cleanup. Keep it enabled in production.
 
-Background removal is exclusively the hosted ClearBackdrop API (`BACKGROUND_REMOVAL_PROVIDER=clearbackdrop`, `CLEARBACKDROP_API_URL=https://clearbackdrop.com/api/v1/remove-background`, `CLEARBACKDROP_MODEL=fast`, `CLEARBACKDROP_TIMEOUT=60`, optional `CLEARBACKDROP_API_KEY`). There is no local inference model, no build-time download, and no model session to warm up: the image worker starts immediately and each garment crop is sent to ClearBackdrop, whose transparent PNG is stored as the garment cutout. If ClearBackdrop fails after retries, garment extraction falls back to the detection polygon (flagged for review) and whole-item background-removal jobs surface the recorded error for retry.
+Background removal runs through one configured provider — never both, and never silently switched on failure. The preferred local option is rembg (`BACKGROUND_REMOVAL_PROVIDER=rembg`, `BG_REMOVAL_MODEL=u2net`): the image worker builds one ONNX session at startup and downloads the model into the persistent `rembg_models` volume (`/opt/rembg/models`) only when missing, so restarts reuse it. The hosted ClearBackdrop API remains available with `BACKGROUND_REMOVAL_PROVIDER=clearbackdrop` plus `CLEARBACKDROP_API_KEY` / `CLEARBACKDROP_MODEL=fast` / `CLEARBACKDROP_TIMEOUT=60`. Garment separation itself comes from the Gemini polygon combined with the provider alpha (see garment segmentation); the provider only cleans the background inside that region.
 
 ## 6. Configure Vercel
 

@@ -91,7 +91,8 @@ x-backend-env: &backend-env
   MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-50}
   MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-}
   MAX_BULK_ACTION_COUNT: ${MAX_BULK_ACTION_COUNT:-}
-  BACKGROUND_REMOVAL_PROVIDER: clearbackdrop
+  BACKGROUND_REMOVAL_PROVIDER: ${BACKGROUND_REMOVAL_PROVIDER:-rembg}
+  BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2net}
   CLEARBACKDROP_API_KEY: ${CLEARBACKDROP_API_KEY:-}
   CLEARBACKDROP_API_URL: ${CLEARBACKDROP_API_URL:-https://clearbackdrop.com/api/v1/remove-background}
   CLEARBACKDROP_MODEL: ${CLEARBACKDROP_MODEL:-fast}
@@ -233,6 +234,7 @@ services:
       IMAGE_WORKER_CONCURRENCY: ${IMAGE_WORKER_CONCURRENCY:-1}
     volumes:
       - wardrobe_data:/data/wardrobe
+      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     depends_on:
@@ -246,3 +248,4 @@ volumes:
   postgres_data:
   redis_data:
   wardrobe_data:
+  rembg_models:

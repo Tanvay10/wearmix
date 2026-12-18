@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 class BackgroundRemovalProvider(ABC):
+    provider_name: str | None = None
+
     @abstractmethod
     def remove(self, image: Image.Image) -> Image.Image:
         """Remove background from image. Returns RGBA image with transparent background."""
@@ -29,14 +31,53 @@ class BackgroundRemovalError(RuntimeError):
         self.code = code
 
 
+# rembg is imported lazily because it is an optional extra (requirements-extras.txt): a
+# module-level import would break every install that uses the hosted provider or none.
+class RembgProvider(BackgroundRemovalProvider):
+    provider_name = "rembg"
+
+    """Local rembg inference (preferred provider). One lazily-built ONNX
+    session per worker process, reused for every job; rembg downloads the
+    model into REMBG_HOME only when it is missing from the persistent volume.
+    """
+
+    def __init__(self, model: str = "u2net"):
+        self.model = model
+        self._session = None
+        self._session_lock = threading.Lock()
+
+    def initialize(self) -> None:
+        """Create the singleton session once (image-worker startup)."""
+        self._get_session()
+
+    def _get_session(self):
+        # Double-checked locking: concurrent first jobs must not race to build
+        # multiple ONNX sessions (or trigger duplicate model downloads).
+        if self._session is None:
+            with self._session_lock:
+                if self._session is None:
+                    from rembg import new_session
+
+                    self._session = new_session(self.model)
+                    logger.info("Initialized rembg session for model %s", self.model)
+        return self._session
+
+    def remove(self, image: Image.Image) -> Image.Image:
+        from rembg import remove
+
+        return remove(image, session=self._get_session())
+
+
 class ClearBackdropProvider(BackgroundRemovalProvider):
-    """The only background-removal provider: hosted ClearBackdrop API.
+    provider_name = "clearbackdrop"
+
+    """Optional hosted provider: ClearBackdrop API.
 
     Sends one garment crop per call (`image` multipart field, `model` query
     param, `X-API-Key` header) and validates the transparent PNG that comes
     back. Transient failures (network, 429, 5xx) retry with exponential
     backoff up to two retries; auth failures and invalid images never retry.
-    No local model or inference session exists anywhere in the worker.
+    No local model is loaded when this provider is selected.
     """
 
     DEFAULT_API_URL = "https://clearbackdrop.com/api/v1/remove-background"
@@ -154,20 +195,34 @@ def get_provider() -> BackgroundRemovalProvider:
             return _provider
 
         settings = get_settings()
-        _provider = ClearBackdropProvider(
-            api_key=settings.clearbackdrop_api_key,
-            model=settings.clearbackdrop_model,
-            timeout=settings.clearbackdrop_timeout,
-            api_url=settings.clearbackdrop_api_url,
-        )
+        provider_kind = (settings.background_removal_provider or "rembg").lower()
+        if provider_kind == "rembg":
+            provider: BackgroundRemovalProvider = RembgProvider(
+                model=settings.bg_removal_model
+            )
+        elif provider_kind == "clearbackdrop":
+            provider = ClearBackdropProvider(
+                api_key=settings.clearbackdrop_api_key,
+                model=settings.clearbackdrop_model,
+                timeout=settings.clearbackdrop_timeout,
+                api_url=settings.clearbackdrop_api_url,
+            )
+        else:
+            raise ValueError(
+                f"Unknown BACKGROUND_REMOVAL_PROVIDER: {provider_kind!r}. "
+                "Use 'rembg' or 'clearbackdrop'."
+            )
+        _provider = provider
         return _provider
 
 
 def initialize_provider() -> BackgroundRemovalProvider:
     """Return the singleton provider and initialize its runtime state once.
 
-    ClearBackdrop is hosted, so initialization is a no-op beyond constructing
-    the singleton — the image worker starts instantly with no model download.
+    For rembg this builds the one process-wide ONNX session (downloading the
+    model into the persistent volume only if missing); for ClearBackdrop it
+    is a no-op beyond constructing the singleton. Called at image-worker
+    startup only — never in the API process.
     """
     provider = get_provider()
     provider.initialize()

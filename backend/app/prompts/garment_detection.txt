@@ -8,7 +8,7 @@ Return a JSON object like this:
 Rules:
 - One entry per separate physical item. Two shirts side by side are two entries. A pair of shoes, or a pair of socks, is ONE entry.
 - Each box must include the complete visible outline of its item, from its top edge to its hem or bottom edge. Use the smallest box that still contains the entire item.
-- polygon: trace the garment's visible outline with 6-16 points (percentages of the whole image: x from the left edge, y from the top edge), following sleeves, collars, hems, waistbands and shoe outlines. The polygon is the boundary of the garment itself, not its box: body and background must stay outside it. Do not use a plain rectangle for a fitted garment.
+- polygon: trace the garment's exact outer outline with 12-24 points (percentages of the whole image: x from the left edge, y from the top edge), following sleeves, collars, hems, waistbands, cuffs and shoe outlines closely. The polygon is the tight boundary of the garment itself, not its box: trace around the garment only, so no face, hair, hands, phone or other garment falls inside it. Do not use a plain rectangle for a fitted garment.
 - Never split one item into torso, sleeve, leg, panel, or other body-region detections. A jacket, shirt, waistcoat, trousers, tie, belt, and shoes are separate only when each is a visibly distinct item.
 - Layered garments may have overlapping boxes. For example, a jacket and shirt can each have their own full-item box even when one covers part of the other.
 - Do not detect a person's head, face, hair, skin, hands, body, watches or jewellery as garments.

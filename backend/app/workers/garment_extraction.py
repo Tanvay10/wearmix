@@ -90,9 +90,13 @@ async def extract_garment_cutout_job(
             **result.as_dict(),
             "polygon": polygon or [],
             "box": [left, top, width, height],
-            "bg_provider": "clearbackdrop",
+            "bg_provider": bg_settings.background_removal_provider,
             "bg_model": getattr(segmenter, "last_bg_model_used", None)
-            or bg_settings.clearbackdrop_model,
+            or (
+                bg_settings.bg_removal_model
+                if bg_settings.background_removal_provider == "rembg"
+                else bg_settings.clearbackdrop_model
+            ),
         }
         written["image_review_required"] = result.needs_review
         return written

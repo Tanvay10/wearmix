@@ -216,11 +216,11 @@ class Settings(BaseSettings):
     # walked in batches via the response cursor rather than rejected.
     max_bulk_action_count: int = Field(default=200, ge=1)
 
-    # Background removal: ClearBackdrop is the only provider (hosted API; no
-    # local model or inference session on the worker host).
-    # BACKGROUND_REMOVAL_PROVIDER is accepted for compatibility and ignored —
-    # there is exactly one provider.
-    background_removal_provider: str = Field(default="clearbackdrop")
+    # Background removal provider: "rembg" (local, preferred) or
+    # "clearbackdrop" (hosted). Exactly one provider runs per deployment;
+    # failures are recorded, never silently switched to another provider.
+    background_removal_provider: str = Field(default="rembg")
+    bg_removal_model: str = Field(default="u2net")  # rembg model name
     clearbackdrop_api_key: str | None = Field(default=None)
     clearbackdrop_api_url: str = Field(
         default="https://clearbackdrop.com/api/v1/remove-background"

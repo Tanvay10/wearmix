@@ -1,4 +1,3 @@
-import re
 from pathlib import Path
 
 import pytest
@@ -6,6 +5,7 @@ import yaml
 
 DOCKERFILE = Path(__file__).resolve().parents[1] / "Dockerfile"
 DOCKERIGNORE = DOCKERFILE.with_name(".dockerignore")
+REQUIREMENTS_EXTRAS = DOCKERFILE.with_name("requirements-extras.txt")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -13,18 +13,21 @@ def _dockerfile_text():
     return DOCKERFILE.read_text()
 
 
-def test_dockerfile_has_no_local_model_anywhere():
-    text = _dockerfile_text().lower()
-    assert "rembg" not in text
-    assert "new_session" not in text
-    assert "onnx" not in text
-
-
-def test_dockerfile_has_no_model_cache_env_or_dirs():
+def test_dockerfile_never_initializes_rembg_at_build_time():
     text = _dockerfile_text()
-    assert "REMBG_HOME" not in text
-    assert "NUMBA_CACHE_DIR" not in text
-    assert "/opt/rembg" not in text
+    assert "new_session" not in text
+    assert "BAKE_REMBG_MODEL" not in text
+
+
+def test_dockerfile_prepares_persistent_rembg_cache():
+    text = _dockerfile_text()
+    assert "REMBG_HOME=/opt/rembg" in text
+    assert "/opt/rembg/models" in text
+    assert "NUMBA_CACHE_DIR=/opt/numba_cache" in text
+
+
+def test_rembg_dependency_is_restored():
+    assert "rembg[cpu]" in REQUIREMENTS_EXTRAS.read_text()
 
 
 def _load_compose(name):
@@ -34,34 +37,38 @@ def _load_compose(name):
     return yaml.safe_load(compose.read_text())
 
 
-def test_ec2_uses_clearbackdrop_only_without_local_model_volume():
+def test_ec2_image_worker_has_persistent_model_volume_and_rembg_default():
     config = _load_compose("docker-compose.ec2.yml")
     env = config["services"]["backend"]["environment"]
 
-    assert env["BACKGROUND_REMOVAL_PROVIDER"] == "clearbackdrop"
-    assert env["CLEARBACKDROP_MODEL"] == "${CLEARBACKDROP_MODEL:-fast}"
+    assert env["BACKGROUND_REMOVAL_PROVIDER"] == "${BACKGROUND_REMOVAL_PROVIDER:-rembg}"
+    assert env["BG_REMOVAL_MODEL"] == "${BG_REMOVAL_MODEL:-u2net}"
     assert "clearbackdrop.com/api/v1/remove-background" in env["CLEARBACKDROP_API_URL"]
+
+    worker = config["services"]["image-worker"]
+    volumes = [str(v) for v in worker.get("volumes") or []]
+    assert "rembg_models:/opt/rembg/models" in volumes
+    assert "rembg_models" in (config.get("volumes") or {})
 
     for service_name in ("backend", "worker", "image-worker"):
         service = config["services"][service_name]
-        volumes = service.get("volumes") or []
-        assert not any("rembg" in str(v) for v in volumes), service_name
         if isinstance(service.get("build"), dict):
             assert "BAKE_REMBG_MODEL" not in (service["build"].get("args") or {})
-    assert "rembg_models" not in (config.get("volumes") or {})
+    for service_name in ("worker", "image-worker"):
+        assert "profiles" not in config["services"][service_name]
 
 
 @pytest.mark.parametrize("compose_name", ["docker-compose.yml", "docker-compose.prod.yml"])
-def test_base_composes_use_clearbackdrop_without_local_model(compose_name):
+def test_base_composes_mount_model_volume_on_image_worker(compose_name):
     config = _load_compose(compose_name)
     worker = config["services"]["image-worker"]
-    volumes = worker.get("volumes") or []
+    volumes = [str(v) for v in worker.get("volumes") or []]
 
     raw = (REPO_ROOT / compose_name).read_text()
-    assert "BACKGROUND_REMOVAL_PROVIDER: clearbackdrop" in raw
-    assert "rembg" not in raw.lower()
-    assert not any("rembg" in str(v) for v in volumes)
-    assert "rembg_models" not in (config.get("volumes") or {})
+    assert "${BACKGROUND_REMOVAL_PROVIDER:-rembg}" in raw
+    assert "rembg_models:/opt/rembg/models" in volumes
+    assert "rembg_models" in (config.get("volumes") or {})
+    assert "BAKE_REMBG_MODEL" not in raw
 
 
 @pytest.mark.parametrize("pattern", [".env", ".env.*", ".venv", "**/__pycache__"])

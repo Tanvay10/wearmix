@@ -22,6 +22,15 @@ ENV PIP_DEFAULT_TIMEOUT=120 \
 RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
     -r requirements.txt -r requirements-extras.txt
 
+# REMBG_HOME is outside /root because the app runs as non-root uids. The image build
+# intentionally does not download or initialize the rembg model: the image worker
+# creates its one session at startup and downloads into the persistent models
+# volume only when missing. models/ and the numba cache stay writable across PUID remapping.
+ENV REMBG_HOME=/opt/rembg \
+    NUMBA_CACHE_DIR=/opt/numba_cache \
+    NUMBA_CPU_NAME=generic
+RUN mkdir -m 1777 -p /opt/rembg/models /opt/numba_cache
+
 # Copy application code
 COPY . .
 
