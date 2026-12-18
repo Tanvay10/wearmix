@@ -95,7 +95,22 @@
     "rotating": "旋轉中…",
     "extractingGarment": "正在去背…",
     "extractionFailed": "去背失敗",
-    "needsReview": "需要審核"
+    "needsReview": "需要審核",
+    "stageSegmenting": "正在分割衣物…",
+    "stageAnalysing": "正在分析屬性…",
+    "stageAnalysingElapsed": "正在分析屬性… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "背景去除失敗 — 已保留供審核。",
+      "providerLowCoverage": "分割幾乎未找到該衣物 — 需要審核。",
+      "polygonLowCapture": "衣物輪廓不可靠 — 需要審核。",
+      "polygonClippedGarment": "輪廓可能裁剪了衣物 — 需要審核。",
+      "largeInteriorHole": "衣物一部分被物體遮擋。",
+      "fragmentedMask": "衣物被分成碎片 — 需要審核。",
+      "maskTouchesEdge": "衣物觸及照片邊緣 — 請檢查是否有身體部位。",
+      "faceIncluded": "可能包含部分面部 — 需要審核。",
+      "tinyFragment": "僅擷取到小碎片 — 需要審核。",
+      "clippedAtEdge": "衣物可能在邊緣被裁剪。"
+    }
   },
   "allTypes": "所有類型",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "邀請好友解鎖更多 AI 功能",
     "originalCutout": "原圖",
     "generatedPhoto": "AI 產品照片",
-    "tryOnGarment": "試穿"
+    "findSimilar": "找相似"
   },
   "colorFilterLabel": "顏色篩選",
   "allColors": "全部顏色",

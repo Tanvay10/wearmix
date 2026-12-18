@@ -79,6 +79,7 @@ from app.services.product_image_generation import (
     product_image_user_monthly_count,
 )
 from app.services.storage_cleanup import discard_or_record
+from app.services.shopping import get_shopping_provider
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, CodedValueError, http_error
@@ -2294,12 +2295,8 @@ async def create_product_image(
 
     in_w, in_h, out_w, out_h = await asyncio.to_thread(_measure)
 
-    bg_provider = extraction.get("bg_provider") or settings.background_removal_provider
-    bg_model = extraction.get("bg_model") or (
-        settings.bg_removal_model
-        if bg_provider == "rembg"
-        else settings.clearbackdrop_model
-    )
+    bg_provider = extraction.get("bg_provider") or "rembg"
+    bg_model = extraction.get("bg_model") or settings.bg_removal_model
     generation = ProductImageGeneration(
         item_id=item.id,
         user_id=current_user.id,
@@ -2386,4 +2383,70 @@ async def activate_product_image(
     # Re-fetch: after commit the instance is expired and a bare/targeted
     # refresh leaves additional_images unloaded, breaking serialization.
     refreshed = await ItemService(db).get_by_id(item.id, current_user.id)
+    return ItemResponse.model_validate(refreshed or item)
+
+
+@router.get("/{item_id}/similar-products")
+async def similar_products(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    """Visually similar real products from the authorized catalogue.
+
+    Returns configured=false with an empty list when no catalogue is
+    configured (or the garment has no embedding yet) — products are never
+    invented or scraped.
+    """
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    provider = get_shopping_provider()
+    if not provider.is_configured():
+        return {"configured": False, "products": []}
+    hits = provider.search(list(item.embedding or []), category=item.type, limit=12)
+    return {
+        "configured": True,
+        "products": [
+            {
+                "name": h.name,
+                "brand": h.brand,
+                "price": h.price,
+                "currency": h.currency,
+                "url": h.url,
+                "image_url": h.image_url,
+                "availability": h.availability,
+                "category": h.category,
+                "score": h.score,
+            }
+            for h in hits
+        ],
+    }
+
+
+@router.post("/{item_id}/confirm-extraction", response_model=ItemResponse)
+async def confirm_extraction(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    """Approve a review-flagged extraction (promotes its catalogue image)."""
+    item_service = ItemService(db)
+    item = await item_service.get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
+    if item.status == ItemStatus.processing:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "ITEM_BUSY",
+            "Item is still processing",
+        )
+    item.image_review_required = False
+    extraction = item.extraction or {}
+    catalogue_path = extraction.get("catalogue_path")
+    if catalogue_path and not item.product_photo_path:
+        item.product_photo_path = catalogue_path
+    await db.commit()
+    refreshed = await item_service.get_by_id(item.id, current_user.id)
     return ItemResponse.model_validate(refreshed or item)

@@ -80,47 +80,33 @@
     "bullet4": "買う前に、すべてをバーチャルで一緒に試着",
     "cta": "ダッシュボードに戻る"
   },
-  "beforeBuy": {
-    "eyebrow": "購入前に",
-    "title": "買う前に、あなたが着た姿を確認しましょう。",
-    "subtitle": "ワードローブのアイテムや見つけた商品を、あなたの写真で試着できます。",
-    "personTitle": "あなたの写真",
-    "personHint": "全身がおすすめ · 正面向き · 良い照明 · 遮るものが少ない · 1人のみ。",
-    "uploadPerson": "写真をアップロード",
-    "replacePerson": "交換",
-    "garmentTitle": "衣類",
-    "fromWardrobe": "ワードローブから",
-    "uploadGarment": "商品写真をアップロード",
-    "replaceGarment": "衣類を交換",
-    "category": "衣類カテゴリ",
-    "consentLabel": "これは私の写真であること（または許可があること）を確認し、バーチャル試着のための処理に同意します。",
-    "tryOn": "試着する",
-    "tryingOn": "プレビューを作成中…",
-    "resultTitle": "試着結果",
-    "personPhoto": "あなた",
-    "garmentPhoto": "衣類",
-    "resultPhoto": "試着結果",
-    "saveResult": "ワードローブに保存",
-    "saved": "ワードローブに保存しました",
-    "retry": "もう一度試す",
-    "deleteResult": "削除",
-    "historyTitle": "履歴",
-    "noHistory": "まだ試着履歴はありません。",
-    "providerDisabled": "バーチャル試着はまだ有効になっていません",
-    "providerDisabledHint": "この機能にはプロバイダーの設定が必要です。上の写真準備はできます。",
-    "tryFailed": "試着を開始できませんでした。もう一度お試しください。",
-    "uploadFailed": "写真をアップロードできませんでした。",
-    "unsupportedCategory": "このカテゴリはバーチャル試着に未対応です — トップス、ボトムス、ドレスをお試しください。",
-    "aiPreviewNote": "AI生成プレビュー — 色やフィット感は実際と異なる場合があります。サイズの目安ではありません。",
-    "categories": {
-      "tops": "トップス",
-      "bottoms": "ボトムス",
-      "onePieces": "ワンピース"
-    }
+  "scan": {
+    "eyebrow": "コーデをスキャン",
+    "title": "写真をアップロードするだけ。あとはお任せください。",
+    "description": "着ているコーデを撮影すると、各衣類を検出し、きれいな商品画像として切り抜き、ワードローブに保存します。",
+    "hint": "全身写真が最適です：正面向き、明るい照明、遮るものが少ない状態で。",
+    "scanButton": "コーデをスキャン",
+    "step1": "全身写真をアップロード",
+    "step2": "AIが各衣類を検出して切り分けます",
+    "step3": "きれいな商品画像がワードローブに入ります",
+    "recentScans": "最近のスキャン",
+    "viewWardrobe": "ワードローブを見る"
   },
-  "beforeBuyCard": {
-    "title": "購入前に — バーチャル試着",
-    "description": "買う前に、衣類を着た姿を確認しましょう。",
-    "cta": "試着する"
+  "discover": {
+    "eyebrow": "見つける",
+    "title": "似た商品を探す",
+    "subtitle": "あなたの衣類に似た、正規販売店の実際の商品です。",
+    "pickGarment": "あなたの衣類",
+    "noGarments": "ワードローブは空です — 先にコーデをスキャンしてください。",
+    "notConfigured": "ショッピング検索はまだ設定されていません",
+    "notConfiguredHint": "商品カタログが接続されると、実際の類似商品がここに表示されます。",
+    "noResults": "似た商品が見つかりませんでした",
+    "noResultsHint": "別の衣類をお試しいただくか、後でまたご確認ください。",
+    "viewProduct": "商品を見る"
+  },
+  "scanCard": {
+    "title": "コーデをスキャン",
+    "description": "着ているものの写真をアップロード — 衣類が自動的に抽出されて保存されます。",
+    "cta": "今すぐスキャン"
   }
 }

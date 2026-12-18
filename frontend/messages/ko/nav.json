@@ -28,10 +28,11 @@
   "more": "더 보기",
   "mobileNavigation": "모바일 내비게이션",
   "virtualTryOn": "가상 착용",
-  "beforeBuy": "구매 전 확인",
   "installApp": "앱 설치",
   "installHelpDescription": "Wearmix는 앱 스토어 없이 홈 화면에 일반 앱처럼 설치할 수 있습니다.",
   "installHelpStep1": "브라우저 메뉴 또는 공유 버튼을 여세요.",
   "installHelpStep2": "“홈 화면에 추가”를 선택하세요 (iPhone/iPad: 공유 → 홈 화면에 추가).",
-  "installHelpStep3": "“추가”를 탭하면 Wearmix가 홈 화면에 나타납니다."
+  "installHelpStep3": "“추가”를 탭하면 Wearmix가 홈 화면에 나타납니다.",
+  "scanOutfit": "아웃핏 스캔",
+  "discover": "둘러보기"
 }

@@ -95,7 +95,22 @@
     "rotating": "Wird gedreht…",
     "extractingGarment": "Kleidungsstück wird freigestellt…",
     "extractionFailed": "Freistellung fehlgeschlagen",
-    "needsReview": "Prüfung nötig"
+    "needsReview": "Prüfung nötig",
+    "stageSegmenting": "Kleidungsstück wird segmentiert…",
+    "stageAnalysing": "Attribute werden analysiert…",
+    "stageAnalysingElapsed": "Attribute werden analysiert… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "Freistellung fehlgeschlagen — Kleidungsstück zur Prüfung behalten.",
+      "providerLowCoverage": "Segmentierung fand sehr wenig vom Kleidungsstück — Prüfung nötig.",
+      "polygonLowCapture": "Kleidungsumriss war unzuverlässig — Prüfung nötig.",
+      "polygonClippedGarment": "Umriss könnte das Kleidungsstück beschnitten haben — Prüfung nötig.",
+      "largeInteriorHole": "Ein Teil des Kleidungsstücks ist durch ein Objekt verdeckt.",
+      "fragmentedMask": "Kleidungsstück kam in Teilen heraus — Prüfung nötig.",
+      "maskTouchesEdge": "Kleidungsstück reicht bis zum Bildrand — Körperteile prüfen.",
+      "faceIncluded": "Ein Teil des Gesichts könnte enthalten sein — Prüfung nötig.",
+      "tinyFragment": "Nur ein kleines Fragment wurde extrahiert — Prüfung nötig.",
+      "clippedAtEdge": "Kleidungsstück könnte am Rand beschnitten sein."
+    }
   },
   "allTypes": "Alle Typen",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "Laden Sie eine Freundin oder einen Freund ein, um weitere KI-Funktionen freizuschalten",
     "originalCutout": "Original",
     "generatedPhoto": "KI-Produktfoto",
-    "tryOnGarment": "Anprobieren"
+    "findSimilar": "Ähnliche finden"
   },
   "colorFilterLabel": "Farbfilter",
   "allColors": "Alle Farben",

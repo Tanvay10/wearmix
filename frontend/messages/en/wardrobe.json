@@ -95,7 +95,22 @@
     "rotating": "Rotating…",
     "extractingGarment": "Extracting garment…",
     "extractionFailed": "Extraction failed",
-    "needsReview": "Needs review"
+    "needsReview": "Needs review",
+    "stageSegmenting": "Segmenting garment…",
+    "stageAnalysing": "Analysing attributes…",
+    "stageAnalysingElapsed": "Analysing attributes… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "Background removal failed — garment kept for review.",
+      "providerLowCoverage": "Segmentation found very little garment — needs review.",
+      "polygonLowCapture": "Garment outline was unreliable — needs review.",
+      "polygonClippedGarment": "Garment outline may have clipped the garment — needs review.",
+      "largeInteriorHole": "Part of the garment is hidden by an occluding object.",
+      "fragmentedMask": "Garment came out in pieces — needs review.",
+      "maskTouchesEdge": "Garment reaches the photo edge — check for body parts.",
+      "faceIncluded": "Part of the face may be included — needs review.",
+      "tinyFragment": "Only a small fragment was extracted — needs review.",
+      "clippedAtEdge": "Garment may be clipped at the edge."
+    }
   },
   "allTypes": "All types",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "Invite a friend to unlock more AI features",
     "originalCutout": "Original",
     "generatedPhoto": "AI product photo",
-    "tryOnGarment": "Try on"
+    "findSimilar": "Find similar"
   },
   "colorFilterLabel": "Colour filter",
   "allColors": "All colours",

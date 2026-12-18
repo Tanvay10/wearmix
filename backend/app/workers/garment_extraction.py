@@ -6,6 +6,7 @@ tagging never has to race the extraction swap. Also backs the retry endpoint.
 """
 
 import logging
+import resource
 import time
 from io import BytesIO
 from uuid import UUID, uuid4
@@ -65,8 +66,9 @@ async def extract_garment_cutout_job(
             garment_type=garment_type,
         )
         logger.info(
-            "extraction stage=segmented item_id=%s duration_ms=%d needs_review=%s",
+            "extraction stage=segmented item_id=%s duration_ms=%d needs_review=%s rss_mb=%d",
             item_id, int((time.monotonic() - started) * 1000), result.needs_review,
+            resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024,
         )
         # The storage folder is the owning user's id, read back from the current
         # preview path ("<user_id>/<filename>").
@@ -92,14 +94,36 @@ async def extract_garment_cutout_job(
             **result.as_dict(),
             "polygon": polygon or [],
             "box": [left, top, width, height],
-            "bg_provider": bg_settings.background_removal_provider,
+            "bg_provider": "rembg",
             "bg_model": getattr(segmenter, "last_bg_model_used", None)
-            or (
-                bg_settings.bg_removal_model
-                if bg_settings.background_removal_provider == "rembg"
-                else bg_settings.clearbackdrop_model
-            ),
+            or bg_settings.bg_removal_model,
         }
+        try:
+            from app.services.embedding import get_embedding_provider
+
+            vec = get_embedding_provider().embed(result.preview)
+            if vec is not None:
+                written["embedding"] = vec
+        except Exception:  # noqa: BLE001 - embedding is best-effort
+            logger.warning("embedding skipped item_id=%s", item_id)
+        try:
+            from app.services.catalogue import render_catalogue_image
+
+            catalogue_bytes = render_catalogue_image(result.cutout)
+            catalogue_path = await asyncio.to_thread(
+                service.store_garment_asset,
+                owner,
+                catalogue_bytes,
+                filename=f"catalogue_{uuid4().hex[:12]}.webp",
+            )
+            written["extraction"]["catalogue_path"] = catalogue_path
+            if not result.needs_review:
+                # Clean extraction: the catalogue render becomes the display
+                # image automatically. Review-flagged results keep the
+                # existing preview until the user retries/approves.
+                written["product_photo_path"] = catalogue_path
+        except Exception:  # noqa: BLE001 - catalogue render is best-effort
+            logger.warning("catalogue render skipped item_id=%s", item_id)
         written["image_review_required"] = result.needs_review
         return written
 

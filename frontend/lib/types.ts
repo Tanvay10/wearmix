@@ -55,6 +55,7 @@ export interface Item {
   cutout_url?: string | null;
   product_photo_path?: string | null;
   product_photo_url?: string | null;
+  quality_status?: string;
   crop_url?: string | null;
   extraction?: {
     method?: string;
@@ -485,21 +486,29 @@ export interface ProductImageGeneration {
   reused?: boolean;
 }
 
-export interface TryOnJob {
+export interface OutfitScan {
   id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  category?: string | null;
-  person_image_url?: string | null;
-  garment_image_url?: string | null;
-  result_image_url?: string | null;
-  error_code?: string | null;
-  provider?: string | null;
+  source_item_id?: string | null;
+  source_image_url?: string | null;
+  status: string;
+  garment_item_ids: string[];
   created_at: string;
   updated_at: string;
-  reused?: boolean;
 }
 
-export interface UploadedTryOnPhoto {
-  path: string;
-  url?: string | null;
+export interface SimilarProduct {
+  name: string;
+  brand?: string | null;
+  price?: number | null;
+  currency?: string | null;
+  url: string;
+  image_url?: string | null;
+  availability?: string | null;
+  category?: string | null;
+  score: number;
+}
+
+export interface SimilarProductsResponse {
+  configured: boolean;
+  products: SimilarProduct[];
 }

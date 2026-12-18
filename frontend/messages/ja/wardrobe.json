@@ -95,7 +95,22 @@
     "rotating": "回転中…",
     "extractingGarment": "衣類を切り出しています…",
     "extractionFailed": "切り抜きに失敗しました",
-    "needsReview": "要確認"
+    "needsReview": "要確認",
+    "stageSegmenting": "衣類をセグメント中…",
+    "stageAnalysing": "属性を分析中…",
+    "stageAnalysingElapsed": "属性を分析中… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "背景除去に失敗しました — 確認用に保持されています。",
+      "providerLowCoverage": "セグメンテーションで衣類がほとんど検出されませんでした — 確認が必要です。",
+      "polygonLowCapture": "衣類の輪郭が信頼できませんでした — 確認が必要です。",
+      "polygonClippedGarment": "輪郭が衣類を切っている可能性があります — 確認が必要です。",
+      "largeInteriorHole": "衣類の一部が物体に隠れています。",
+      "fragmentedMask": "衣類が断片になりました — 確認が必要です。",
+      "maskTouchesEdge": "衣類が写真の端に触れています — 体の部分がないか確認してください。",
+      "faceIncluded": "顔の一部が含まれている可能性があります — 確認が必要です。",
+      "tinyFragment": "小さな断片だけが抽出されました — 確認が必要です。",
+      "clippedAtEdge": "衣類が端で切れている可能性があります。"
+    }
   },
   "allTypes": "すべてのタイプ",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "友達を招待してAI機能をアンロックしましょう",
     "originalCutout": "元の画像",
     "generatedPhoto": "AIプロダクト写真",
-    "tryOnGarment": "試着"
+    "findSimilar": "似たものを探す"
   },
   "colorFilterLabel": "色フィルター",
   "allColors": "すべての色",

@@ -305,7 +305,8 @@ def test_normalize_upscales_small_garment_to_canvas():
     out = normalize_product_image(cutout)
     assert out.size == (1024, 1024)
     # 85% fit on the long side: garment height becomes ~870px, centred.
-    assert out.getpixel((512, 512)) == (180, 30, 30)
+    center = out.getpixel((512, 512))
+    assert all(abs(a - b) <= 3 for a, b in zip(center, (180, 30, 30), strict=True))  # WebP is lossy
     assert out.getpixel((512, 100)) == (180, 30, 30)
     assert out.getpixel((0, 0)) == (255, 255, 255)
 
@@ -607,3 +608,27 @@ def test_polygon_clipping_parsed_garment_is_flagged():
     assert result.method == "human_parsing"
     assert "polygon_clipped_garment" in result.warnings
     assert result.needs_review
+
+
+def test_catalogue_renderer_webp_white_canvas_occupancy():
+    from io import BytesIO
+
+    from app.services.catalogue import render_catalogue_image
+
+    # Wide garment (even if the source cutout is a tiny crop — renderer
+    # upscales proportionally to the 85% fit, never stretches).
+    cutout = Image.new("RGBA", (200, 50), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(cutout)
+    draw.rectangle([10, 5, 190, 45], fill=(180, 30, 30, 255))
+
+    data = render_catalogue_image(cutout)
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    out = Image.open(BytesIO(data)).convert("RGB")
+    assert out.size == (1024, 1024)
+    assert out.getpixel((0, 0)) == (255, 255, 255)
+    center = out.getpixel((512, 512))
+    assert all(abs(a - b) <= 3 for a, b in zip(center, (180, 30, 30), strict=True))  # WebP is lossy
+    # 85% fit on the long side: garment spans ~870px wide, centred.
+    edge = out.getpixel((512 - 300, 512))
+    assert all(abs(a - b) <= 3 for a, b in zip(edge, (180, 30, 30), strict=True))
+    assert out.getpixel((512 + 450, 512)) == (255, 255, 255)

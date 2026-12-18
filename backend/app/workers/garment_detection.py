@@ -5,13 +5,18 @@ timeouts (Vercel/nginx); the split dialog now starts detection here and polls
 `GET /items/{id}/detect-garments/result` for the outcome stored in Redis.
 """
 
+import asyncio
+import hashlib
 import json
 import logging
+from pathlib import Path
 from uuid import UUID
 
 import httpx
 from sqlalchemy import select
 
+from app.config import get_settings
+from app.models.ai_analysis_cache import AIAnalysisCache
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.services.ai_service import AIService
@@ -64,13 +69,71 @@ async def detect_garments_job(ctx: dict, item_id: str, user_id: str) -> dict:
             else:
                 try:
                     async with image_service.local_copy_async(item.image_path) as image_path:
-                        garments = await AIService(
-                            endpoints=ai_endpoints, user_id=UUID(user_id)
-                        ).detect_garments(image_path)
-                    payload = {
-                        "status": "done",
-                        "garments": [garment_to_dict(g) for g in garments],
-                    }
+                        # Analysis cache: identical image + model + prompt
+                        # version must never pay for a second Gemini call.
+                        cached_garments: list[dict] | None = None
+                        image_sha256: str | None = None
+                        cache_model = ""
+                        cache_prompt_version = ""
+                        if not ai_endpoints:
+                            image_sha256 = await asyncio.to_thread(
+                                lambda: hashlib.sha256(Path(image_path).read_bytes()).hexdigest()
+                            )
+                            cache_model = (
+                                f"{get_settings().ai_provider}:{get_settings().ai_vision_model}"
+                            )
+                            prompt_file = (
+                                Path(__file__).resolve().parents[1]
+                                / "prompts"
+                                / "garment_detection.txt"
+                            )
+                            cache_prompt_version = hashlib.sha256(
+                                prompt_file.read_bytes()
+                            ).hexdigest()[:16]
+                            cached = await db.scalar(
+                                select(AIAnalysisCache).where(
+                                    AIAnalysisCache.user_id == UUID(user_id),
+                                    AIAnalysisCache.image_sha256 == image_sha256,
+                                    AIAnalysisCache.model == cache_model,
+                                    AIAnalysisCache.locale == "detect",
+                                    AIAnalysisCache.prompt_version == cache_prompt_version,
+                                )
+                            )
+                            if cached is not None and isinstance(cached.tags, dict):
+                                cached_garments = cached.tags.get("garments")
+                        if cached_garments is not None:
+                            from app.services.ai_usage import record_ai_cache_hit
+
+                            await record_ai_cache_hit(
+                                user_id=UUID(user_id),
+                                provider=get_settings().ai_provider,
+                                feature="detect",
+                                model=cache_model,
+                            )
+                            payload = {"status": "done", "garments": cached_garments}
+                        else:
+                            garments = await AIService(
+                                endpoints=ai_endpoints, user_id=UUID(user_id)
+                            ).detect_garments(image_path)
+                            payload = {
+                                "status": "done",
+                                "garments": [garment_to_dict(g) for g in garments],
+                            }
+                            if image_sha256 is not None and not ai_endpoints:
+                                try:
+                                    db.add(
+                                        AIAnalysisCache(
+                                            user_id=UUID(user_id),
+                                            image_sha256=image_sha256,
+                                            model=cache_model,
+                                            locale="detect",
+                                            prompt_version=cache_prompt_version,
+                                            tags={"garments": payload["garments"]},
+                                        )
+                                    )
+                                    await db.commit()
+                                except Exception:  # noqa: BLE001 - cache is best-effort
+                                    await db.rollback()
                 except httpx.HTTPStatusError as e:
                     logger.error(
                         "Garment detection provider rejected item %s: HTTP %s",

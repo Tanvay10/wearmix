@@ -5,7 +5,7 @@ Provider order (each step is optional and failure-tolerant):
 1. The vision model's approximate polygon (see ``garment_detector``) — the outline
    of the garment itself, never a rectangle.
 2. The configured background-removal provider (local rembg or hosted
-   ClearBackdrop) run on the padded crop, constrained to a slightly dilated
+   configured background provider) run on the padded crop, constrained to a slightly dilated
    polygon so face, hands, phone and neighbouring garments stay outside the
    garment boundary. Without a polygon the provider alpha is the mask.
 3. A feathered rectangular fallback — flagged ``needs_review`` — when neither is
@@ -294,7 +294,19 @@ def _assess(
 
 
 def _label_components(small: Image.Image.Image, threshold: int = 25) -> list[list[tuple[int, int]]]:
-    """Connected components of alpha>threshold in a <=256px mask (BFS)."""
+    """Connected components of alpha>threshold in a <=256px mask.
+
+    OpenCV's connectedComponentsWithStats when available, else the PIL BFS
+    below (identical results; cv2 is ~10x faster on large crops).
+    """
+    try:
+        from app.services.image_processing import connected_components
+
+        via_cv2 = connected_components(small, threshold)
+        if via_cv2 is not None:
+            return via_cv2
+    except Exception:  # noqa: BLE001 - fall through to BFS
+        pass
     width, height = small.size
     if width == 0 or height == 0:
         return []
@@ -353,7 +365,15 @@ def _close_gaps(mask: Image.Image.Image, region_mask: Image.Image.Image) -> Imag
     far wider than the kernel and stay open.
     """
     kernel = min(31, max(5, (min(mask.size) // 20) | 1))
-    closed = mask.filter(ImageFilter.MaxFilter(kernel)).filter(ImageFilter.MinFilter(kernel))
+    closed = None
+    try:
+        from app.services.image_processing import close_mask
+
+        closed = close_mask(mask, kernel)
+    except Exception:  # noqa: BLE001 - PIL fallback below
+        closed = None
+    if closed is None:
+        closed = mask.filter(ImageFilter.MaxFilter(kernel)).filter(ImageFilter.MinFilter(kernel))
     return ImageChops.multiply(ImageChops.lighter(mask, closed), region_mask)
 
 

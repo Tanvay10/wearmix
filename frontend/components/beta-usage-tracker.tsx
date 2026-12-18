@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 const TRACKED_PAGES = new Set([
   '/dashboard', '/dashboard/wardrobe', '/dashboard/suggest', '/dashboard/outfits',
   '/dashboard/pairings', '/dashboard/history', '/dashboard/analytics',
-  '/dashboard/before-buy', '/dashboard/try-on', '/dashboard/settings',
+  '/dashboard/scan', '/dashboard/discover', '/dashboard/settings',
 ]);
 
 export function BetaUsageTracker() {

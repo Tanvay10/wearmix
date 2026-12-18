@@ -80,47 +80,33 @@
     "bullet4": "在花錢之前，虛擬試穿全部搭配",
     "cta": "返回儀表盤"
   },
-  "beforeBuy": {
-    "eyebrow": "購買前試穿",
-    "title": "在購買前，看看它穿在你身上的樣子。",
-    "subtitle": "用你自己的照片試穿衣櫥裡的衣服或找到的產品。",
-    "personTitle": "你的照片",
-    "personHint": "推薦全身照 · 正面 · 光線充足 · 遮擋少 · 一人。",
-    "uploadPerson": "上傳照片",
-    "replacePerson": "替換",
-    "garmentTitle": "衣物",
-    "fromWardrobe": "從我的衣櫥選擇",
-    "uploadGarment": "上傳產品照片",
-    "replaceGarment": "替換衣物",
-    "category": "衣物類別",
-    "consentLabel": "我確認這是我的照片（或我已獲得授權），並同意為虛擬試穿處理它。",
-    "tryOn": "試穿",
-    "tryingOn": "正在生成預覽…",
-    "resultTitle": "試穿結果",
-    "personPhoto": "你",
-    "garmentPhoto": "衣物",
-    "resultPhoto": "試穿結果",
-    "saveResult": "儲存到衣櫥",
-    "saved": "已儲存到衣櫥",
-    "retry": "再試一次",
-    "deleteResult": "刪除",
-    "historyTitle": "歷史記錄",
-    "noHistory": "暫無試穿記錄。",
-    "providerDisabled": "虛擬試穿尚未啟用",
-    "providerDisabledHint": "此功能需要配置提供商。您仍可以在上方準備照片。",
-    "tryFailed": "無法開始試穿。請重試。",
-    "uploadFailed": "無法上傳該照片。",
-    "unsupportedCategory": "虛擬試穿尚不支援此類別 — 請嘗試上衣、下裝或連身裙。",
-    "aiPreviewNote": "AI 生成預覽 — 顏色和合身度可能與現實不同。不作尺碼參考。",
-    "categories": {
-      "tops": "上衣",
-      "bottoms": "下裝",
-      "onePieces": "連身裙"
-    }
+  "scan": {
+    "eyebrow": "掃描穿搭",
+    "title": "上傳照片，其餘交給我們。",
+    "description": "拍下你穿著的整套搭配——我們會偵測每件衣物，將其摳成乾淨的產品圖，並儲存到你的衣櫥。",
+    "hint": "全身照效果最佳：正面、光線充足、遮擋少。",
+    "scanButton": "掃描一套穿搭",
+    "step1": "上傳全身照片",
+    "step2": "AI 偵測並分離每件衣物",
+    "step3": "乾淨的產品圖自動進入你的衣櫥",
+    "recentScans": "最近掃描",
+    "viewWardrobe": "查看衣櫥"
   },
-  "beforeBuyCard": {
-    "title": "購買前試穿 — 虛擬試穿",
-    "description": "在購買前，看看這件衣服穿在你身上的樣子。",
-    "cta": "試穿"
+  "discover": {
+    "eyebrow": "發現",
+    "title": "查找相似產品",
+    "subtitle": "來自授權零售商、與你的衣物相似的真實產品。",
+    "pickGarment": "你的衣物",
+    "noGarments": "你的衣櫥是空的 — 請先掃描一套穿搭。",
+    "notConfigured": "購物發現尚未設定",
+    "notConfiguredHint": "連接產品目錄後，真實的相似產品將顯示在這裡。",
+    "noResults": "未找到相似產品",
+    "noResultsHint": "試試其他衣物，或稍後再來查看。",
+    "viewProduct": "查看產品"
+  },
+  "scanCard": {
+    "title": "掃描穿搭",
+    "description": "上傳你穿著的照片 — 衣物將自動擷取並儲存。",
+    "cta": "立即掃描"
   }
 }

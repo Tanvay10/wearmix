@@ -80,47 +80,33 @@
     "bullet4": "Probiere alles virtuell zusammen an, bevor du Geld ausgibst",
     "cta": "Zurück zum Dashboard"
   },
-  "beforeBuy": {
-    "eyebrow": "Vor dem Kauf",
-    "title": "Sieh, wie es an dir aussieht, bevor du kaufst.",
-    "subtitle": "Probiere ein Kleidungsstück aus deinem Kleiderschrank — oder ein gefundenes Produkt — auf deinem eigenen Foto.",
-    "personTitle": "Dein Foto",
-    "personHint": "Ganzkörper bevorzugt · frontal · gute Beleuchtung · wenig Verdeckung · eine Person.",
-    "uploadPerson": "Foto hochladen",
-    "replacePerson": "Ersetzen",
-    "garmentTitle": "Kleidungsstück",
-    "fromWardrobe": "Aus deinem Kleiderschrank",
-    "uploadGarment": "Produktfoto hochladen",
-    "replaceGarment": "Kleidungsstück ersetzen",
-    "category": "Kleidungskategorie",
-    "consentLabel": "Ich bestätige, dass dies mein Foto ist (oder ich die Erlaubnis habe) und willige in die Verarbeitung für die virtuelle Anprobe ein.",
-    "tryOn": "Anprobieren",
-    "tryingOn": "Vorschau wird erstellt…",
-    "resultTitle": "Anprobe-Ergebnis",
-    "personPhoto": "Du",
-    "garmentPhoto": "Kleidungsstück",
-    "resultPhoto": "Anprobe-Ergebnis",
-    "saveResult": "Im Kleiderschrank speichern",
-    "saved": "Im Kleiderschrank gespeichert",
-    "retry": "Erneut versuchen",
-    "deleteResult": "Löschen",
-    "historyTitle": "Verlauf",
-    "noHistory": "Noch keine Anproben.",
-    "providerDisabled": "Virtuelle Anprobe ist noch nicht aktiviert",
-    "providerDisabledHint": "Diese Funktion benötigt einen konfigurierten Anbieter. Du kannst deine Fotos oben vorbereiten.",
-    "tryFailed": "Anprobe konnte nicht gestartet werden. Bitte erneut versuchen.",
-    "uploadFailed": "Dieses Foto konnte nicht hochgeladen werden.",
-    "unsupportedCategory": "Virtuelle Anprobe unterstützt diese Kategorie noch nicht — versuche Oberteile, Unterteile oder Kleider.",
-    "aiPreviewNote": "KI-generierte Vorschau — Farben und Sitz können von der Realität abweichen. Keine Größenberatung.",
-    "categories": {
-      "tops": "Oberteile",
-      "bottoms": "Unterteile",
-      "onePieces": "Kleider & Einteiler"
-    }
+  "scan": {
+    "eyebrow": "Outfit scannen",
+    "title": "Foto hochladen. Wir erledigen den Rest.",
+    "description": "Fotografiere ein Outfit, das du trägst — wir erkennen jedes Kleidungsstück, schneiden es als sauberes Produktbild aus und speichern alles in deinem Kleiderschrank.",
+    "hint": "Ganzkörper-Fotos funktionieren am besten: frontal, gute Beleuchtung, wenig Verdeckung.",
+    "scanButton": "Outfit scannen",
+    "step1": "Ein Ganzkörper-Foto hochladen",
+    "step2": "KI erkennt und trennt jedes Kleidungsstück",
+    "step3": "Saubere Produktbilder landen in deinem Kleiderschrank",
+    "recentScans": "Letzte Scans",
+    "viewWardrobe": "Kleiderschrank ansehen"
   },
-  "beforeBuyCard": {
-    "title": "Vor dem Kauf — Virtuelle Anprobe",
-    "description": "Sieh, wie ein Kleidungsstück an dir aussieht, bevor du kaufst.",
-    "cta": "Anprobieren"
+  "discover": {
+    "eyebrow": "Entdecken",
+    "title": "Ähnliche Produkte finden",
+    "subtitle": "Echte Produkte autorisierter Händler, die deinem Kleidungsstück ähneln.",
+    "pickGarment": "Dein Kleidungsstück",
+    "noGarments": "Dein Kleiderschrank ist leer — scanne zuerst ein Outfit.",
+    "notConfigured": "Shopping-Entdeckung ist noch nicht konfiguriert",
+    "notConfiguredHint": "Sobald ein Produktkatalog angebunden ist, erscheinen hier ähnliche echte Produkte.",
+    "noResults": "Keine ähnlichen Produkte gefunden",
+    "noResultsHint": "Versuche ein anderes Kleidungsstück oder schaue später wieder vorbei.",
+    "viewProduct": "Produkt ansehen"
+  },
+  "scanCard": {
+    "title": "Outfit scannen",
+    "description": "Lade ein Foto von dem hoch, was du trägst — Kleidungsstücke werden automatisch extrahiert und gespeichert.",
+    "cta": "Jetzt scannen"
   }
 }

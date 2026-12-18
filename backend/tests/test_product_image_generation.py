@@ -108,17 +108,17 @@ class TestHumanParsingSelection:
         provider = hp.get_human_parsing_provider()
         assert isinstance(provider, hp.SegFormerHumanParsing)
 
-    def test_fashn_selection(self, monkeypatch):
+    def test_schp_selection(self, monkeypatch):
         from app.services import human_parsing as hp
 
         hp._provider = None
         monkeypatch.setattr(
             hp,
             "get_settings",
-            lambda: Settings(human_parsing_enabled=True, human_parsing_provider="fashn"),
+            lambda: Settings(human_parsing_enabled=True, human_parsing_provider="schp"),
         )
         provider = hp.get_human_parsing_provider()
-        assert isinstance(provider, hp.FashnHumanParsing)
+        assert isinstance(provider, hp.LocalSCHPProvider)
 
     def test_unknown_provider_raises(self, monkeypatch):
         from app.services import human_parsing as hp

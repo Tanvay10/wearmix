@@ -1,13 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
+  Compass,
   History,
   Home,
   LayoutGrid,
+  ScanLine,
   Settings,
   Shirt,
   Sparkles,
-  ShoppingBag,
 } from 'lucide-react';
 
 export interface DashboardNavigationItem {
@@ -28,7 +29,8 @@ export function getDashboardNavigation(t: (key: string) => string): DashboardNav
       items: [
         { name: t('dashboard'), href: '/dashboard', icon: Home },
         { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
-        { name: t('beforeBuy'), href: '/dashboard/before-buy', icon: ShoppingBag },
+        { name: t('scanOutfit'), href: '/dashboard/scan', icon: ScanLine },
+        { name: t('discover'), href: '/dashboard/discover', icon: Compass },
       ],
     },
     {

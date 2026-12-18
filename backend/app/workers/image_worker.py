@@ -8,7 +8,6 @@ from app.services.background_removal import initialize_provider
 from app.services.image_temp import cleanup_stale_image_tempdirs
 from app.workers.background_removal import remove_item_background_job
 from app.workers.garment_extraction import extract_garment_cutout_job
-from app.workers.virtual_tryon import generate_virtual_tryon_job
 from app.workers.db import close_db, init_db
 from app.workers.queues import IMAGE_QUEUE
 from app.workers.rotation import rotate_item_image_job
@@ -23,9 +22,9 @@ async def startup(ctx: dict) -> None:
     logger.info("Image worker starting up...")
     await init_db(ctx)
 
-    # Background removal is hosted (ClearBackdrop): initializing the provider
-    # here only constructs the singleton — no model download, no local session,
-    # so the worker starts instantly on the small EC2 host.
+    # Background removal is local rembg: initializing the provider here
+    # builds the one process-wide ONNX session, downloading into the
+    # persistent volume only when missing.
     started = time.monotonic()
     logger.info("Initializing background-removal provider...")
     try:
@@ -60,7 +59,6 @@ class ImageWorkerSettings:
         rotate_item_image_job,
         remove_item_background_job,
         extract_garment_cutout_job,
-        generate_virtual_tryon_job,
     ]
 
     on_startup = startup

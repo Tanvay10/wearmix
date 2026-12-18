@@ -80,47 +80,33 @@
     "bullet4": "Try everything on virtually, all together, before you spend",
     "cta": "Back to dashboard"
   },
-  "beforeBuy": {
-    "eyebrow": "Before You Buy",
-    "title": "See how it looks on you before you buy it.",
-    "subtitle": "Try a wardrobe piece — or a product you found — on your own photo.",
-    "personTitle": "Your photo",
-    "personHint": "Full body preferred · front-facing · good lighting · minimal obstruction · one person.",
-    "uploadPerson": "Upload your photo",
-    "replacePerson": "Replace",
-    "garmentTitle": "Garment",
-    "fromWardrobe": "From your wardrobe",
-    "uploadGarment": "Upload a product photo",
-    "replaceGarment": "Replace garment",
-    "category": "Garment category",
-    "consentLabel": "I confirm this is my photo (or I have permission) and I consent to processing it for virtual try-on.",
-    "tryOn": "Try It On",
-    "tryingOn": "Creating your preview…",
-    "resultTitle": "Try-on result",
-    "personPhoto": "You",
-    "garmentPhoto": "Garment",
-    "resultPhoto": "Try-on result",
-    "saveResult": "Save to wardrobe",
-    "saved": "Saved to your wardrobe",
-    "retry": "Try again",
-    "deleteResult": "Delete",
-    "historyTitle": "History",
-    "noHistory": "No try-ons yet.",
-    "providerDisabled": "Virtual try-on is not enabled yet",
-    "providerDisabledHint": "This feature needs a configured try-on provider. You can still prepare your photos above.",
-    "tryFailed": "Could not start the try-on. Please try again.",
-    "uploadFailed": "Could not upload that photo.",
-    "unsupportedCategory": "Virtual try-on does not support this category yet — try tops, bottoms or dresses.",
-    "aiPreviewNote": "AI-generated preview — colours and fit may differ from reality. Not a size guide.",
-    "categories": {
-      "tops": "Tops",
-      "bottoms": "Bottoms",
-      "onePieces": "Dresses & one-pieces"
-    }
+  "scan": {
+    "eyebrow": "Scan Outfit",
+    "title": "Upload a photo. We do the rest.",
+    "description": "Photograph an outfit you're wearing — we'll detect each garment, cut it out as a clean product image, and save everything to your wardrobe.",
+    "hint": "Full-body photos work best: front-facing, good light, minimal obstruction.",
+    "scanButton": "Scan an outfit",
+    "step1": "Upload a full-body photo",
+    "step2": "AI detects and separates each garment",
+    "step3": "Clean product images land in your wardrobe",
+    "recentScans": "Recent scans",
+    "viewWardrobe": "View wardrobe"
   },
-  "beforeBuyCard": {
-    "title": "Before You Buy — Virtual Try-On",
-    "description": "See how a garment looks on you before you buy it.",
-    "cta": "Try it on"
+  "discover": {
+    "eyebrow": "Discover",
+    "title": "Find similar products",
+    "subtitle": "Real products from authorized retailers that look like your garment.",
+    "pickGarment": "Your garment",
+    "noGarments": "Your wardrobe is empty — scan an outfit first.",
+    "notConfigured": "Shopping discovery is not configured yet",
+    "notConfiguredHint": "Once a product catalogue is connected, similar real products will appear here.",
+    "noResults": "No similar products found",
+    "noResultsHint": "Try a different garment, or check back when more products are added.",
+    "viewProduct": "View product"
+  },
+  "scanCard": {
+    "title": "Scan Outfit",
+    "description": "Upload a photo of what you're wearing — garments are extracted and saved automatically.",
+    "cta": "Scan now"
   }
 }

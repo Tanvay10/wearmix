@@ -28,10 +28,11 @@
   "more": "更多",
   "mobileNavigation": "行動導覽",
   "virtualTryOn": "虛擬試穿",
-  "beforeBuy": "購買前搭配",
   "installApp": "安裝應用程式",
   "installHelpDescription": "Wearmix 無需應用程式商店即可像一般應用程式一樣安裝到主畫面。",
   "installHelpStep1": "開啟瀏覽器的選單或分享按鈕。",
   "installHelpStep2": "選擇「加入主畫面」（iPhone/iPad：分享 → 加入主畫面）。",
-  "installHelpStep3": "點按「加入」，Wearmix 將出現在主畫面上。"
+  "installHelpStep3": "點按「加入」，Wearmix 將出現在主畫面上。",
+  "scanOutfit": "掃描穿搭",
+  "discover": "發現"
 }

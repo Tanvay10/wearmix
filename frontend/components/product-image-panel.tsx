@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Camera, Check, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { Camera, Check, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
@@ -107,9 +107,9 @@ export function ProductImagePanel({ item }: { item: Item }) {
           </div>
 
           <Button asChild type="button" size="sm" variant="outline">
-            <Link href={`/dashboard/before-buy?garmentId=${item.id}`}>
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              {t('tryOnGarment')}
+            <Link href={`/dashboard/discover?garmentId=${item.id}`}>
+              <Search className="mr-1.5 h-3.5 w-3.5" />
+              {t('findSimilar')}
             </Link>
           </Button>
 

@@ -80,47 +80,33 @@
     "bullet4": "Provali virtualmente, tutti insieme, prima di spendere",
     "cta": "Torna alla dashboard"
   },
-  "beforeBuy": {
-    "eyebrow": "Prima di acquistare",
-    "title": "Guarda come ti sta addosso prima di comprarlo.",
-    "subtitle": "Prova un capo del tuo guardaroba — o un prodotto trovato — sulla tua foto.",
-    "personTitle": "La tua foto",
-    "personHint": "Preferibile corpo intero · frontale · buona illuminazione · poche ostruzioni · una sola persona.",
-    "uploadPerson": "Carica la tua foto",
-    "replacePerson": "Sostituisci",
-    "garmentTitle": "Capo",
-    "fromWardrobe": "Dal tuo guardaroba",
-    "uploadGarment": "Carica una foto prodotto",
-    "replaceGarment": "Sostituisci capo",
-    "category": "Categoria del capo",
-    "consentLabel": "Confermo che questa è la mia foto (o ho il permesso) e acconsento al suo trattamento per la prova virtuale.",
-    "tryOn": "Provalo",
-    "tryingOn": "Creazione dell'anteprima…",
-    "resultTitle": "Risultato della prova",
-    "personPhoto": "Tu",
-    "garmentPhoto": "Capo",
-    "resultPhoto": "Risultato della prova",
-    "saveResult": "Salva nel guardaroba",
-    "saved": "Salvato nel guardaroba",
-    "retry": "Riprova",
-    "deleteResult": "Elimina",
-    "historyTitle": "Cronologia",
-    "noHistory": "Nessuna prova ancora.",
-    "providerDisabled": "La prova virtuale non è ancora attiva",
-    "providerDisabledHint": "Questa funzione richiede un provider configurato. Puoi preparare le tue foto qui sopra.",
-    "tryFailed": "Impossibile avviare la prova. Riprova.",
-    "uploadFailed": "Impossibile caricare questa foto.",
-    "unsupportedCategory": "La prova virtuale non supporta ancora questa categoria — prova top, pantaloni o abiti.",
-    "aiPreviewNote": "Anteprima generata dall'IA — colori e vestibilità possono differire dalla realtà. Non è una guida alle taglie.",
-    "categories": {
-      "tops": "Top",
-      "bottoms": "Pantaloni e gonne",
-      "onePieces": "Abiti e tute"
-    }
+  "scan": {
+    "eyebrow": "Scansiona outfit",
+    "title": "Carica una foto. Facciamo noi il resto.",
+    "description": "Fotografa un outfit che indossi — rileviamo ogni capo, lo ritagliamo come immagine prodotto pulita e salviamo tutto nel tuo guardaroba.",
+    "hint": "Le foto a figura intera funzionano meglio: frontale, buona luce, poche ostruzioni.",
+    "scanButton": "Scansiona un outfit",
+    "step1": "Carica una foto a figura intera",
+    "step2": "L'IA rileva e separa ogni capo",
+    "step3": "Le immagini prodotto pulite arrivano nel tuo guardaroba",
+    "recentScans": "Scansioni recenti",
+    "viewWardrobe": "Vedi il guardaroba"
   },
-  "beforeBuyCard": {
-    "title": "Prima di acquistare — Prova virtuale",
-    "description": "Guarda come ti sta addosso un capo prima di comprarlo.",
-    "cta": "Provalo"
+  "discover": {
+    "eyebrow": "Scopri",
+    "title": "Trova prodotti simili",
+    "subtitle": "Prodotti reali di rivenditori autorizzati simili al tuo capo.",
+    "pickGarment": "Il tuo capo",
+    "noGarments": "Il tuo guardaroba è vuoto — scansiona prima un outfit.",
+    "notConfigured": "La scoperta shopping non è ancora configurata",
+    "notConfiguredHint": "Quando un catalogo sarà collegato, qui appariranno prodotti simili reali.",
+    "noResults": "Nessun prodotto simile trovato",
+    "noResultsHint": "Prova un altro capo o ricontrolla più tardi.",
+    "viewProduct": "Vedi prodotto"
+  },
+  "scanCard": {
+    "title": "Scansiona outfit",
+    "description": "Carica una foto di ciò che indossi — i capi vengono estratti e salvati automaticamente.",
+    "cta": "Scansiona ora"
   }
 }

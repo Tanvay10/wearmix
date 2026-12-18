@@ -58,7 +58,7 @@ export default function AIUsagePage() {
         <Breakdown title="By feature" values={data.features}/>
       </section>
       <Card><CardHeader><CardTitle className="text-base">Highest usage by user</CardTitle></CardHeader><CardContent className="space-y-3">{data.users.length ? data.users.map((row) => <div key={row.user_id} className="flex items-center justify-between gap-4 border-b border-border/50 pb-3 text-sm last:border-0"><span className="truncate font-mono text-xs">{row.user_id}</span><span className="shrink-0 text-muted-foreground">{row.requests} requests · {inr(row.estimated_cost_inr)}</span></div>) : <p className="text-sm text-muted-foreground">No hosted AI usage recorded this month.</p>}</CardContent></Card>
-      <p className="text-xs text-muted-foreground">{data.cost_note} Confirm actual charges against provider invoices. FASHN credits and currency fees may differ.</p>
+      <p className="text-xs text-muted-foreground">{data.cost_note} Confirm actual charges against provider invoices. Provider credits and currency fees may differ.</p>
     </main>
   );
 }

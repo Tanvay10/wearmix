@@ -28,10 +28,11 @@
   "more": "Mehr",
   "mobileNavigation": "Mobile Navigation",
   "virtualTryOn": "Virtuelle Anprobe",
-  "beforeBuy": "Vor dem Kauf",
   "installApp": "App installieren",
   "installHelpDescription": "Wearmix kann wie eine normale App auf deinem Startbildschirm installiert werden – kein App Store nötig.",
   "installHelpStep1": "Öffne das Menü oder den Teilen-Button deines Browsers.",
   "installHelpStep2": "Wähle „Zum Startbildschirm hinzufügen“ (iPhone/iPad: Teilen → Zum Home-Bildschirm).",
-  "installHelpStep3": "Tippe auf „Hinzufügen“ – Wearmix erscheint auf deinem Startbildschirm."
+  "installHelpStep3": "Tippe auf „Hinzufügen“ – Wearmix erscheint auf deinem Startbildschirm.",
+  "scanOutfit": "Outfit scannen",
+  "discover": "Entdecken"
 }

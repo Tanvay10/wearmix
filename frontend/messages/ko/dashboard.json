@@ -80,47 +80,33 @@
     "bullet4": "사기 전에 모두 함께 가상 착용해보세요",
     "cta": "대시보드로 돌아가기"
   },
-  "beforeBuy": {
-    "eyebrow": "구매 전에",
-    "title": "구매 전에 입은 모습을 확인하세요.",
-    "subtitle": "옷장에서 아이템을 고르거나 찾은 제품을 본인 사진으로 입어보세요.",
-    "personTitle": "내 사진",
-    "personHint": "전신이 좋음 · 정면 · 좋은 조명 · 가림 최소화 · 한 사람만.",
-    "uploadPerson": "사진 업로드",
-    "replacePerson": "교체",
-    "garmentTitle": "의류",
-    "fromWardrobe": "내 옷장에서",
-    "uploadGarment": "제품 사진 업로드",
-    "replaceGarment": "의류 교체",
-    "category": "의류 카테고리",
-    "consentLabel": "이 사진이 제 사진이며(허가를 받았고) 가상 착용 처리에 동의합니다.",
-    "tryOn": "입어보기",
-    "tryingOn": "미리보기 생성 중…",
-    "resultTitle": "착용 결과",
-    "personPhoto": "나",
-    "garmentPhoto": "의류",
-    "resultPhoto": "착용 결과",
-    "saveResult": "옷장에 저장",
-    "saved": "옷장에 저장했습니다",
-    "retry": "다시 시도",
-    "deleteResult": "삭제",
-    "historyTitle": "기록",
-    "noHistory": "아직 착용 기록이 없습니다.",
-    "providerDisabled": "가상 착용이 아직 활성화되지 않았습니다",
-    "providerDisabledHint": "이 기능에는 설정된 제공업체가 필요합니다. 위에서 사진을 준비할 수 있습니다.",
-    "tryFailed": "착용을 시작하지 못했습니다. 다시 시도해 주세요.",
-    "uploadFailed": "사진을 업로드하지 못했습니다.",
-    "unsupportedCategory": "이 카테고리는 가상 착용을 아직 지원하지 않습니다 — 상의, 하의, 원피스를 시도해 보세요.",
-    "aiPreviewNote": "AI 생성 미리보기 — 색상과 핏이 실제와 다를 수 있습니다. 사이즈 가이드가 아닙니다.",
-    "categories": {
-      "tops": "상의",
-      "bottoms": "하의",
-      "onePieces": "드레스 & 원피스"
-    }
+  "scan": {
+    "eyebrow": "아웃핏 스캔",
+    "title": "사진을 올리면 나머지는 맡겨주세요.",
+    "description": "입고 있는 옷을 촬영하면 각 의류를 감지하고 깔끔한 제품 이미지로 잘라내어 옷장에 저장합니다.",
+    "hint": "전신 사진이 가장 좋습니다: 정면, 좋은 조명, 가림 최소화.",
+    "scanButton": "아웃핏 스캔",
+    "step1": "전신 사진 업로드",
+    "step2": "AI가 각 의류를 감지하고 분리합니다",
+    "step3": "깔끔한 제품 이미지가 옷장에 저장됩니다",
+    "recentScans": "최근 스캔",
+    "viewWardrobe": "옷장 보기"
   },
-  "beforeBuyCard": {
-    "title": "구매 전에 — 가상 착용",
-    "description": "구매 전에 의류가 어울리는지 확인하세요.",
-    "cta": "입어보기"
+  "discover": {
+    "eyebrow": "둘러보기",
+    "title": "비슷한 제품 찾기",
+    "subtitle": "내 의류와 비슷해 보이는 공식 판매처의 실제 제품입니다.",
+    "pickGarment": "내 의류",
+    "noGarments": "옷장이 비어 있습니다 — 먼저 아웃핏을 스캔하세요.",
+    "notConfigured": "쇼핑 검색이 아직 설정되지 않았습니다",
+    "notConfiguredHint": "제품 카탈로그가 연결되면 실제 유사 제품이 여기에 표시됩니다.",
+    "noResults": "비슷한 제품을 찾지 못했습니다",
+    "noResultsHint": "다른 의류를 선택하거나 나중에 다시 확인해 보세요.",
+    "viewProduct": "제품 보기"
+  },
+  "scanCard": {
+    "title": "아웃핏 스캔",
+    "description": "입고 있는 옷 사진을 올리면 — 의류가 자동으로 추출되어 저장됩니다.",
+    "cta": "지금 스캔"
   }
 }

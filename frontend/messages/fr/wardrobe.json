@@ -95,7 +95,22 @@
     "rotating": "Rotation en cours…",
     "extractingGarment": "Extraction du vêtement…",
     "extractionFailed": "Échec de l'extraction",
-    "needsReview": "À vérifier"
+    "needsReview": "À vérifier",
+    "stageSegmenting": "Segmentation du vêtement…",
+    "stageAnalysing": "Analyse des attributs…",
+    "stageAnalysingElapsed": "Analyse des attributs… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "Détourage échoué — vêtement conservé pour examen.",
+      "providerLowCoverage": "La segmentation n'a trouvé que très peu du vêtement — examen requis.",
+      "polygonLowCapture": "Contour du vêtement peu fiable — examen requis.",
+      "polygonClippedGarment": "Le contour a pu couper le vêtement — examen requis.",
+      "largeInteriorHole": "Une partie du vêtement est cachée par un objet.",
+      "fragmentedMask": "Le vêtement est sorti en morceaux — examen requis.",
+      "maskTouchesEdge": "Le vêtement touche le bord de la photo — vérifiez les parties du corps.",
+      "faceIncluded": "Une partie du visage est peut-être incluse — examen requis.",
+      "tinyFragment": "Seul un petit fragment a été extrait — examen requis.",
+      "clippedAtEdge": "Le vêtement est peut-être coupé au bord."
+    }
   },
   "allTypes": "Tous les types",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "Invitez un ami pour débloquer plus de fonctionnalités IA",
     "originalCutout": "Original",
     "generatedPhoto": "Photo produit IA",
-    "tryOnGarment": "Essayer"
+    "findSimilar": "Trouver similaire"
   },
   "colorFilterLabel": "Filtre couleur",
   "allColors": "Toutes les couleurs",

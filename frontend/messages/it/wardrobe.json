@@ -95,7 +95,22 @@
     "rotating": "Rotazione in corso…",
     "extractingGarment": "Estrazione del capo…",
     "extractionFailed": "Estrazione non riuscita",
-    "needsReview": "Da rivedere"
+    "needsReview": "Da rivedere",
+    "stageSegmenting": "Segmentazione del capo…",
+    "stageAnalysing": "Analisi degli attributi…",
+    "stageAnalysingElapsed": "Analisi degli attributi… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "Rimozione sfondo non riuscita — capo conservato per revisione.",
+      "providerLowCoverage": "La segmentazione ha trovato pochissimo del capo — revisione necessaria.",
+      "polygonLowCapture": "Contorno del capo inaffidabile — revisione necessaria.",
+      "polygonClippedGarment": "Il contorno potrebbe aver tagliato il capo — revisione necessaria.",
+      "largeInteriorHole": "Parte del capo è nascosta da un oggetto.",
+      "fragmentedMask": "Il capo è uscito a pezzi — revisione necessaria.",
+      "maskTouchesEdge": "Il capo tocca il bordo della foto — controlla le parti del corpo.",
+      "faceIncluded": "Parte del viso potrebbe essere inclusa — revisione necessaria.",
+      "tinyFragment": "È stato estratto solo un piccolo frammento — revisione necessaria.",
+      "clippedAtEdge": "Il capo potrebbe essere tagliato al bordo."
+    }
   },
   "allTypes": "Tutti i tipi",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "Invita un amico per sbloccare altre funzioni IA",
     "originalCutout": "Originale",
     "generatedPhoto": "Foto prodotto IA",
-    "tryOnGarment": "Provalo"
+    "findSimilar": "Trova simili"
   },
   "colorFilterLabel": "Filtro colore",
   "allColors": "Tutti i colori",

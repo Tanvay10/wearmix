@@ -13,8 +13,9 @@ from app.api.notifications import router as notifications_router
 from app.api.outfits import router as outfits_router
 from app.api.pairings import router as pairings_router
 from app.api.preferences import router as preferences_router
+from app.api.outfit_scans import router as outfit_scans_router, wardrobe_router
 from app.api.split import router as split_router
-from app.api.tryon import router as tryon_router
+from app.api.outfit_scans import router as outfit_scans_router
 from app.api.users import router as users_router
 from app.api.weather import router as weather_router
 from app.api.ai_usage import router as ai_usage_router
@@ -31,7 +32,9 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(items_router)
 api_router.include_router(split_router)
-api_router.include_router(tryon_router)
+api_router.include_router(outfit_scans_router)
+api_router.include_router(wardrobe_router)
+api_router.include_router(outfit_scans_router)
 api_router.include_router(images_router)
 api_router.include_router(preferences_router)
 api_router.include_router(families_router)

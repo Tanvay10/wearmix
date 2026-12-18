@@ -216,17 +216,8 @@ class Settings(BaseSettings):
     # walked in batches via the response cursor rather than rejected.
     max_bulk_action_count: int = Field(default=200, ge=1)
 
-    # Background removal provider: "rembg" (local, preferred) or
-    # "clearbackdrop" (hosted). Exactly one provider runs per deployment;
-    # failures are recorded, never silently switched to another provider.
-    background_removal_provider: str = Field(default="rembg")
-    bg_removal_model: str = Field(default="u2net")  # rembg model name
-    clearbackdrop_api_key: str | None = Field(default=None)
-    clearbackdrop_api_url: str = Field(
-        default="https://clearbackdrop.com/api/v1/remove-background"
-    )
-    clearbackdrop_model: str = Field(default="fast")  # "fast" (cheap) or "hd" (Pro key)
-    clearbackdrop_timeout: float = Field(default=60, gt=0)
+    # Background removal: local rembg only (no hosted/paid provider).
+    bg_removal_model: str = Field(default="u2netp")  # rembg model name
 
     # Clothing-specific human parsing (SegFormer). Disabled by default: it
     # pulls torch + model weights into the image worker only, and must be a
@@ -236,10 +227,12 @@ class Settings(BaseSettings):
     # a fallback, never the garment separator.
     human_parsing_enabled: bool = Field(default=False)
     human_parsing_model: str = Field(default="mattmdjaga/segformer_b2_clothes")
-    # "segformer" (mattmdjaga clothes B2, lighter) or "fashn" (FASHN B4,
-    # heavier but finer classes). Selected once; never switched at runtime.
+    # "segformer" (mattmdjaga clothes B2, lighter) or "schp" (LocalSCHP ONNX
+    # ATR-18, operator-supplied weights — see services/human_parsing.py for
+    # licence notes). Selected once; never switched at runtime.
     human_parsing_provider: str = Field(default="segformer")
     human_parsing_max_side: int = Field(default=512, ge=128, le=1024)
+    human_parser_model_path: str = Field(default="")  # LOCAL SCHP ONNX weights (operator-supplied)
 
     # Product images are produced locally (segmentation + normalization);
     # there is no paid generation provider anymore. "local" registers the
@@ -251,25 +244,19 @@ class Settings(BaseSettings):
     max_product_images_per_user_per_month: int = Field(default=0, ge=0)
     max_product_images_global_per_day: int = Field(default=0, ge=0)
 
+    # Local embeddings (SigLIP2) for similar-product matching. Lazy-loaded
+    # in the image worker only when a job needs it.
+    embedding_provider: str = Field(default="local")  # "local" | "disabled"
+    embedding_model: str = Field(default="google/siglip2-base-patch16-224")
+    # Operator-supplied authorized product catalogue (JSON list). Empty = shopping disabled.
+    shopping_catalogue_path: str = Field(default="")
+
     # Local-first processing flags (informational; product images are
     # produced locally by segmentation+normalization, never by generation).
     image_processing_mode: str = Field(default="local")
     image_generation_enabled: bool = Field(default=False)
 
-    # Virtual try-on (Before You Buy): separate config + cost gate, disabled
-    # by default. The only supported provider is the remote FASHN API;
-    # local diffusion inference needs ~8GB VRAM and is not attempted here.
-    virtual_tryon_provider: str = Field(default="leffa")  # "leffa" | "disabled"
-    vton_enabled: bool = Field(default=False)
-    # Leffa runs in the separate profile-gated vton-gpu service; the backend
-    # only ever talks to it over HTTP. Device/model path apply THERE.
-    vton_service_url: str = Field(default="http://vton-gpu:8000")
-    vton_device: str = Field(default="cpu")
-    vton_model_path: str = Field(default="")
-    vton_max_concurrency: int = Field(default=1, ge=1)
-    virtual_tryon_monthly_limit: int = Field(default=20, ge=0)  # 0 = unlimited
-    virtual_tryon_daily_limit: int = Field(default=3, ge=0)  # 0 = unlimited
-    virtual_tryon_job_timeout: int = Field(default=300, ge=1)
+
 
     @property
     def effective_ai_vision_enabled(self) -> bool:

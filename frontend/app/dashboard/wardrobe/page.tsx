@@ -68,6 +68,18 @@ const SORT_OPTIONS = [
   { value: 'name', order: 'desc' as const },
 ] as const;
 
+const WARNING_KEYS: Record<string, string> = {
+  provider_low_coverage: 'ai.warning.providerLowCoverage',
+  polygon_low_capture: 'ai.warning.polygonLowCapture',
+  polygon_clipped_garment: 'ai.warning.polygonClippedGarment',
+  large_interior_hole: 'ai.warning.largeInteriorHole',
+  fragmented_mask: 'ai.warning.fragmentedMask',
+  mask_touches_crop_edge: 'ai.warning.maskTouchesEdge',
+  face_included: 'ai.warning.faceIncluded',
+  tiny_fragment: 'ai.warning.tinyFragment',
+  garment_clipped_at_edge: 'ai.warning.clippedAtEdge',
+};
+
 function ItemCard({
   item,
   selected,
@@ -123,6 +135,13 @@ function ItemCard({
   const isBackgroundRemovalKind = item.processing_kind === 'background_removal';
   const isRotateKind = item.processing_kind === 'rotate';
   const isExtractionKind = item.processing_kind === 'garment_extraction';
+  const extractionWarning = (() => {
+    const w = item.extraction?.warnings?.find(Boolean);
+    if (!w) return null;
+    if (w.startsWith('bg_removal_failed:')) return t('ai.warning.bgRemovalFailed');
+    const key = WARNING_KEYS[w];
+    return key ? t(key) : null;
+  })();
   // Neither rotation nor background removal touches AI tagging, so their
   // failures must not be reported as an analysis failure or offer its retry.
   const isImageOpKind = isBackgroundRemovalKind || isRotateKind || isExtractionKind;
@@ -273,13 +292,17 @@ function ItemCard({
                     : t('ai.removeBackgroundQueued');
                 }
                 if (label === 'extracting_garment') {
-                  return t('ai.extractingGarment');
+                  return t('ai.stageSegmenting');
                 }
                 if (label === 'rotating') {
                   return item.ai_started_at ? t('ai.rotating') : t('ai.rotateQueued');
                 }
-                return label === 'analyzing' && item.ai_started_at
-                  ? t('ai.analyzingElapsed', { elapsed: formatAnalyzingElapsed(item.ai_started_at) })
+                return label === 'analyzing'
+                  ? item.ai_started_at
+                    ? t('ai.stageAnalysingElapsed', {
+                        elapsed: formatAnalyzingElapsed(item.ai_started_at),
+                      })
+                    : t('ai.stageAnalysing')
                   : t('ai.queued');
               })()}
             </span>
@@ -303,13 +326,14 @@ function ItemCard({
           <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 p-2">
             <AlertCircle className="h-6 w-6 text-red-400" />
             <span className="text-white text-xs font-medium text-center">
-              {isBackgroundRemovalKind
-                ? t('ai.backgroundRemovalFailed')
-                : isRotateKind
-                  ? t('ai.rotateFailed')
-                  : isExtractionKind
-                    ? t('ai.extractionFailed')
-                    : t('ai.analysisFailed')}
+              {extractionWarning ??
+                (isBackgroundRemovalKind
+                  ? t('ai.backgroundRemovalFailed')
+                  : isRotateKind
+                    ? t('ai.rotateFailed')
+                    : isExtractionKind
+                      ? t('ai.extractionFailed')
+                      : t('ai.analysisFailed'))}
             </span>
             {!isImageOpKind && (
               <AnalysisFailureReason

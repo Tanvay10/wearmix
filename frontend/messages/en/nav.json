@@ -28,10 +28,11 @@
   "more": "More",
   "mobileNavigation": "Mobile navigation",
   "virtualTryOn": "Virtual Try-On",
-  "beforeBuy": "Before You Buy",
   "installApp": "Install app",
   "installHelpDescription": "Wearmix can be installed on your home screen like a regular app — no app store needed.",
   "installHelpStep1": "Open your browser's menu or share button.",
   "installHelpStep2": "Choose “Add to Home Screen” (iPhone/iPad: Share → Add to Home Screen).",
-  "installHelpStep3": "Tap “Add” — Wearmix will appear on your home screen."
+  "installHelpStep3": "Tap “Add” — Wearmix will appear on your home screen.",
+  "scanOutfit": "Scan Outfit",
+  "discover": "Discover"
 }

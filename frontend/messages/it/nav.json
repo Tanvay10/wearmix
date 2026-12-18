@@ -28,10 +28,11 @@
   "more": "Altro",
   "mobileNavigation": "Navigazione mobile",
   "virtualTryOn": "Prova virtuale",
-  "beforeBuy": "Prima di acquistare",
   "installApp": "Installa l'app",
   "installHelpDescription": "Wearmix può essere installata sulla schermata Home come una normale app — nessuno store necessario.",
   "installHelpStep1": "Apri il menu o il pulsante di condivisione delbrowser.",
   "installHelpStep2": "Scegli «Aggiungi alla schermata Home» (iPhone/iPad: Condividi → Aggiungi alla Home).",
-  "installHelpStep3": "Tocca «Aggiungi»: Wearmix apparirà sulla tua schermata Home."
+  "installHelpStep3": "Tocca «Aggiungi»: Wearmix apparirà sulla tua schermata Home.",
+  "scanOutfit": "Scansiona outfit",
+  "discover": "Scopri"
 }

@@ -1,6 +1,6 @@
 """Clothing-specific human parsing (SegFormer) — garment masks, not person masks.
 
-rembg/ClearBackdrop segment the salient foreground (the person). Separating a
+Background-removal providers segment the salient foreground (the person). Separating a
 dress from arms, face, a carried baby or a handbag requires semantic clothing
 classes, which is what a human-parsing model provides. This provider is
 OPTIONAL and lazy: torch/transformers are imported only when the feature is
@@ -11,6 +11,7 @@ warnings) — the provider is never silently swapped for background removal.
 """
 
 import logging
+import os
 import re
 import threading
 
@@ -128,65 +129,79 @@ def _persist_hf_home() -> None:
         os.environ.setdefault("HF_HOME", os.path.join(models_dir, ".hf-cache"))
 
 
-class FashnHumanParsing:
-    """FASHN SegFormer-B4 human parser (18 classes), lazy singleton per process.
+class LocalSCHPProvider:
+    """SCHP ATR-18 via ONNX Runtime (opt-in; weights supplied by the operator).
 
-    Heavier than the SegFormer clothes B2 default (~244MB weights, B4
-    encoder) — selected deliberately via HUMAN_PARSING_PROVIDER=fashn after
-    benchmarking on the target host. License inherits NVIDIA's SegFormer
-    source license; review before commercial deployment.
+    Licence: SCHP upstream code is MIT (Peike Li, 2020). The ATR/LIP
+    training datasets are academic, and checkpoint terms for commercial
+    use must be verified for the exact weights file you deploy — no
+    weights are bundled or downloaded by this code. INT8 exports
+    (~66MB) run CPU-fast; no torch required.
     """
 
-    provider_name = "fashn-human-parser"
+    provider_name = "schp"
 
-    def __init__(self):
-        self._parser = None
+    ATR_LABELS = {
+        0: "background", 1: "hat", 2: "hair", 3: "sunglasses",
+        4: "upper-clothes", 5: "skirt", 6: "pants", 7: "dress",
+        8: "belt", 9: "left-shoe", 10: "right-shoe", 11: "face",
+        12: "left-leg", 13: "right-leg", 14: "left-arm", 15: "right-arm",
+        16: "bag", 17: "scarf",
+    }
+
+    def __init__(self, model_path: str | None = None, session=None):
+        self.model_path = model_path or get_settings().human_parser_model_path
+        self._session = session
         self._lock = threading.Lock()
 
     def _load(self):
-        if self._parser is None:
+        if self._session is None:
             with self._lock:
-                if self._parser is None:
-                    _persist_hf_home()
-                    try:
-                        import torch
+                if self._session is None:
+                    if not self.model_path or not os.path.isfile(self.model_path):
+                        raise RuntimeError("SCHP model path not configured or missing")
+                    import onnxruntime as ort
 
-                        torch.set_num_threads(1)
-                    except Exception:  # noqa: BLE001 - package manages its own runtime
-                        pass
-                    from fashn_human_parser import FashnHumanParser
-
-                    self._parser = FashnHumanParser()
-                    logger.info("Initialized FASHN human parser")
-        return self._parser
+                    opts = ort.SessionOptions()
+                    opts.intra_op_num_threads = 1
+                    self._session = ort.InferenceSession(
+                        self.model_path, sess_options=opts, providers=["CPUExecutionProvider"]
+                    )
+                    logger.info("Initialized SCHP human parser from %s", self.model_path)
+        return self._session
 
     def parse(self, image: Image.Image) -> dict[str, Image.Image]:
         """Return label-name -> binary mask at the input image size."""
         import numpy as np
-        from fashn_human_parser import IDS_TO_LABELS
 
-        seg = np.asarray(self._load().predict(image))
+        sess = self._load()
+        resized = image.resize((512, 512), Image.Resampling.BICUBIC)
+        arr = np.asarray(resized).astype(np.float32) / 255.0
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        x = ((arr - mean) / std).transpose(2, 0, 1)[None].astype(np.float32)
+        input_name = sess.get_inputs()[0].name
+        logits = sess.run(None, {input_name: x})[0]
+        seg = np.asarray(logits).argmax(axis=1).squeeze()
         masks: dict[str, Image.Image] = {}
-        for idx, name in IDS_TO_LABELS.items():
-            key = normalize_label(str(name))
-            arr = (seg == int(idx)).astype("uint8") * 255
-            mask = Image.fromarray(arr, mode="L")
+        for idx, name in self.ATR_LABELS.items():
+            mask = Image.fromarray(((seg == idx).astype("uint8") * 255), mode="L")
             if mask.size != image.size:
-                mask = mask.resize(image.size, Image.Resampling.BICUBIC)
-            masks[key] = mask
+                mask = mask.resize(image.size, Image.Resampling.NEAREST)
+            masks[normalize_label(name)] = mask
         return masks
 
 
-_provider: SegFormerHumanParsing | FashnHumanParsing | None = None
+_provider: SegFormerHumanParsing | LocalSCHPProvider | None = None
 _provider_lock = threading.Lock()
 
 
-def get_human_parsing_provider() -> SegFormerHumanParsing | FashnHumanParsing | None:
+def get_human_parsing_provider() -> SegFormerHumanParsing | LocalSCHPProvider | None:
     """The process-wide parsing provider, or None when the feature is off.
 
     Disabled-by-default: enabling it pulls torch + model weights into the
     image worker, which must be a deliberate deployment choice. The provider
-    kind is fixed by HUMAN_PARSING_PROVIDER ("segformer" | "fashn") and
+    kind is fixed by HUMAN_PARSING_PROVIDER ("segformer" | "schp") and
     never switched at runtime.
     """
     global _provider
@@ -196,13 +211,13 @@ def get_human_parsing_provider() -> SegFormerHumanParsing | FashnHumanParsing | 
     kind = (settings.human_parsing_provider or "segformer").lower()
     if kind == "local":  # spec alias: HUMAN_PARSER_PROVIDER=local
         kind = "segformer"
-    if kind not in ("segformer", "fashn"):
+    if kind not in ("segformer", "schp"):
         raise ValueError(
-            f"Unknown HUMAN_PARSING_PROVIDER: {kind!r}. Use 'segformer' or 'fashn'."
+            f"Unknown HUMAN_PARSING_PROVIDER: {kind!r}. Use 'segformer' or 'schp'."
         )
     if _provider is not None:
         return _provider
     with _provider_lock:
         if _provider is None:
-            _provider = FashnHumanParsing() if kind == "fashn" else SegFormerHumanParsing()
+            _provider = LocalSCHPProvider() if kind == "schp" else SegFormerHumanParsing()
         return _provider

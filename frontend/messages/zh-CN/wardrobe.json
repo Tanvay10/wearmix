@@ -95,7 +95,22 @@
     "rotating": "旋转中…",
     "extractingGarment": "正在抠图…",
     "extractionFailed": "抠图失败",
-    "needsReview": "需要审核"
+    "needsReview": "需要审核",
+    "stageSegmenting": "正在分割衣物…",
+    "stageAnalysing": "正在分析属性…",
+    "stageAnalysingElapsed": "正在分析属性… {elapsed}",
+    "warning": {
+      "bgRemovalFailed": "背景去除失败 — 已保留供审核。",
+      "providerLowCoverage": "分割几乎未找到该衣物 — 需要审核。",
+      "polygonLowCapture": "衣物轮廓不可靠 — 需要审核。",
+      "polygonClippedGarment": "轮廓可能裁剪了衣物 — 需要审核。",
+      "largeInteriorHole": "衣物一部分被物体遮挡。",
+      "fragmentedMask": "衣物被分成碎片 — 需要审核。",
+      "maskTouchesEdge": "衣物触及照片边缘 — 请检查是否有身体部位。",
+      "faceIncluded": "可能包含部分面部 — 需要审核。",
+      "tinyFragment": "仅提取到小碎片 — 需要审核。",
+      "clippedAtEdge": "衣物可能在边缘被裁剪。"
+    }
   },
   "allTypes": "所有类型",
   "bulkActions": {
@@ -475,7 +490,7 @@
     "quotaExhausted": "邀请好友解锁更多 AI 功能",
     "originalCutout": "原图",
     "generatedPhoto": "AI 产品照片",
-    "tryOnGarment": "试穿"
+    "findSimilar": "找相似"
   },
   "colorFilterLabel": "颜色筛选",
   "allColors": "全部颜色",

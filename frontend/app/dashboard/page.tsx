@@ -627,13 +627,13 @@ export default function DashboardPage() {
       <Card className="border-primary/20 bg-gradient-to-r from-primary/10 to-transparent">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
           <div>
-            <p className="font-serif text-lg font-semibold">{t('beforeBuyCard.title')}</p>
-            <p className="text-sm text-muted-foreground">{t('beforeBuyCard.description')}</p>
+            <p className="font-serif text-lg font-semibold">{t('scanCard.title')}</p>
+            <p className="text-sm text-muted-foreground">{t('scanCard.description')}</p>
           </div>
           <Button asChild>
-            <Link href="/dashboard/before-buy">
+            <Link href="/dashboard/scan">
               <Sparkles className="mr-2 h-4 w-4" />
-              {t('beforeBuyCard.cta')}
+              {t('scanCard.cta')}
             </Link>
           </Button>
         </CardContent>
