@@ -431,7 +431,9 @@
     "approveFailed": "Impossibile approvare questo capo",
     "removeItem": "Rimuovi",
     "removeFailed": "Impossibile rimuovere questo capo",
-    "removed": "Rimosso"
+    "removed": "Rimosso",
+    "showMask": "Maschera",
+    "showImage": "Immagine"
   },
   "title": "Il mio guardaroba",
   "uploadQueue": {

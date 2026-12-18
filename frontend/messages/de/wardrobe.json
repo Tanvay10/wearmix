@@ -431,7 +431,9 @@
     "approveFailed": "Dieses Kleidungsstück konnte nicht bestätigt werden",
     "removeItem": "Entfernen",
     "removeFailed": "Dieses Kleidungsstück konnte nicht entfernt werden",
-    "removed": "Entfernt"
+    "removed": "Entfernt",
+    "showMask": "Maske",
+    "showImage": "Bild"
   },
   "title": "Mein Kleiderschrank",
   "uploadQueue": {

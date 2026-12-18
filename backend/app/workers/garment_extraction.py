@@ -107,6 +107,18 @@ async def extract_garment_cutout_job(
         except Exception:  # noqa: BLE001 - embedding is best-effort
             logger.warning("embedding skipped item_id=%s", item_id)
         try:
+            if result.overlay_jpeg:
+                overlay_path = await asyncio.to_thread(
+                    service.store_garment_asset,
+                    owner,
+                    result.overlay_jpeg,
+                    filename=f"overlay_{uuid4().hex[:12]}.jpg",
+                )
+                written["extraction"]["overlay_path"] = overlay_path
+        except Exception:  # noqa: BLE001 - overlay is a review aid only
+            logger.warning("overlay store skipped item_id=%s", item_id)
+
+        try:
             from app.services.catalogue import render_catalogue_image
 
             catalogue_bytes = render_catalogue_image(result.cutout)

@@ -431,7 +431,9 @@
     "approveFailed": "無法通過此衣物",
     "removeItem": "移除",
     "removeFailed": "無法移除此衣物",
-    "removed": "已移除"
+    "removed": "已移除",
+    "showMask": "遮罩",
+    "showImage": "圖像"
   },
   "title": "我的衣櫥",
   "uploadQueue": {

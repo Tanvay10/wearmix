@@ -536,6 +536,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                 {(() => {
                   const allImages = [
                     { url: imageUrl, id: 'primary' },
+                    ...(item.overlay_url ? [{ url: item.overlay_url, id: 'mask-overlay' }] : []),
                     ...(item.additional_images || []).map((img) => ({ url: img.image_url, id: img.id })),
                   ];
                   const currentImage = allImages[activeImageIndex] || allImages[0];

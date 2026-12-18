@@ -57,6 +57,7 @@ export interface Item {
   product_photo_url?: string | null;
   quality_status?: string;
   crop_url?: string | null;
+  overlay_url?: string | null;
   extraction?: {
     method?: string;
     quality?: number;

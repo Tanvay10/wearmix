@@ -40,6 +40,7 @@ interface NumberedBox extends SplitGarment {
 interface GeneratedGarmentPreview {
   id: string;
   imageUrl?: string;
+  overlayUrl?: string;
   type: string;
   needsReview: boolean;
   extracting: boolean;
@@ -172,6 +173,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
         return {
           id,
           imageUrl: item?.medium_url ?? item?.image_url,
+          overlayUrl: item?.overlay_url ?? undefined,
           type: item?.type ?? 'unknown',
           needsReview: item?.image_review_required ?? true,
           extracting: item?.processing_kind === 'garment_extraction',
@@ -185,6 +187,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
   // poll the created items until it settles so previews swap from the raw
   // crop to the clean cutout without reopening the dialog.
   const stillExtracting = createdItems?.some((item) => item.extracting) ?? false;
+  const [maskViews, setMaskViews] = useState<Set<string>>(() => new Set());
   const reviewPending =
     createdItems?.filter((item) => item.needsReview && !item.extracting) ?? [];
 
@@ -221,6 +224,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
           return {
             ...entry,
             imageUrl: item.medium_url ?? item.image_url,
+            overlayUrl: item.overlay_url ?? undefined,
             needsReview: item.image_review_required,
             extracting: item.processing_kind === 'garment_extraction',
           };
@@ -284,10 +288,32 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
                           {t('extracting')}
                         </div>
                       )}
-                      {item.imageUrl ? (
+                      {item.overlayUrl && !item.extracting && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="absolute right-2 top-2 z-20 h-7 px-2 text-xs"
+                          onClick={() =>
+                            setMaskViews((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(item.id)) next.delete(item.id);
+                              else next.add(item.id);
+                              return next;
+                            })
+                          }
+                        >
+                          {maskViews.has(item.id) ? t('showImage') : t('showMask')}
+                        </Button>
+                      )}
+                      {item.imageUrl || (item.overlayUrl && maskViews.has(item.id)) ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={item.imageUrl}
+                          src={
+                            item.overlayUrl && maskViews.has(item.id)
+                              ? item.overlayUrl
+                              : item.imageUrl
+                          }
                           alt={t('generatedImageAlt', { number: index + 1 })}
                           className="h-full w-full object-contain"
                         />

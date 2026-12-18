@@ -50,6 +50,7 @@ class SegmentationResult:
     warnings: tuple[str, ...] = field(default_factory=tuple)
     cache_key: str = ""
     confidence: float | None = None
+    overlay_jpeg: bytes = b""  # review aid: original crop with the mask overlaid
 
     def as_dict(self) -> dict:
         return {
@@ -377,26 +378,82 @@ def _close_gaps(mask: Image.Image.Image, region_mask: Image.Image.Image) -> Imag
     return ImageChops.multiply(ImageChops.lighter(mask, closed), region_mask)
 
 
-def _subtract_labels(mask: Image.Image.Image, *label_masks: Image.Image.Image | None) -> Image.Image.Image:
-    """Remove face/hair label pixels (slightly dilated) from a garment mask.
+def _subtract_labels(
+    mask: Image.Image.Image, *label_specs: tuple[Image.Image.Image | None, int]
+) -> Image.Image.Image:
+    """Remove semantic label pixels from a garment mask.
 
-    Parsing sometimes bleeds hat into hair or a collar into the chin. Those
-    label masks are semantic (not skin-colour heuristics), so subtracting
-    them only removes pixels the parser itself called face/hair. The
-    face-overlap quality gate still flags the extraction for review when
-    the overlap was substantial.
+    Each spec is (label_mask, grow_px): positive grows the label region (face/
+    hair bleed over a collar), zero uses it as-is, negative pulls it in so a
+    neighbouring garment is not clipped (a hat brim just above the forehead).
+    Only pixels the parser itself assigned to those labels are removed — no
+    skin-colour heuristics, so skin-toned fabric survives.
     """
     combined: Image.Image.Image | None = None
-    for label_mask in label_masks:
+    for label_mask, _grow in label_specs:
         if label_mask is None:
             continue
         combined = label_mask if combined is None else ImageChops.lighter(combined, label_mask)
-    if combined is None:
+    if combined is None or _coverage(mask) <= 0:
         return mask
-    if _coverage(mask) <= 0:
-        return mask
-    dilated = combined.filter(ImageFilter.MaxFilter(5))
-    return ImageChops.multiply(mask, dilated.point(lambda v: 255 - v))
+    # One grow value per label would need separate passes; take the stricter
+    # (non-positive) value when specs disagree, since over-removal is worse.
+    grows = [grow for label_mask, grow in label_specs if label_mask is not None]
+    grow = min(grows) if grows else 0
+    if grow > 0:
+        combined = combined.filter(ImageFilter.MaxFilter(2 * grow + 1))
+    elif grow < 0:
+        combined = combined.filter(ImageFilter.MinFilter(2 * (-grow) + 1))
+    return ImageChops.multiply(mask, combined.point(lambda v: 255 - v))
+
+
+_HAT_TYPES = frozenset({"hat", "cap", "beanie"})
+
+
+def _aspect_is_implausible(
+    garment_type: str | None,
+    bbox: tuple[int, int, int, int],
+    polygon_mask: Image.Image.Image | None,
+) -> bool:
+    """Garment aspect far from both the detector outline and the type's norm.
+
+    A sweater mask that is nearly square (or a hat mask taller than wide)
+    usually means unrelated body regions crept in.
+    """
+    w = max(1, bbox[2] - bbox[0])
+    h = max(1, bbox[3] - bbox[1])
+    aspect = w / h
+    norm: dict[str, tuple[float, float]] = {
+        "pants": (0.3, 1.2),
+        "trousers": (0.3, 1.2),
+        "jeans": (0.3, 1.2),
+        "shorts": (0.6, 2.5),
+        "skirt": (0.5, 2.5),
+        "dress": (0.3, 1.4),
+        "shirt": (0.5, 2.2),
+        "t-shirt": (0.5, 2.2),
+        "sweater": (0.5, 2.2),
+        "hoodie": (0.5, 2.2),
+        "jacket": (0.4, 2.2),
+        "coat": (0.4, 2.2),
+        "hat": (0.8, 5.0),
+        "cap": (0.8, 5.0),
+        "shoes": (0.8, 5.0),
+        "sneakers": (0.8, 5.0),
+        "tie": (0.1, 1.2),
+        "bag": (0.2, 3.0),
+    }
+    lo, hi = norm.get((garment_type or "").strip().lower(), (0.15, 6.0))
+    if not (lo <= aspect <= hi):
+        return True
+    if polygon_mask is not None:
+        poly_bbox = polygon_mask.getbbox()
+        if poly_bbox:
+            poly_aspect = max(1, poly_bbox[2] - poly_bbox[0]) / max(1, poly_bbox[3] - poly_bbox[1])
+            ratio = aspect / poly_aspect if poly_aspect else 1.0
+            if ratio < 0.4 or ratio > 2.5:
+                return True
+    return False
 
 
 _TORSO_TYPES = frozenset(
@@ -609,6 +666,19 @@ def _box_region_mask(crop_size, box_px, source_size, left, top, width, height):
     return mask
 
 
+def _render_overlay(crop: Image.Image.Image, mask: Image.Image.Image) -> Image.Image.Image:
+    """Review aid: the original crop with the garment mask visualized.
+
+    Garment pixels stay original; everything outside the mask is faded to
+    white; the mask boundary is drawn in red so a wrong boundary (face or
+    hand included) is obvious at a glance.
+    """
+    base = Image.composite(crop, Image.new("RGB", crop.size, (255, 255, 255)), mask)
+    edge = ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(3)))
+    red = Image.new("RGB", crop.size, (220, 30, 30))
+    return Image.composite(red, base, edge)
+
+
 class GarmentSegmenter:
     """Segmentation provider seam: the background provider refine step."""
 
@@ -622,6 +692,9 @@ class GarmentSegmenter:
         self.last_parsing_face_fraction: float = 0.0
         self._parsing_face_mask: Image.Image.Image | None = None
         self._parsing_hair_mask: Image.Image.Image | None = None
+        self._parsing_arm_mask: Image.Image.Image | None = None
+        self._parsing_hand_mask: Image.Image.Image | None = None
+        self._parsing_leg_mask: Image.Image.Image | None = None
 
     def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
@@ -709,7 +782,9 @@ class GarmentSegmenter:
             self.last_parsing_error_code = "no_matching_class"
             return None
         if selected.size != crop.size:
-            selected = selected.resize(crop.size, Image.Resampling.BICUBIC)
+            # Edge-preserving upscale: the parsing mask is the garment
+            # boundary, so no bilinear halo around the outline.
+            selected = selected.resize(crop.size, Image.Resampling.NEAREST)
         face_mask = masks.get("face")
         if face_mask is not None:
             if face_mask.size != crop.size:
@@ -720,13 +795,40 @@ class GarmentSegmenter:
                 self.last_parsing_face_fraction = (
                     _coverage(ImageChops.multiply(face_mask, selected)) / selected_cov
                 )
+        def _at_crop_size(label_mask):
+            return (
+                label_mask
+                if label_mask.size == crop.size
+                else label_mask.resize(crop.size, Image.Resampling.BICUBIC)
+            )
+
         hair_mask = masks.get("hair")
         if hair_mask is not None:
-            self._parsing_hair_mask = (
-                hair_mask
-                if hair_mask.size == crop.size
-                else hair_mask.resize(crop.size, Image.Resampling.BICUBIC)
-            )
+            self._parsing_hair_mask = _at_crop_size(hair_mask)
+        # Body-region labels: remove them from garment masks when the parser
+        # (correctly) separates them, which strips hands/phone-holding arms
+        # and bare legs without touching the garment itself.
+        arm_parts = [masks.get(name) for name in ("left-arm", "right-arm", "arms")]
+        arm_parts = [m for m in arm_parts if m is not None]
+        if arm_parts:
+            arm_mask = arm_parts[0]
+            for extra in arm_parts[1:]:
+                arm_mask = ImageChops.lighter(arm_mask, extra)
+            self._parsing_arm_mask = _at_crop_size(arm_mask)
+        hand_parts = [masks.get(name) for name in ("hands", "left-hand", "right-hand")]
+        hand_parts = [m for m in hand_parts if m is not None]
+        if hand_parts:
+            hand_mask = hand_parts[0]
+            for extra in hand_parts[1:]:
+                hand_mask = ImageChops.lighter(hand_mask, extra)
+            self._parsing_hand_mask = _at_crop_size(hand_mask)
+        leg_parts = [masks.get(name) for name in ("left-leg", "right-leg", "legs")]
+        leg_parts = [m for m in leg_parts if m is not None]
+        if leg_parts:
+            leg_mask = leg_parts[0]
+            for extra in leg_parts[1:]:
+                leg_mask = ImageChops.lighter(leg_mask, extra)
+            self._parsing_leg_mask = _at_crop_size(leg_mask)
         if _coverage(selected) < 0.02:
             self.last_parsing_error_code = "low_coverage"
             return None
@@ -830,7 +932,19 @@ class GarmentSegmenter:
                 )
             mask = _filter_specks(ImageChops.multiply(parsed_mask, region))
             mask = _close_gaps(mask, region)
-            mask = _subtract_labels(mask, self._parsing_face_mask, self._parsing_hair_mask)
+            _is_hat = (garment_type or "").strip().lower() in _HAT_TYPES
+            # Hats sit ON forehead/hair: pull those labels inward so the mask
+            # stops at the brim instead of eating the crown. Other garments
+            # grow the labels slightly to clear collar/chin bleed.
+            _grow = -3 if _is_hat else 2
+            mask = _subtract_labels(
+                mask,
+                (self._parsing_face_mask, _grow),
+                (self._parsing_hair_mask, _grow),
+                (self._parsing_arm_mask, 0),
+                (self._parsing_hand_mask, 0),
+                (self._parsing_leg_mask, 0),
+            )
             mask = _filter_specks(mask)
             method = "human_parsing"
         elif provider_alpha is not None:
@@ -944,8 +1058,17 @@ class GarmentSegmenter:
             needs_review = True
             warnings.append("face_included")
 
+        if method != "crop_fallback" and _aspect_is_implausible(
+            garment_type, bbox, polygon_mask
+        ):
+            needs_review = True
+            warnings.append("implausible_aspect_ratio")
+
+        overlay = BytesIO()
+        _render_overlay(crop, mask).save(overlay, format="JPEG", quality=85, optimize=True)
         result = SegmentationResult(
             cutout=rgba,
+            overlay_jpeg=overlay.getvalue(),
             preview=compose_preview(rgba),
             crop_jpeg=crop_jpeg,
             method=method,

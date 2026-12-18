@@ -632,3 +632,56 @@ def test_catalogue_renderer_webp_white_canvas_occupancy():
     edge = out.getpixel((512 - 300, 512))
     assert all(abs(a - b) <= 3 for a, b in zip(edge, (180, 30, 30), strict=True))
     assert out.getpixel((512 + 450, 512)) == (255, 255, 255)
+
+
+def test_hat_excludes_forehead_below_brim():
+    # Hat fabric ends at the hairline; face/hair start right below it.
+    # Realistic parser: the face class includes the forehead, so the
+    # forehead band below the brim is face (not hat) and must be removed.
+    parsing = _FakeParsing(
+        {
+            "hat": (0.18, 0.04, 0.82, 0.52),
+            "hair": (0.13, 0.36, 0.87, 0.58),
+            "face": (0.30, 0.30, 0.70, 0.80),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="hat",
+    )
+    assert result.method == "human_parsing"
+    h = result.cutout.size[1]
+    # Bottom stops at the brim (face top 0.30 of the crop), nowhere near the
+    # face bottom (0.80).
+    assert h < 80
+    # Label bleed that survives is surfaced, never silently approved.
+    assert "face_included" in result.warnings
+    assert result.needs_review
+    # The forehead zone is mostly cleared: its alpha is a small fraction of
+    # the crown's, not a solid face block.
+    w = result.cutout.size[0]
+    alpha = result.cutout.split()[3]
+    brim_zone = sum(sum(alpha.crop((0, y, w, y + 1)).getdata()) for y in range(h - 6, h))
+    crown_zone = sum(sum(alpha.crop((0, y, w, y + 1)).getdata()) for y in range(0, 6))
+    assert brim_zone < 0.5 * crown_zone
+
+
+def test_hands_are_removed_but_sleeves_kept():
+    parsing = _FakeParsing(
+        {
+            "upper-clothes": (0.10, 0.10, 0.90, 0.85),
+            "hands": (0.10, 0.30, 0.32, 0.55),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="sweater",
+    )
+    assert result.method == "human_parsing"
+    w, h = result.cutout.size
+    # Torso centre stays fully opaque (garment preserved).
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 240
+    # Hand region (left side, upper-middle) is transparent.
+    assert result.cutout.getpixel((int(w * 0.18), int(h * 0.38)))[3] < 64

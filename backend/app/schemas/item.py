@@ -215,6 +215,12 @@ class ItemResponse(ItemBase):
 
     @computed_field
     @property
+    def overlay_url(self) -> str | None:
+        path = (self.extraction or {}).get("overlay_path")
+        return sign_optional(path if isinstance(path, str) else None)
+
+    @computed_field
+    @property
     def effective_wash_interval(self) -> int:
         if self.wash_interval is not None:
             return self.wash_interval

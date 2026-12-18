@@ -431,7 +431,9 @@
     "approveFailed": "이 의류를 승인하지 못했습니다",
     "removeItem": "제거",
     "removeFailed": "이 의류를 제거하지 못했습니다",
-    "removed": "제거됨"
+    "removed": "제거됨",
+    "showMask": "마스크",
+    "showImage": "이미지"
   },
   "title": "내 옷장",
   "uploadQueue": {

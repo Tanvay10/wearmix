@@ -431,7 +431,9 @@
     "removeItem": "Remove",
     "removeFailed": "Could not remove this garment",
     "removed": "Removed",
-    "boxLabel": "Garment {number}"
+    "boxLabel": "Garment {number}",
+    "showMask": "Mask",
+    "showImage": "Image"
   },
   "title": "My Wardrobe",
   "uploadQueue": {

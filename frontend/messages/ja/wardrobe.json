@@ -431,7 +431,9 @@
     "approveFailed": "この衣類を承認できませんでした",
     "removeItem": "削除",
     "removeFailed": "この衣類を削除できませんでした",
-    "removed": "削除しました"
+    "removed": "削除しました",
+    "showMask": "マスク",
+    "showImage": "画像"
   },
   "title": "マイワードローブ",
   "uploadQueue": {

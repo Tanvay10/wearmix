@@ -431,7 +431,9 @@
     "approveFailed": "Impossible d'approuver ce vêtement",
     "removeItem": "Retirer",
     "removeFailed": "Impossible de retirer ce vêtement",
-    "removed": "Retiré"
+    "removed": "Retiré",
+    "showMask": "Masque",
+    "showImage": "Image"
   },
   "title": "Ma Garde-robe",
   "uploadQueue": {
