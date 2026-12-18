@@ -212,9 +212,12 @@ def get_human_parsing_provider() -> SegFormerHumanParsing | LocalSCHPProvider | 
     if kind == "local":  # spec alias: HUMAN_PARSER_PROVIDER=local
         kind = "segformer"
     if kind not in ("segformer", "schp"):
-        raise ValueError(
-            f"Unknown HUMAN_PARSING_PROVIDER: {kind!r}. Use 'segformer' or 'schp'."
+        # Stale .env values (e.g. the removed "fashn") must not break
+        # extraction: fall back to the default provider with a warning.
+        logger.warning(
+            "Unknown HUMAN_PARSING_PROVIDER=%r; falling back to segformer", kind
         )
+        kind = "segformer"
     if _provider is not None:
         return _provider
     with _provider_lock:

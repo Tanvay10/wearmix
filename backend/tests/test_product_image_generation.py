@@ -120,16 +120,16 @@ class TestHumanParsingSelection:
         provider = hp.get_human_parsing_provider()
         assert isinstance(provider, hp.LocalSCHPProvider)
 
-    def test_unknown_provider_raises(self, monkeypatch):
+    def test_unknown_provider_falls_back_to_segformer(self, monkeypatch):
+        # A stale .env value (e.g. the removed "fashn") must degrade to the
+        # default SegFormer provider, never break extraction jobs.
         from app.services import human_parsing as hp
-
-        import pytest as _pytest
 
         hp._provider = None
         monkeypatch.setattr(
             hp,
             "get_settings",
-            lambda: Settings(human_parsing_enabled=True, human_parsing_provider="magic"),
+            lambda: Settings(human_parsing_enabled=True, human_parsing_provider="fashn"),
         )
-        with _pytest.raises(ValueError, match="HUMAN_PARSING_PROVIDER"):
-            hp.get_human_parsing_provider()
+        provider = hp.get_human_parsing_provider()
+        assert isinstance(provider, hp.SegFormerHumanParsing)
