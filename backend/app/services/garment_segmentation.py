@@ -770,7 +770,14 @@ class GarmentSegmenter:
             masks = provider.parse(work)
         except Exception as exc:  # noqa: BLE001 - recorded, caller falls back
             self.last_parsing_error_code = type(exc).__name__
-            logger.warning("Human parsing unavailable: %s", self.last_parsing_error_code)
+            # Keep the actual message: a bare class name made production
+            # failures (missing SCHP weights, blocked model download)
+            # impossible to tell apart from logs.
+            logger.warning(
+                "Human parsing unavailable: %s: %s",
+                self.last_parsing_error_code,
+                str(exc)[:300],
+            )
             return None
         selected: Image.Image.Image | None = None
         for label in labels:
