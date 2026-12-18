@@ -58,7 +58,7 @@ x-backend-env: &backend-env
   CLEARBACKDROP_API_URL: ${CLEARBACKDROP_API_URL:-https://clearbackdrop.com/api/v1/remove-background}
   CLEARBACKDROP_MODEL: ${CLEARBACKDROP_MODEL:-fast}
   CLEARBACKDROP_TIMEOUT: ${CLEARBACKDROP_TIMEOUT:-60}
-  HUMAN_PARSING_ENABLED: ${HUMAN_PARSING_ENABLED:-false}
+  HUMAN_PARSING_ENABLED: ${HUMAN_PARSING_ENABLED:-true}
   HUMAN_PARSING_MODEL: ${HUMAN_PARSING_MODEL:-mattmdjaga/segformer_b2_clothes}
   NTFY_SERVER: ${NTFY_SERVER:-}
   NTFY_TOKEN: ${NTFY_TOKEN:-}
@@ -176,7 +176,7 @@ services:
     image: wearmix-backend:latest
     build:
       args:
-        INSTALL_HUMAN_PARSING: ${INSTALL_HUMAN_PARSING:-false}
+        INSTALL_HUMAN_PARSING: ${INSTALL_HUMAN_PARSING:-true}
       context: ./backend
     container_name: wardrobe_image_worker
     restart: unless-stopped

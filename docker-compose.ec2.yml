@@ -63,7 +63,7 @@ x-backend-environment: &backend-environment
   CLEARBACKDROP_API_URL: ${CLEARBACKDROP_API_URL:-https://clearbackdrop.com/api/v1/remove-background}
   CLEARBACKDROP_MODEL: ${CLEARBACKDROP_MODEL:-fast}
   CLEARBACKDROP_TIMEOUT: ${CLEARBACKDROP_TIMEOUT:-60}
-  HUMAN_PARSING_ENABLED: ${HUMAN_PARSING_ENABLED:-false}
+  HUMAN_PARSING_ENABLED: ${HUMAN_PARSING_ENABLED:-true}
   HUMAN_PARSING_MODEL: ${HUMAN_PARSING_MODEL:-mattmdjaga/segformer_b2_clothes}
   NTFY_SERVER: ${NTFY_SERVER:-}
   NTFY_TOKEN: ${NTFY_TOKEN:-}
@@ -151,7 +151,7 @@ services:
     build:
       context: ./backend
       args:
-        INSTALL_HUMAN_PARSING: ${INSTALL_HUMAN_PARSING:-false}
+        INSTALL_HUMAN_PARSING: ${INSTALL_HUMAN_PARSING:-true}
     command: ["arq", "app.workers.image_worker.ImageWorkerSettings"]
     environment: *backend-environment
     volumes:

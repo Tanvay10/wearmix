@@ -417,3 +417,72 @@ def test_parsing_far_smaller_than_polygon_falls_back():
     assert result.method != "human_parsing"
     assert "human_parsing_failed:low_coverage" in result.warnings
     assert result.coverage > 0.2
+
+
+class _HoledParsing:
+    provider_name = "fake-parsing"
+
+    """Parsing masks: dressed torso with a hand-sized hole in the middle."""
+
+    def parse(self, image):
+        w, h = image.size
+        garment = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(garment)
+        draw.rectangle([int(w * 0.10), int(h * 0.10), int(w * 0.90), int(h * 0.90)], fill=255)
+        r = int(w * 0.10)
+        draw.ellipse([w // 2 - r, h // 2 - r, w // 2 + r, h // 2 + r], fill=0)
+        face = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(face).rectangle([int(w * 0.4), 0, int(w * 0.6), int(h * 0.08)], fill=255)
+        return {"upper-clothes": garment, "face": face}
+
+
+def test_parsing_dress_excludes_face_bag_and_skin():
+    parsing = _FakeParsing(
+        {
+            "dress": (0.25, 0.20, 0.75, 0.95),
+            "face": (0.35, 0.0, 0.65, 0.15),
+            "skin": (0.05, 0.30, 0.20, 0.70),
+            "bag": (0.80, 0.45, 1.0, 0.75),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="dress",
+    )
+    assert result.method == "human_parsing"
+    w, h = result.cutout.size
+    # Dress centre kept; bag zone (right edge) excluded from the mask.
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 200
+    assert result.cutout.getpixel((w - 2, h // 2))[3] < 128  # feathered dress edge, no bag pixels
+
+
+def test_inpaint_fills_hand_hole_with_garment_colour():
+    segmenter = GarmentSegmenter(parsing_provider=_HoledParsing())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    w, h = result.cutout.size
+    center = result.cutout.getpixel((w // 2, h // 2))
+    assert center[3] > 250
+    # Filled from the surrounding red shirt, not left as the occluder's pixels.
+    assert center[0] > 120 and center[0] > center[1] + 40
+
+
+def test_face_overlap_from_parsing_is_flagged():
+    parsing = _FakeParsing(
+        {
+            "upper-clothes": (0.09, 0.09, 0.91, 0.90),
+            "face": (0.35, 0.09, 0.65, 0.30),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    assert "face_included" in result.warnings
+    assert result.needs_review

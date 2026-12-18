@@ -378,6 +378,91 @@ def _fill_small_holes(
     return filled
 
 
+def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.05) -> Image.Image.Image:
+    """Fill enclosed interior holes with surrounding garment colour (diffusion).
+
+    Ghost-mannequin finishing: where a hand or phone occluded the garment,
+    the parsing mask has a genuine hole. Filling it by diffusing colour
+    inward from the surrounding garment pixels (deterministic, uses only
+    pixels already present — invents no design, print or pattern) yields the
+    clean standalone presentation. Holes over max_hole_frac of the garment
+    stay open and surface via the coverage/review gates instead.
+    """
+    import numpy as np
+
+    alpha = rgba.split()[3]
+    small_alpha = _small_copy(alpha)
+    width, height = small_alpha.size
+    if width == 0 or height == 0:
+        return rgba
+    px = small_alpha.load()
+    fg_total = sum(1 for y in range(height) for x in range(width) if px[x, y] > 25)
+    if fg_total == 0:
+        return rgba
+
+    exterior = bytearray(width * height)
+    queue: deque[tuple[int, int]] = deque()
+
+    def seed(x: int, y: int) -> None:
+        idx = y * width + x
+        if not exterior[idx] and px[x, y] <= 25:
+            exterior[idx] = 1
+            queue.append((x, y))
+
+    for x in range(width):
+        seed(x, 0)
+        seed(x, height - 1)
+    for y in range(height):
+        seed(0, y)
+        seed(width - 1, y)
+    while queue:
+        cx, cy = queue.popleft()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < width and 0 <= ny < height:
+                nidx = ny * width + nx
+                if not exterior[nidx] and px[nx, ny] <= 25:
+                    exterior[nidx] = 1
+                    queue.append((nx, ny))
+
+    hole_alpha = Image.new("L", (width, height), 0)
+    hpx = hole_alpha.load()
+    for y in range(height):
+        for x in range(width):
+            if not exterior[y * width + x] and px[x, y] <= 25:
+                hpx[x, y] = 255
+    fill_small = Image.new("L", (width, height), 0)
+    fpx = fill_small.load()
+    any_hole = False
+    for comp in _label_components(hole_alpha):
+        if len(comp) <= max_hole_frac * fg_total:
+            any_hole = True
+            for x, y in comp:
+                fpx[x, y] = 255
+    if not any_hole:
+        return rgba
+
+    work = rgba.resize((width, height), Image.Resampling.BICUBIC).convert("RGB")
+    filled = np.array(work).astype(np.float32)
+    hole = np.array(fill_small) > 0
+    for _ in range(160):
+        padded = np.pad(filled, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        avg = (
+            padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]
+        ) / 4.0
+        filled[hole] = avg[hole]
+    fill_img = Image.fromarray(np.clip(filled, 0, 255).astype("uint8")).resize(
+        rgba.size, Image.Resampling.BICUBIC
+    )
+    out_arr = np.array(rgba)
+    hole_full = np.array(fill_small.resize(rgba.size, Image.Resampling.NEAREST)) > 0
+    fill_arr = np.array(fill_img)
+    out_arr[hole_full, 0] = fill_arr[hole_full, 0]
+    out_arr[hole_full, 1] = fill_arr[hole_full, 1]
+    out_arr[hole_full, 2] = fill_arr[hole_full, 2]
+    out_arr[hole_full, 3] = 255
+    return Image.fromarray(out_arr, "RGBA")
+
+
 def _combine_provider_with_polygon(
     provider_alpha: Image.Image.Image, polygon_mask: Image.Image.Image
 ) -> Image.Image.Image:
@@ -419,6 +504,7 @@ class GarmentSegmenter:
         self.last_bg_model_used: str | None = None
         self.last_bg_error_code: str | None = None
         self.last_parsing_error_code: str | None = None
+        self.last_parsing_face_fraction: float = 0.0
 
     def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
@@ -474,6 +560,7 @@ class GarmentSegmenter:
         from app.services.human_parsing import get_human_parsing_provider, labels_for_garment
 
         self.last_parsing_error_code = None
+        self.last_parsing_face_fraction = 0.0
         labels = labels_for_garment(garment_type)
         if labels is None:
             return None
@@ -504,6 +591,15 @@ class GarmentSegmenter:
             return None
         if selected.size != crop.size:
             selected = selected.resize(crop.size, Image.Resampling.BICUBIC)
+        face_mask = masks.get("face")
+        if face_mask is not None:
+            if face_mask.size != crop.size:
+                face_mask = face_mask.resize(crop.size, Image.Resampling.BICUBIC)
+            selected_cov = _coverage(selected)
+            if selected_cov > 0:
+                self.last_parsing_face_fraction = (
+                    _coverage(ImageChops.multiply(face_mask, selected)) / selected_cov
+                )
         if _coverage(selected) < 0.02:
             self.last_parsing_error_code = "low_coverage"
             return None
@@ -582,9 +678,7 @@ class GarmentSegmenter:
                 region = _box_region_mask(
                     crop.size, box_px, source.size, left, top, width, height
                 )
-            mask = _fill_small_holes(
-                _filter_specks(ImageChops.multiply(parsed_mask, region)), region
-            )
+            mask = _filter_specks(ImageChops.multiply(parsed_mask, region))
             method = "human_parsing"
         elif provider_alpha is not None:
             if polygon_mask is not None:
@@ -652,6 +746,8 @@ class GarmentSegmenter:
         rgba = crop.convert("RGBA")
         rgba.putalpha(mask)
         rgba = rgba.crop(bbox)
+        if method == "human_parsing":
+            rgba = _inpaint_garment_holes(rgba)
 
         quality, needs_review = _assess(
             method=method,
@@ -678,6 +774,15 @@ class GarmentSegmenter:
         if method != "crop_fallback" and _significant_component_count(mask) > 2:
             needs_review = True
             warnings.append("fragmented_mask")
+
+        if self.last_parsing_error_code:
+            # Parsing was expected for this garment type but unavailable or
+            # empty — the fallback path is lower confidence, so say so.
+            needs_review = True
+
+        if method == "human_parsing" and self.last_parsing_face_fraction > 0.01:
+            needs_review = True
+            warnings.append("face_included")
 
         result = SegmentationResult(
             cutout=rgba,
