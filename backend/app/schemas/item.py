@@ -127,6 +127,7 @@ class ItemResponse(ItemBase):
     source_image_path: str | None = None
     crop_image_path: str | None = None
     cutout_image_path: str | None = None
+    product_photo_path: str | None = None
     extraction: dict | None = None
     image_review_required: bool = False
     tags: dict = Field(default_factory=dict)
@@ -185,6 +186,27 @@ class ItemResponse(ItemBase):
     @property
     def cutout_url(self) -> str | None:
         return sign_optional(self.cutout_image_path)
+
+    @computed_field
+    @property
+    def quality_status(self) -> str:
+        """SUCCESS / NEEDS_RETRY / FAILED derived from processing state.
+
+        Errors are failed (original upload preserved, retry via re-extract);
+        in-flight or review-flagged extractions need retry/review; only a
+        ready, unflagged extraction counts as success — a white background
+        alone never does.
+        """
+        if self.status == "error":
+            return "failed"
+        if self.status == "processing" or self.image_review_required:
+            return "needs_retry"
+        return "success"
+
+    @computed_field
+    @property
+    def product_photo_url(self) -> str | None:
+        return sign_optional(self.product_photo_path)
 
     @computed_field
     @property
@@ -264,6 +286,7 @@ class ItemFilterFields(BaseModel):
     needs_wash: bool | None = None
     is_archived: bool = False
     search: str | None = None
+    pattern: str | None = None
 
 
 class ItemFilter(ItemFilterFields):

@@ -79,5 +79,48 @@
     "bullet3": "Sélectionnez ces vêtements et ajoutez votre propre photo en pied",
     "bullet4": "Essayez le tout virtuellement, ensemble, avant de dépenser",
     "cta": "Retour au tableau de bord"
+  },
+  "beforeBuy": {
+    "eyebrow": "Avant d'acheter",
+    "title": "Voyez le rendu sur vous avant d'acheter.",
+    "subtitle": "Essayez une pièce de votre garde-robe — ou un produit trouvé — sur votre propre photo.",
+    "personTitle": "Votre photo",
+    "personHint": "Corps entier recommandé · face à la caméra · bon éclairage · peu d'obstructions · une seule personne.",
+    "uploadPerson": "Télécharger votre photo",
+    "replacePerson": "Remplacer",
+    "garmentTitle": "Vêtement",
+    "fromWardrobe": "Depuis votre garde-robe",
+    "uploadGarment": "Télécharger une photo produit",
+    "replaceGarment": "Remplacer le vêtement",
+    "category": "Catégorie du vêtement",
+    "consentLabel": "Je confirme qu'il s'agit de ma photo (ou que j'ai l'autorisation) et je consens à son traitement pour l'essayage virtuel.",
+    "tryOn": "Essayer",
+    "tryingOn": "Création de votre aperçu…",
+    "resultTitle": "Résultat d'essayage",
+    "personPhoto": "Vous",
+    "garmentPhoto": "Vêtement",
+    "resultPhoto": "Résultat d'essayage",
+    "saveResult": "Enregistrer dans la garde-robe",
+    "saved": "Enregistré dans votre garde-robe",
+    "retry": "Réessayer",
+    "deleteResult": "Supprimer",
+    "historyTitle": "Historique",
+    "noHistory": "Aucun essayage pour le moment.",
+    "providerDisabled": "L'essayage virtuel n'est pas encore activé",
+    "providerDisabledHint": "Cette fonctionnalité nécessite un fournisseur configuré. Vous pouvez préparer vos photos ci-dessus.",
+    "tryFailed": "Impossible de lancer l'essayage. Veuillez réessayer.",
+    "uploadFailed": "Impossible de télécharger cette photo.",
+    "unsupportedCategory": "L'essayage virtuel ne prend pas encore en charge cette catégorie — essayez les hauts, les bas ou les robes.",
+    "aiPreviewNote": "Aperçu généré par IA — les couleurs et la coupe peuvent différer de la réalité. Ne sert pas de guide des tailles.",
+    "categories": {
+      "tops": "Hauts",
+      "bottoms": "Bas",
+      "onePieces": "Robes & combinaisons"
+    }
+  },
+  "beforeBuyCard": {
+    "title": "Avant d'acheter — Essayage virtuel",
+    "description": "Voyez le rendu d'un vêtement sur vous avant de l'acheter.",
+    "cta": "Essayer"
   }
 }

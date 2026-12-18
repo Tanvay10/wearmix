@@ -90,6 +90,7 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { itemTitle } from '@/lib/item-title';
 import { ItemUsage } from '@/components/item-usage';
+import { ProductImagePanel } from '@/components/product-image-panel';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -878,6 +879,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   )}
 
                   <ItemUsage itemId={item.id} />
+
+                  {item.status === 'ready' && <ProductImagePanel item={item} />}
 
                   {/* AI Analysis */}
                   {(hasAiTags || item.ai_description) && item.status === 'ready' && (

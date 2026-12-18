@@ -28,21 +28,21 @@ GARMENT_CLASS_LABELS: dict[str, frozenset[str]] = {
     "trousers": frozenset({"pants"}),
     "jeans": frozenset({"pants"}),
     "shorts": frozenset({"shorts", "pants"}),
-    "shirt": frozenset({"upper-clothes"}),
-    "t-shirt": frozenset({"upper-clothes"}),
-    "blouse": frozenset({"upper-clothes"}),
-    "top": frozenset({"upper-clothes"}),
-    "sweater": frozenset({"upper-clothes"}),
-    "hoodie": frozenset({"upper-clothes"}),
-    "jacket": frozenset({"upper-clothes"}),
-    "coat": frozenset({"upper-clothes"}),
-    "blazer": frozenset({"upper-clothes"}),
-    "cardigan": frozenset({"upper-clothes"}),
-    "vest": frozenset({"upper-clothes"}),
-    "shoes": frozenset({"shoes", "left-shoe", "right-shoe"}),
-    "sneakers": frozenset({"shoes", "left-shoe", "right-shoe"}),
-    "boots": frozenset({"shoes", "left-shoe", "right-shoe"}),
-    "sandals": frozenset({"shoes", "left-shoe", "right-shoe"}),
+    "shirt": frozenset({"upper-clothes", "top"}),
+    "t-shirt": frozenset({"upper-clothes", "top"}),
+    "blouse": frozenset({"upper-clothes", "top"}),
+    "top": frozenset({"upper-clothes", "top"}),
+    "sweater": frozenset({"upper-clothes", "top"}),
+    "hoodie": frozenset({"upper-clothes", "top"}),
+    "jacket": frozenset({"upper-clothes", "top"}),
+    "coat": frozenset({"upper-clothes", "top"}),
+    "blazer": frozenset({"upper-clothes", "top"}),
+    "cardigan": frozenset({"upper-clothes", "top"}),
+    "vest": frozenset({"upper-clothes", "top"}),
+    "shoes": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
+    "sneakers": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
+    "boots": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
+    "sandals": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
     "hat": frozenset({"hat"}),
     "cap": frozenset({"hat"}),
     "bag": frozenset({"bag"}),
@@ -119,22 +119,90 @@ class SegFormerHumanParsing:
         return masks
 
 
-_provider: SegFormerHumanParsing | None = None
+def _persist_hf_home() -> None:
+    """Point the HF cache at the persistent models volume when available."""
+    import os
+
+    models_dir = os.path.join(os.environ.get("REMBG_HOME", "/opt/rembg"), "models")
+    if os.path.isdir(models_dir) and os.access(models_dir, os.W_OK):
+        os.environ.setdefault("HF_HOME", os.path.join(models_dir, ".hf-cache"))
+
+
+class FashnHumanParsing:
+    """FASHN SegFormer-B4 human parser (18 classes), lazy singleton per process.
+
+    Heavier than the SegFormer clothes B2 default (~244MB weights, B4
+    encoder) — selected deliberately via HUMAN_PARSING_PROVIDER=fashn after
+    benchmarking on the target host. License inherits NVIDIA's SegFormer
+    source license; review before commercial deployment.
+    """
+
+    provider_name = "fashn-human-parser"
+
+    def __init__(self):
+        self._parser = None
+        self._lock = threading.Lock()
+
+    def _load(self):
+        if self._parser is None:
+            with self._lock:
+                if self._parser is None:
+                    _persist_hf_home()
+                    try:
+                        import torch
+
+                        torch.set_num_threads(1)
+                    except Exception:  # noqa: BLE001 - package manages its own runtime
+                        pass
+                    from fashn_human_parser import FashnHumanParser
+
+                    self._parser = FashnHumanParser()
+                    logger.info("Initialized FASHN human parser")
+        return self._parser
+
+    def parse(self, image: Image.Image) -> dict[str, Image.Image]:
+        """Return label-name -> binary mask at the input image size."""
+        import numpy as np
+        from fashn_human_parser import IDS_TO_LABELS
+
+        seg = np.asarray(self._load().predict(image))
+        masks: dict[str, Image.Image] = {}
+        for idx, name in IDS_TO_LABELS.items():
+            key = normalize_label(str(name))
+            arr = (seg == int(idx)).astype("uint8") * 255
+            mask = Image.fromarray(arr, mode="L")
+            if mask.size != image.size:
+                mask = mask.resize(image.size, Image.Resampling.BICUBIC)
+            masks[key] = mask
+        return masks
+
+
+_provider: SegFormerHumanParsing | FashnHumanParsing | None = None
 _provider_lock = threading.Lock()
 
 
-def get_human_parsing_provider() -> SegFormerHumanParsing | None:
+def get_human_parsing_provider() -> SegFormerHumanParsing | FashnHumanParsing | None:
     """The process-wide parsing provider, or None when the feature is off.
 
     Disabled-by-default: enabling it pulls torch + model weights into the
-    image worker, which must be a deliberate deployment choice.
+    image worker, which must be a deliberate deployment choice. The provider
+    kind is fixed by HUMAN_PARSING_PROVIDER ("segformer" | "fashn") and
+    never switched at runtime.
     """
     global _provider
-    if not get_settings().human_parsing_enabled:
+    settings = get_settings()
+    if not settings.human_parsing_enabled:
         return None
+    kind = (settings.human_parsing_provider or "segformer").lower()
+    if kind == "local":  # spec alias: HUMAN_PARSER_PROVIDER=local
+        kind = "segformer"
+    if kind not in ("segformer", "fashn"):
+        raise ValueError(
+            f"Unknown HUMAN_PARSING_PROVIDER: {kind!r}. Use 'segformer' or 'fashn'."
+        )
     if _provider is not None:
         return _provider
     with _provider_lock:
         if _provider is None:
-            _provider = SegFormerHumanParsing()
+            _provider = FashnHumanParsing() if kind == "fashn" else SegFormerHumanParsing()
         return _provider

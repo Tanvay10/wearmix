@@ -532,10 +532,10 @@ async def suggest_outfit_options(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
-            # Generate only the first requested look. The UI can request another
-            # on demand, avoiding three paid completions for every click.
-            count=1,
-            single_outfit=True,
+            # Three suggestions by default (the prompt asks for exactly 3
+            # looks; local mode generates them without paid calls).
+            count=3,
+            single_outfit=False,
             mood=request.mood,
             destination=request.destination,
             style_preference=request.style_preference,

@@ -455,5 +455,30 @@
   "favoriteAdded": "已加入收藏",
   "favoriteRemoved": "已取消收藏",
   "favoriteError": "更新收藏失败",
-  "garmentFallback": "衣物"
+  "garmentFallback": "衣物",
+  "productImage": {
+    "title": "产品照片",
+    "subtitle": "这件衣物的 AI 生成影棚照片。始终保留您的原始抠图。",
+    "generate": "生成产品照片",
+    "regenerate": "重新生成",
+    "generating": "正在生成产品照片…",
+    "failed": "产品照片生成失败。您的原图未更改。",
+    "generateFailed": "无法生成产品照片",
+    "useAsWardrobeImage": "设为衣橱图片",
+    "activeDisplay": "衣橱图片",
+    "activated": "已设为衣橱图片",
+    "needsCutout": "需要先生成透明抠图。",
+    "sourceUnclear": "此抠图太不清晰，无法可靠生成照片。",
+    "monthlyLimit": "已达到每月产品照片上限",
+    "globalLimit": "已达到每日产品照片上限",
+    "disabled": "AI 产品摄影未启用",
+    "quotaExhausted": "邀请好友解锁更多 AI 功能",
+    "originalCutout": "原图",
+    "generatedPhoto": "AI 产品照片",
+    "tryOnGarment": "试穿"
+  },
+  "colorFilterLabel": "颜色筛选",
+  "allColors": "全部颜色",
+  "patternFilterLabel": "图案筛选",
+  "allPatterns": "全部图案"
 }

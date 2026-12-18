@@ -486,3 +486,124 @@ def test_face_overlap_from_parsing_is_flagged():
     assert result.method == "human_parsing"
     assert "face_included" in result.warnings
     assert result.needs_review
+
+
+def test_bowtie_polygon_centre_is_filled():
+    # A self-intersecting (bowtie) outline fills with a carved-out centre
+    # under the even-odd rule; the hull repair must restore the middle.
+    segmenter = GarmentSegmenter(bg_provider=_RectProvider())
+    polygon = [(0.30, 0.16), (0.66, 0.40), (0.66, 0.16), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+    w, h = result.cutout.size
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 200
+
+
+class _BigHoleParsing:
+    provider_name = "fake-parsing"
+
+    """Upper-clothes rect with a hand-sized hole (occluder over the torso)."""
+
+    def parse(self, image):
+        w, h = image.size
+        garment = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(garment)
+        draw.rectangle([int(w * 0.10), int(h * 0.10), int(w * 0.90), int(h * 0.90)], fill=255)
+        r = int(w * 0.14)
+        draw.ellipse([w // 2 - r, h // 2 - r, w // 2 + r, h // 2 + r], fill=0)
+        return {"upper-clothes": garment}
+
+
+def test_hand_sized_hole_filled_with_garment_colour():
+    segmenter = GarmentSegmenter(parsing_provider=_BigHoleParsing())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    w, h = result.cutout.size
+    center = result.cutout.getpixel((w // 2, h // 2))
+    assert center[3] > 250
+    assert center[0] > 120 and center[0] > center[1] + 40
+
+
+def test_hat_excludes_forehead_and_hair():
+    parsing = _FakeParsing(
+        {
+            "hat": (0.20, 0.02, 0.80, 0.45),
+            "face": (0.40, 0.40, 0.60, 0.75),
+            "hair": (0.15, 0.35, 0.85, 0.55),
+        }
+    )
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="hat",
+    )
+    assert result.method == "human_parsing"
+    # Trimmed at the brim (face/hair subtracted), not down to the face bottom.
+    assert result.cutout.size[1] < 80
+    assert "face_included" in result.warnings
+
+
+def test_two_fragment_torso_is_flagged():
+    parsing = _FakeParsing(
+        {
+            "upper-clothes": (0.10, 0.10, 0.42, 0.90),
+        }
+    )
+
+    class _TwoBars:
+        provider_name = "fake-parsing"
+
+        def parse(self, image):
+            w, h = image.size
+            out = {}
+            mask = Image.new("L", (w, h), 0)
+            draw = ImageDraw.Draw(mask)
+            draw.rectangle([int(w * 0.10), int(h * 0.10), int(w * 0.42), int(h * 0.90)], fill=255)
+            draw.rectangle([int(w * 0.58), int(h * 0.10), int(w * 0.90), int(h * 0.90)], fill=255)
+            out["upper-clothes"] = mask
+            return out
+
+    segmenter = GarmentSegmenter(parsing_provider=_TwoBars())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="sweater",
+    )
+    assert result.method == "human_parsing"
+    assert result.needs_review
+    assert "fragmented_mask" in result.warnings
+
+
+def test_parsing_polygon_low_capture_falls_back_to_box():
+    # Parser found the garment across the crop; the traced polygon is a
+    # small quad over one corner. The box must take over as the fence.
+    parsing = _FakeParsing({"upper-clothes": (0.10, 0.10, 0.90, 0.90)})
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    polygon = [(0.30, 0.16), (0.45, 0.16), (0.45, 0.30), (0.30, 0.30)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon,
+        confidence=0.9, garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    assert "polygon_low_capture" in result.warnings
+    assert result.needs_review
+    assert result.coverage > 0.4
+
+
+def test_polygon_clipping_parsed_garment_is_flagged():
+    # Parser found the garment across the crop; the traced polygon covers
+    # only its left portion (slant-cut waistband in real detections). The
+    # fence must not silently amputate — flag for review instead.
+    parsing = _FakeParsing({"upper-clothes": (0.10, 0.10, 0.90, 0.90)})
+    segmenter = GarmentSegmenter(parsing_provider=parsing)
+    polygon = [(0.30, 0.16), (0.52, 0.16), (0.52, 0.40), (0.30, 0.40)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon,
+        confidence=0.9, garment_type="shirt",
+    )
+    assert result.method == "human_parsing"
+    assert "polygon_clipped_garment" in result.warnings
+    assert result.needs_review

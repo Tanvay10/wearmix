@@ -455,5 +455,30 @@
   "favoriteAdded": "已加入最愛",
   "favoriteRemoved": "已移除最愛",
   "favoriteError": "更新最愛失敗",
-  "garmentFallback": "衣物"
+  "garmentFallback": "衣物",
+  "productImage": {
+    "title": "產品照片",
+    "subtitle": "這件衣物的 AI 生成攝影棚照片。始終保留您的原始去背圖。",
+    "generate": "生成產品照片",
+    "regenerate": "重新生成",
+    "generating": "正在生成產品照片…",
+    "failed": "產品照片生成失敗。您的原圖未更改。",
+    "generateFailed": "無法生成產品照片",
+    "useAsWardrobeImage": "設為衣櫥圖片",
+    "activeDisplay": "衣櫥圖片",
+    "activated": "已設為衣櫥圖片",
+    "needsCutout": "需要先產生透明去背圖。",
+    "sourceUnclear": "此去背圖太不清楚，無法可靠產生照片。",
+    "monthlyLimit": "已達到每月產品照片上限",
+    "globalLimit": "已達到每日產品照片上限",
+    "disabled": "AI 產品攝影未啟用",
+    "quotaExhausted": "邀請好友解鎖更多 AI 功能",
+    "originalCutout": "原圖",
+    "generatedPhoto": "AI 產品照片",
+    "tryOnGarment": "試穿"
+  },
+  "colorFilterLabel": "顏色篩選",
+  "allColors": "全部顏色",
+  "patternFilterLabel": "圖案篩選",
+  "allPatterns": "全部圖案"
 }

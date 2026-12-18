@@ -455,5 +455,30 @@
   "favoriteAdded": "Ajouté aux favoris",
   "favoriteRemoved": "Retiré des favoris",
   "favoriteError": "Impossible de mettre à jour le favori",
-  "garmentFallback": "Vêtement"
+  "garmentFallback": "Vêtement",
+  "productImage": {
+    "title": "Photo produit",
+    "subtitle": "Photo studio générée par IA de ce vêtement. Votre détourage d'origine est toujours conservé.",
+    "generate": "Générer la photo produit",
+    "regenerate": "Régénérer",
+    "generating": "Création de la photo produit…",
+    "failed": "Échec de la génération. Votre image d'origine est inchangée.",
+    "generateFailed": "Impossible de générer la photo produit",
+    "useAsWardrobeImage": "Utiliser comme image de garde-robe",
+    "activeDisplay": "Image de garde-robe",
+    "activated": "Définie comme image de garde-robe",
+    "needsCutout": "Un détourage transparent est d'abord nécessaire.",
+    "sourceUnclear": "Cette extraction est trop floue pour une photo fiable.",
+    "monthlyLimit": "Limite mensuelle de photos produit atteinte",
+    "globalLimit": "Limite quotidienne de photos produit atteinte",
+    "disabled": "La photographie produit IA n'est pas activée",
+    "quotaExhausted": "Invitez un ami pour débloquer plus de fonctionnalités IA",
+    "originalCutout": "Original",
+    "generatedPhoto": "Photo produit IA",
+    "tryOnGarment": "Essayer"
+  },
+  "colorFilterLabel": "Filtre couleur",
+  "allColors": "Toutes les couleurs",
+  "patternFilterLabel": "Filtre motif",
+  "allPatterns": "Tous les motifs"
 }

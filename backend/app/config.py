@@ -236,7 +236,40 @@ class Settings(BaseSettings):
     # a fallback, never the garment separator.
     human_parsing_enabled: bool = Field(default=False)
     human_parsing_model: str = Field(default="mattmdjaga/segformer_b2_clothes")
+    # "segformer" (mattmdjaga clothes B2, lighter) or "fashn" (FASHN B4,
+    # heavier but finer classes). Selected once; never switched at runtime.
+    human_parsing_provider: str = Field(default="segformer")
     human_parsing_max_side: int = Field(default=512, ge=128, le=1024)
+
+    # Product images are produced locally (segmentation + normalization);
+    # there is no paid generation provider anymore. "local" registers the
+    # existing normalized preview instantly; anything else is disabled.
+    # Caps of 0 mean unlimited local processing.
+    product_image_provider: str = Field(default="local")  # "local" | "disabled"
+    gemini_image_model: str = Field(default="disabled")  # legacy name; unused
+    product_image_estimate_inr: float = Field(default=0.0, ge=0)
+    max_product_images_per_user_per_month: int = Field(default=0, ge=0)
+    max_product_images_global_per_day: int = Field(default=0, ge=0)
+
+    # Local-first processing flags (informational; product images are
+    # produced locally by segmentation+normalization, never by generation).
+    image_processing_mode: str = Field(default="local")
+    image_generation_enabled: bool = Field(default=False)
+
+    # Virtual try-on (Before You Buy): separate config + cost gate, disabled
+    # by default. The only supported provider is the remote FASHN API;
+    # local diffusion inference needs ~8GB VRAM and is not attempted here.
+    virtual_tryon_provider: str = Field(default="leffa")  # "leffa" | "disabled"
+    vton_enabled: bool = Field(default=False)
+    # Leffa runs in the separate profile-gated vton-gpu service; the backend
+    # only ever talks to it over HTTP. Device/model path apply THERE.
+    vton_service_url: str = Field(default="http://vton-gpu:8000")
+    vton_device: str = Field(default="cpu")
+    vton_model_path: str = Field(default="")
+    vton_max_concurrency: int = Field(default=1, ge=1)
+    virtual_tryon_monthly_limit: int = Field(default=20, ge=0)  # 0 = unlimited
+    virtual_tryon_daily_limit: int = Field(default=3, ge=0)  # 0 = unlimited
+    virtual_tryon_job_timeout: int = Field(default=300, ge=1)
 
     @property
     def effective_ai_vision_enabled(self) -> bool:

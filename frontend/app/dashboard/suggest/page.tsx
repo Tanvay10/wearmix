@@ -640,8 +640,8 @@ function SuggestContent() {
       }
 
       const result = await api.post<Outfit[]>('/outfits/suggest-options', request);
-      // One matching outfit per request — no multi-option choice in the UI.
-      const single = result.slice(0, 1);
+      // Three suggestions by default; tabs switch between them.
+      const single = result;
       setOutfits(single);
       setActiveOptionIndex(0);
       return single;

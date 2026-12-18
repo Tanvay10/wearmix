@@ -455,5 +455,30 @@
   "favoriteAdded": "Aggiunto ai preferiti",
   "favoriteRemoved": "Rimosso dai preferiti",
   "favoriteError": "Impossibile aggiornare il preferito",
-  "garmentFallback": "Capo"
+  "garmentFallback": "Capo",
+  "productImage": {
+    "title": "Foto prodotto",
+    "subtitle": "Foto in studio generata dall'IA di questo capo. Il ritaglio originale è sempre conservato.",
+    "generate": "Genera foto prodotto",
+    "regenerate": "Rigenera",
+    "generating": "Creazione della foto prodotto…",
+    "failed": "Generazione della foto prodotto non riuscita. L'immagine originale è invariata.",
+    "generateFailed": "Impossibile generare la foto prodotto",
+    "useAsWardrobeImage": "Usa come immagine guardaroba",
+    "activeDisplay": "Immagine guardaroba",
+    "activated": "Impostata come immagine guardaroba",
+    "needsCutout": "Prima serve un ritaglio trasparente.",
+    "sourceUnclear": "Questo ritaglio è troppo poco chiaro per una foto affidabile.",
+    "monthlyLimit": "Limite mensile di foto prodotto raggiunto",
+    "globalLimit": "Limite giornaliero di foto prodotto raggiunto",
+    "disabled": "La fotografia prodotto IA non è attiva",
+    "quotaExhausted": "Invita un amico per sbloccare altre funzioni IA",
+    "originalCutout": "Originale",
+    "generatedPhoto": "Foto prodotto IA",
+    "tryOnGarment": "Provalo"
+  },
+  "colorFilterLabel": "Filtro colore",
+  "allColors": "Tutti i colori",
+  "patternFilterLabel": "Filtro fantasia",
+  "allPatterns": "Tutte le fantasie"
 }

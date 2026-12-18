@@ -17,6 +17,8 @@ from app.models.ai_analysis_cache import AIAnalysisCache
 from app.models.item_embedding import ItemEmbedding
 from app.models.cloudinary_asset import CloudinaryAsset
 from app.models.storage_cleanup import StorageCleanupJob
+from app.models.product_photo import ProductImageGeneration
+from app.models.virtual_tryon import VirtualTryOnJob
 from app.models.beta import BetaCapacity, BetaFeedback, BetaInvitation, BetaUsageEvent
 from app.models.email_verification import EmailVerificationToken
 from app.models.password_reset import PasswordResetToken

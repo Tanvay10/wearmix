@@ -53,6 +53,8 @@ export interface Item {
   ai_started_at?: string | null;
   processing_kind?: 'background_removal' | 'rotate' | 'garment_extraction' | null;
   cutout_url?: string | null;
+  product_photo_path?: string | null;
+  product_photo_url?: string | null;
   crop_url?: string | null;
   extraction?: {
     method?: string;
@@ -150,6 +152,7 @@ export interface ItemFilter {
   needs_wash?: boolean;
   is_archived?: boolean;
   search?: string;
+  pattern?: string;
   sort_by?: string;
   sort_order?: 'asc' | 'desc';
   ids?: string;
@@ -453,4 +456,50 @@ export interface GeneratePairingsRequest {
 export interface GeneratePairingsResponse {
   generated: number;
   pairings: Pairing[];
+}
+
+export interface ProductImageGeneration {
+  id: string;
+  item_id: string;
+  user_id: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  photography_style: string;
+  source_hash: string;
+  bg_provider?: string | null;
+  bg_model?: string | null;
+  generation_provider: string;
+  generation_model: string;
+  prompt_version: string;
+  generated_image_path?: string | null;
+  generated_image_url?: string | null;
+  input_width?: number | null;
+  input_height?: number | null;
+  output_width?: number | null;
+  output_height?: number | null;
+  estimated_cost_inr?: number | null;
+  error_code?: string | null;
+  error_message?: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string | null;
+  reused?: boolean;
+}
+
+export interface TryOnJob {
+  id: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  category?: string | null;
+  person_image_url?: string | null;
+  garment_image_url?: string | null;
+  result_image_url?: string | null;
+  error_code?: string | null;
+  provider?: string | null;
+  created_at: string;
+  updated_at: string;
+  reused?: boolean;
+}
+
+export interface UploadedTryOnPhoto {
+  path: string;
+  url?: string | null;
 }

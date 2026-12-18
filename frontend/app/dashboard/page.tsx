@@ -624,6 +624,21 @@ export default function DashboardPage() {
 
       <InviteFriendBanner />
 
+      <Card className="border-primary/20 bg-gradient-to-r from-primary/10 to-transparent">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
+          <div>
+            <p className="font-serif text-lg font-semibold">{t('beforeBuyCard.title')}</p>
+            <p className="text-sm text-muted-foreground">{t('beforeBuyCard.description')}</p>
+          </div>
+          <Button asChild>
+            <Link href="/dashboard/before-buy">
+              <Sparkles className="mr-2 h-4 w-4" />
+              {t('beforeBuyCard.cta')}
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(250px,.65fr)] lg:items-stretch">
         <StyleHero />
         <WeatherCard />

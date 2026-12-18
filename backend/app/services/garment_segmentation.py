@@ -79,6 +79,49 @@ def _padded_box(image_size: tuple[int, int], left: float, top: float, width: flo
     )
 
 
+def _segments_cross(p1, p2, p3, p4) -> bool:
+    def orient(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    d1, d2 = orient(p3, p4, p1), orient(p3, p4, p2)
+    d3, d4 = orient(p1, p2, p3), orient(p1, p2, p4)
+    return d1 != 0 and d2 != 0 and d3 != 0 and d4 != 0 and (d1 > 0) != (d2 > 0) and (d3 > 0) != (d4 > 0)
+
+
+def _polygon_self_intersects(points) -> bool:
+    n = len(points)
+    for i in range(n):
+        a, b = points[i], points[(i + 1) % n]
+        for j in range(i + 1, n):
+            if abs(i - j) <= 1 or (i == 0 and j == n - 1):
+                continue
+            c, d = points[j], points[(j + 1) % n]
+            if _segments_cross(a, b, c, d):
+                return True
+    return False
+
+
+def _convex_hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 1:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower = []
+    for pt in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], pt) <= 0:
+            lower.pop()
+        lower.append(pt)
+    upper = []
+    for pt in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], pt) <= 0:
+            upper.pop()
+        upper.append(pt)
+    return lower[:-1] + upper[:-1]
+
+
 def _mask_from_polygon(
     size: tuple[int, int],
     crop_box: tuple[int, int, int, int],
@@ -301,6 +344,47 @@ def _filter_specks(mask: Image.Image.Image) -> Image.Image.Image:
     return ImageChops.multiply(mask, keep.resize(mask.size, Image.Resampling.NEAREST))
 
 
+def _close_gaps(mask: Image.Image.Image, region_mask: Image.Image.Image) -> Image.Image.Image:
+    """Morphological closing (dilate then erode) clipped to the region.
+
+    Bridges narrow background-classified seams (zipper lines, shadow creases)
+    that split one garment into fragments, without expanding past the
+    garment boundary. Wide genuine gaps (between pant legs, arm/torso) are
+    far wider than the kernel and stay open.
+    """
+    kernel = min(31, max(5, (min(mask.size) // 20) | 1))
+    closed = mask.filter(ImageFilter.MaxFilter(kernel)).filter(ImageFilter.MinFilter(kernel))
+    return ImageChops.multiply(ImageChops.lighter(mask, closed), region_mask)
+
+
+def _subtract_labels(mask: Image.Image.Image, *label_masks: Image.Image.Image | None) -> Image.Image.Image:
+    """Remove face/hair label pixels (slightly dilated) from a garment mask.
+
+    Parsing sometimes bleeds hat into hair or a collar into the chin. Those
+    label masks are semantic (not skin-colour heuristics), so subtracting
+    them only removes pixels the parser itself called face/hair. The
+    face-overlap quality gate still flags the extraction for review when
+    the overlap was substantial.
+    """
+    combined: Image.Image.Image | None = None
+    for label_mask in label_masks:
+        if label_mask is None:
+            continue
+        combined = label_mask if combined is None else ImageChops.lighter(combined, label_mask)
+    if combined is None:
+        return mask
+    if _coverage(mask) <= 0:
+        return mask
+    dilated = combined.filter(ImageFilter.MaxFilter(5))
+    return ImageChops.multiply(mask, dilated.point(lambda v: 255 - v))
+
+
+_TORSO_TYPES = frozenset(
+    {"shirt", "t-shirt", "sweater", "hoodie", "jacket", "coat", "blazer",
+     "cardigan", "vest", "blouse", "top", "dress"}
+)
+
+
 def _significant_component_count(mask: Image.Image.Image) -> int:
     """Components worth noticing: each at least 1% of the foreground area."""
     small = _small_copy(mask)
@@ -378,15 +462,16 @@ def _fill_small_holes(
     return filled
 
 
-def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.05) -> Image.Image.Image:
-    """Fill enclosed interior holes with surrounding garment colour (diffusion).
+def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.15) -> tuple[Image.Image.Image, float]:
+    """Fill enclosed interior holes with the surrounding garment's median colour.
 
     Ghost-mannequin finishing: where a hand or phone occluded the garment,
-    the parsing mask has a genuine hole. Filling it by diffusing colour
-    inward from the surrounding garment pixels (deterministic, uses only
-    pixels already present — invents no design, print or pattern) yields the
-    clean standalone presentation. Holes over max_hole_frac of the garment
-    stay open and surface via the coverage/review gates instead.
+    the parsing mask has a genuine hole. Each hole up to max_hole_frac of the
+    foreground is filled with the median colour of the garment pixels
+    immediately surrounding it — deterministic, uses only pixels already in
+    the garment, invents no design, print or pattern. Larger voids stay open
+    (clean ghost openings) and are reported via the returned remaining-hole
+    fraction for the review gate.
     """
     import numpy as np
 
@@ -394,11 +479,11 @@ def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.05)
     small_alpha = _small_copy(alpha)
     width, height = small_alpha.size
     if width == 0 or height == 0:
-        return rgba
+        return rgba, 0.0
     px = small_alpha.load()
     fg_total = sum(1 for y in range(height) for x in range(width) if px[x, y] > 25)
     if fg_total == 0:
-        return rgba
+        return rgba, 1.0
 
     exterior = bytearray(width * height)
     queue: deque[tuple[int, int]] = deque()
@@ -432,35 +517,45 @@ def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.05)
                 hpx[x, y] = 255
     fill_small = Image.new("L", (width, height), 0)
     fpx = fill_small.load()
-    any_hole = False
+    kept_comps: list[list[tuple[int, int]]] = []
+    total_hole_px = 0
     for comp in _label_components(hole_alpha):
+        total_hole_px += len(comp)
         if len(comp) <= max_hole_frac * fg_total:
-            any_hole = True
+            kept_comps.append(comp)
             for x, y in comp:
                 fpx[x, y] = 255
-    if not any_hole:
-        return rgba
+    remaining_frac = max(0.0, (total_hole_px - sum(len(c) for c in kept_comps)) / fg_total)
+    if not kept_comps:
+        return rgba, remaining_frac
 
-    work = rgba.resize((width, height), Image.Resampling.BICUBIC).convert("RGB")
-    filled = np.array(work).astype(np.float32)
-    hole = np.array(fill_small) > 0
-    for _ in range(160):
-        padded = np.pad(filled, ((1, 1), (1, 1), (0, 0)), mode="edge")
-        avg = (
-            padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]
-        ) / 4.0
-        filled[hole] = avg[hole]
-    fill_img = Image.fromarray(np.clip(filled, 0, 255).astype("uint8")).resize(
-        rgba.size, Image.Resampling.BICUBIC
+    small_rgb = np.array(
+        rgba.resize((width, height), Image.Resampling.BICUBIC).convert("RGB")
     )
-    out_arr = np.array(rgba)
+    fill_color = Image.new("RGB", (width, height), (0, 0, 0))
+    fcpx = fill_color.load()
+    for comp in kept_comps:
+        ring = [
+            small_rgb[ny, nx]
+            for x, y in comp
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+            if 0 <= nx < width and 0 <= ny < height and px[nx, ny] > 25
+        ]
+        if not ring:
+            continue
+        median = np.median(np.array(ring), axis=0).astype(np.uint8)
+        for x, y in comp:
+            fcpx[x, y] = (int(median[0]), int(median[1]), int(median[2]))
+    fill_color = fill_color.filter(ImageFilter.GaussianBlur(1))
+    out = rgba.copy()
+    out_arr = np.array(out)
     hole_full = np.array(fill_small.resize(rgba.size, Image.Resampling.NEAREST)) > 0
-    fill_arr = np.array(fill_img)
+    fill_arr = np.array(fill_color.resize(rgba.size, Image.Resampling.BICUBIC))
     out_arr[hole_full, 0] = fill_arr[hole_full, 0]
     out_arr[hole_full, 1] = fill_arr[hole_full, 1]
     out_arr[hole_full, 2] = fill_arr[hole_full, 2]
     out_arr[hole_full, 3] = 255
-    return Image.fromarray(out_arr, "RGBA")
+    return Image.fromarray(out_arr, "RGBA"), remaining_frac
 
 
 def _combine_provider_with_polygon(
@@ -505,6 +600,8 @@ class GarmentSegmenter:
         self.last_bg_error_code: str | None = None
         self.last_parsing_error_code: str | None = None
         self.last_parsing_face_fraction: float = 0.0
+        self._parsing_face_mask: Image.Image.Image | None = None
+        self._parsing_hair_mask: Image.Image.Image | None = None
 
     def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
@@ -561,6 +658,8 @@ class GarmentSegmenter:
 
         self.last_parsing_error_code = None
         self.last_parsing_face_fraction = 0.0
+        self._parsing_face_mask = None
+        self._parsing_hair_mask = None
         labels = labels_for_garment(garment_type)
         if labels is None:
             return None
@@ -595,11 +694,19 @@ class GarmentSegmenter:
         if face_mask is not None:
             if face_mask.size != crop.size:
                 face_mask = face_mask.resize(crop.size, Image.Resampling.BICUBIC)
+            self._parsing_face_mask = face_mask
             selected_cov = _coverage(selected)
             if selected_cov > 0:
                 self.last_parsing_face_fraction = (
                     _coverage(ImageChops.multiply(face_mask, selected)) / selected_cov
                 )
+        hair_mask = masks.get("hair")
+        if hair_mask is not None:
+            self._parsing_hair_mask = (
+                hair_mask
+                if hair_mask.size == crop.size
+                else hair_mask.resize(crop.size, Image.Resampling.BICUBIC)
+            )
         if _coverage(selected) < 0.02:
             self.last_parsing_error_code = "low_coverage"
             return None
@@ -645,7 +752,12 @@ class GarmentSegmenter:
 
         polygon_mask: Image.Image.Image | None = None
         if polygon and len(polygon) >= 3:
-            polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, list(polygon))
+            points = [tuple(pt) for pt in polygon]
+            if len(points) >= 4 and _polygon_self_intersects(points):
+                # A bowtie outline fills with a carved-out centre under the
+                # even-odd rule — the garment's convex outline is closer.
+                points = _convex_hull(points)
+            polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, points)
 
         parsed_mask = self._parsed_garment_mask(crop, garment_type)
         if self.last_parsing_error_code:
@@ -672,13 +784,34 @@ class GarmentSegmenter:
         provider_name = getattr(self._bg_provider, "provider_name", None) or "provider"
         if parsed_mask is not None:
             if polygon_mask is not None:
-                kernel = min(31, max(5, (min(crop.size) // 33) | 1))
+                # Parsing classes already exclude neighbours (face, skin,
+                # bags); the fence only needs to absorb polygon coarseness,
+                # so dilate generously (~8% of the smaller crop side).
+                kernel = min(63, max(9, (min(crop.size) // 12) | 1))
                 region = polygon_mask.filter(ImageFilter.MaxFilter(kernel))
+                _capture = _coverage(ImageChops.multiply(parsed_mask, region)) / max(
+                    _coverage(parsed_mask), 1e-9
+                )
+                if 0.5 <= _capture < 0.8:
+                    force_review = True
+                    warnings.append("polygon_clipped_garment")
+                if _capture < 0.5:
+                    # The polygon fences out most of the parsed garment
+                    # (e.g. trousers traced as a small waistband quad).
+                    # Trust the detection box instead, flagged for review.
+                    region = _box_region_mask(
+                        crop.size, box_px, source.size, left, top, width, height
+                    )
+                    force_review = True
+                    warnings.append("polygon_low_capture")
             else:
                 region = _box_region_mask(
                     crop.size, box_px, source.size, left, top, width, height
                 )
             mask = _filter_specks(ImageChops.multiply(parsed_mask, region))
+            mask = _close_gaps(mask, region)
+            mask = _subtract_labels(mask, self._parsing_face_mask, self._parsing_hair_mask)
+            mask = _filter_specks(mask)
             method = "human_parsing"
         elif provider_alpha is not None:
             if polygon_mask is not None:
@@ -746,8 +879,9 @@ class GarmentSegmenter:
         rgba = crop.convert("RGBA")
         rgba.putalpha(mask)
         rgba = rgba.crop(bbox)
+        remaining_hole_frac = 0.0
         if method == "human_parsing":
-            rgba = _inpaint_garment_holes(rgba)
+            rgba, remaining_hole_frac = _inpaint_garment_holes(rgba)
 
         quality, needs_review = _assess(
             method=method,
@@ -771,9 +905,15 @@ class GarmentSegmenter:
             needs_review = True
             warnings.append("mask_touches_crop_edge")
 
-        if method != "crop_fallback" and _significant_component_count(mask) > 2:
+        _comp_count = _significant_component_count(mask) if method != "crop_fallback" else 0
+        _torso_like = (garment_type or "").strip().lower() in _TORSO_TYPES
+        if _comp_count > 2 or (_torso_like and _comp_count > 1):
             needs_review = True
             warnings.append("fragmented_mask")
+
+        if remaining_hole_frac > 0.15:
+            needs_review = True
+            warnings.append("large_interior_hole")
 
         if self.last_parsing_error_code:
             # Parsing was expected for this garment type but unavailable or

@@ -79,5 +79,48 @@
     "bullet3": "選擇這些衣物，再加入你的全身照片",
     "bullet4": "在花錢之前，虛擬試穿全部搭配",
     "cta": "返回儀表盤"
+  },
+  "beforeBuy": {
+    "eyebrow": "購買前試穿",
+    "title": "在購買前，看看它穿在你身上的樣子。",
+    "subtitle": "用你自己的照片試穿衣櫥裡的衣服或找到的產品。",
+    "personTitle": "你的照片",
+    "personHint": "推薦全身照 · 正面 · 光線充足 · 遮擋少 · 一人。",
+    "uploadPerson": "上傳照片",
+    "replacePerson": "替換",
+    "garmentTitle": "衣物",
+    "fromWardrobe": "從我的衣櫥選擇",
+    "uploadGarment": "上傳產品照片",
+    "replaceGarment": "替換衣物",
+    "category": "衣物類別",
+    "consentLabel": "我確認這是我的照片（或我已獲得授權），並同意為虛擬試穿處理它。",
+    "tryOn": "試穿",
+    "tryingOn": "正在生成預覽…",
+    "resultTitle": "試穿結果",
+    "personPhoto": "你",
+    "garmentPhoto": "衣物",
+    "resultPhoto": "試穿結果",
+    "saveResult": "儲存到衣櫥",
+    "saved": "已儲存到衣櫥",
+    "retry": "再試一次",
+    "deleteResult": "刪除",
+    "historyTitle": "歷史記錄",
+    "noHistory": "暫無試穿記錄。",
+    "providerDisabled": "虛擬試穿尚未啟用",
+    "providerDisabledHint": "此功能需要配置提供商。您仍可以在上方準備照片。",
+    "tryFailed": "無法開始試穿。請重試。",
+    "uploadFailed": "無法上傳該照片。",
+    "unsupportedCategory": "虛擬試穿尚不支援此類別 — 請嘗試上衣、下裝或連身裙。",
+    "aiPreviewNote": "AI 生成預覽 — 顏色和合身度可能與現實不同。不作尺碼參考。",
+    "categories": {
+      "tops": "上衣",
+      "bottoms": "下裝",
+      "onePieces": "連身裙"
+    }
+  },
+  "beforeBuyCard": {
+    "title": "購買前試穿 — 虛擬試穿",
+    "description": "在購買前，看看這件衣服穿在你身上的樣子。",
+    "cta": "試穿"
   }
 }

@@ -455,5 +455,30 @@
   "favoriteAdded": "Added to favorites",
   "favoriteRemoved": "Removed from favorites",
   "favoriteError": "Failed to update favorite",
-  "garmentFallback": "Garment"
+  "garmentFallback": "Garment",
+  "productImage": {
+    "title": "Product photo",
+    "subtitle": "AI studio photo of this garment on its own. Your original cutout is always kept.",
+    "generate": "Generate product photo",
+    "regenerate": "Regenerate",
+    "generating": "Creating product photo…",
+    "failed": "Product photo generation failed. Your original image is unchanged.",
+    "generateFailed": "Could not generate product photo",
+    "useAsWardrobeImage": "Use as wardrobe image",
+    "activeDisplay": "Wardrobe image",
+    "activated": "Set as wardrobe image",
+    "needsCutout": "A transparent garment cutout is needed first.",
+    "sourceUnclear": "This extraction is too unclear to photograph reliably.",
+    "monthlyLimit": "Monthly product photo limit reached",
+    "globalLimit": "Daily product photo limit reached",
+    "disabled": "AI product photography is not enabled",
+    "quotaExhausted": "Invite a friend to unlock more AI features",
+    "originalCutout": "Original",
+    "generatedPhoto": "AI product photo",
+    "tryOnGarment": "Try on"
+  },
+  "colorFilterLabel": "Colour filter",
+  "allColors": "All colours",
+  "patternFilterLabel": "Pattern filter",
+  "allPatterns": "All patterns"
 }

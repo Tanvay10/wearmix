@@ -28,7 +28,8 @@ RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
 ARG INSTALL_HUMAN_PARSING=false
 RUN if [ "$INSTALL_HUMAN_PARSING" = "true" ]; then \
         python -m pip install --no-cache-dir --retries 10 --timeout 120 \
-        -r requirements-parsing.txt; \
+        -r requirements-parsing.txt \
+        && python -m pip install --no-cache-dir --force-reinstall opencv-python-headless; \
     fi
 
 # REMBG_HOME is outside /root because the app runs as non-root uids. The image build

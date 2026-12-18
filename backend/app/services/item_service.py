@@ -165,6 +165,8 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
+        if filters.pattern:
+            clauses.append(ClothingItem.pattern.ilike(f"%{filters.pattern}%"))
         if filters.search:
             search_term = f"%{filters.search}%"
             clauses.append(

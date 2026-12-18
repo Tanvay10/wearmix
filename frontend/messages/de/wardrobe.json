@@ -455,5 +455,30 @@
   "favoriteAdded": "Zu Favoriten hinzugefügt",
   "favoriteRemoved": "Aus Favoriten entfernt",
   "favoriteError": "Favorit konnte nicht aktualisiert werden",
-  "garmentFallback": "Kleidungsstück"
+  "garmentFallback": "Kleidungsstück",
+  "productImage": {
+    "title": "Produktfoto",
+    "subtitle": "KI-Studiofoto dieses Kleidungsstücks. Ihr Original-Ausschnitt bleibt immer erhalten.",
+    "generate": "Produktfoto erstellen",
+    "regenerate": "Neu erstellen",
+    "generating": "Produktfoto wird erstellt…",
+    "failed": "Produktfoto konnte nicht erstellt werden. Ihr Originalbild ist unverändert.",
+    "generateFailed": "Produktfoto konnte nicht erstellt werden",
+    "useAsWardrobeImage": "Als Garderobenbild verwenden",
+    "activeDisplay": "Garderobenbild",
+    "activated": "Als Garderobenbild festgelegt",
+    "needsCutout": "Zuerst wird ein transparenter Ausschnitt benötigt.",
+    "sourceUnclear": "Diese Extraktion ist zu unklar für ein zuverlässiges Foto.",
+    "monthlyLimit": "Monatliches Limit für Produktfotos erreicht",
+    "globalLimit": "Tägliches Limit für Produktfotos erreicht",
+    "disabled": "KI-Produktfotografie ist nicht aktiviert",
+    "quotaExhausted": "Laden Sie eine Freundin oder einen Freund ein, um weitere KI-Funktionen freizuschalten",
+    "originalCutout": "Original",
+    "generatedPhoto": "KI-Produktfoto",
+    "tryOnGarment": "Anprobieren"
+  },
+  "colorFilterLabel": "Farbfilter",
+  "allColors": "Alle Farben",
+  "patternFilterLabel": "Musterfilter",
+  "allPatterns": "Alle Muster"
 }

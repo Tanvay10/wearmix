@@ -77,6 +77,9 @@ class ClothingItem(Base):
     crop_image_path: Mapped[str | None] = mapped_column(String(500))
     cutout_image_path: Mapped[str | None] = mapped_column(String(500))
     extraction: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # User-activated AI product photo shown as the wardrobe display image.
+    # The cutout above stays canonical regardless of this pointer.
+    product_photo_path: Mapped[str | None] = mapped_column(String(500))
     image_hash: Mapped[str | None] = mapped_column(String(16), index=True)  # pHash hex string
     image_review_required: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()

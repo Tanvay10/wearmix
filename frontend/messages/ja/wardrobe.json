@@ -455,5 +455,30 @@
   "favoriteAdded": "お気に入りに追加しました",
   "favoriteRemoved": "お気に入りから外しました",
   "favoriteError": "お気に入りの更新に失敗しました",
-  "garmentFallback": "衣類"
+  "garmentFallback": "衣類",
+  "productImage": {
+    "title": "プロダクト写真",
+    "subtitle": "この衣類のAI生成スタジオ写真。元の切り抜きは常に保持されます。",
+    "generate": "プロダクト写真を生成",
+    "regenerate": "再生成",
+    "generating": "プロダクト写真を作成中…",
+    "failed": "プロダクト写真の生成に失敗しました。元の画像は変更されていません。",
+    "generateFailed": "プロダクト写真を生成できませんでした",
+    "useAsWardrobeImage": "ワードローブ画像として使う",
+    "activeDisplay": "ワードローブ画像",
+    "activated": "ワードローブ画像に設定しました",
+    "needsCutout": "まず透明な切り抜きが必要です。",
+    "sourceUnclear": "この切り抜きは信頼できる撮影には不明確すぎます。",
+    "monthlyLimit": "月間のプロダクト写真上限に達しました",
+    "globalLimit": "1日のプロダクト写真上限に達しました",
+    "disabled": "AIプロダクト撮影は有効になっていません",
+    "quotaExhausted": "友達を招待してAI機能をアンロックしましょう",
+    "originalCutout": "元の画像",
+    "generatedPhoto": "AIプロダクト写真",
+    "tryOnGarment": "試着"
+  },
+  "colorFilterLabel": "色フィルター",
+  "allColors": "すべての色",
+  "patternFilterLabel": "柄フィルター",
+  "allPatterns": "すべての柄"
 }

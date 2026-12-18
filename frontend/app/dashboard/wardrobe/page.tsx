@@ -49,6 +49,7 @@ import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
 import { itemTitle } from '@/lib/item-title';
 import { useClothingTypes, useClothingColors, usePatternLabel, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { PATTERN_VALUES } from '@/lib/generated/garment-vocabulary';
 import { toast } from 'sonner';
 import { cn, formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
@@ -159,9 +160,9 @@ function ItemCard({
       aria-pressed={selectMode ? selected : undefined}
     >
       <div className="relative aspect-square overflow-hidden bg-white">
-        {item.medium_url || item.thumbnail_url ? (
+        {item.product_photo_url || item.medium_url || item.thumbnail_url ? (
           <Image
-            src={(item.medium_url ?? item.thumbnail_url)!}
+            src={(item.product_photo_url ?? item.medium_url ?? item.thumbnail_url)!}
             alt={title}
             fill
             className="object-contain transition-transform duration-300 group-hover:scale-[1.035]"
@@ -476,6 +477,10 @@ export default function WardrobePage() {
     searchParams.get('favorite') === 'true' ? 'favorites' : 'all'
   );
   const [typeFilter, setTypeFilter] = useState<string>(() => searchParams.get('type') ?? 'all');
+  const [colorFilter, setColorFilter] = useState<string>(() => searchParams.get('color') ?? 'all');
+  const [patternFilter, setPatternFilter] = useState<string>(() => searchParams.get('pattern') ?? 'all');
+  const pageClothingColors = useClothingColors();
+  const pagePatternLabel = usePatternLabel();
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') ?? '');
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   useEffect(() => {
@@ -531,6 +536,8 @@ export default function WardrobePage() {
     const params = new URLSearchParams(searchParams.toString());
 
     if (searchTerm) params.set('search', searchTerm); else params.delete('search');
+    if (colorFilter !== 'all') params.set('color', colorFilter); else params.delete('color');
+    if (patternFilter !== 'all') params.set('pattern', patternFilter); else params.delete('pattern');
     params.delete('needsWash');
     if (typeFilter !== 'all') params.set('type', typeFilter); else params.delete('type');
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
@@ -542,7 +549,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [typeFilter, sortIndex, view, page, pageSize, searchTerm, searchParams, router]);
+  }, [typeFilter, colorFilter, patternFilter, sortIndex, view, page, pageSize, searchTerm, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -554,6 +561,8 @@ export default function WardrobePage() {
   const filters = {
     ...listFilters,
     search: searchTerm || undefined,
+    colors: colorFilter !== 'all' ? [colorFilter] : undefined,
+    pattern: patternFilter !== 'all' ? patternFilter : undefined,
     sort_by: sortOption.value,
     sort_order: sortOption.order,
   };
@@ -969,6 +978,44 @@ export default function WardrobePage() {
                 className="h-9 w-[170px] pl-8"
               />
             </div>
+            <Select
+              value={colorFilter}
+              onValueChange={(value) => {
+                setColorFilter(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[150px] h-9" aria-label={t('colorFilterLabel')}>
+                <SelectValue placeholder={t('allColors')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('allColors')}</SelectItem>
+                {pageClothingColors.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={patternFilter}
+              onValueChange={(value) => {
+                setPatternFilter(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[150px] h-9" aria-label={t('patternFilterLabel')}>
+                <SelectValue placeholder={t('allPatterns')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('allPatterns')}</SelectItem>
+                {PATTERN_VALUES.map((pat) => (
+                  <SelectItem key={pat} value={pat}>
+                    {pagePatternLabel(pat)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select
               value={typeFilter}
               onValueChange={(value) => {

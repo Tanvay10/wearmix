@@ -1,4 +1,5 @@
 import asyncio
+from io import BytesIO
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,7 +28,12 @@ from app.models.item import (
     TaggingStatus,
 )
 from app.models.outfit import Outfit, OutfitItem
+from app.models.product_photo import ProductImageGeneration
 from app.models.user import User
+from app.schemas.product_photo import (
+    ProductImageCreateRequest,
+    ProductImageGenerationResponse,
+)
 from app.schemas.item import (
     USER_TAG_KEYS,
     AnalysisCompletion,
@@ -65,6 +71,13 @@ from app.schemas.item import (
 )
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
+from app.services.product_image_generation import (
+    PHOTOGRAPHY_STYLE,
+    PROMPT_VERSION,
+    cache_source_hash,
+    product_image_global_daily_count,
+    product_image_user_monthly_count,
+)
 from app.services.storage_cleanup import discard_or_record
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
@@ -168,6 +181,7 @@ async def list_items(
     needs_wash: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
+    pattern: str | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
 ) -> ItemListResponse:
@@ -183,6 +197,7 @@ async def list_items(
         needs_wash=needs_wash,
         is_archived=is_archived,
         search=search,
+        pattern=pattern,
         sort_by=sort_by,
         sort_order=sort_order,
     )
@@ -2169,3 +2184,206 @@ async def set_primary_image(
     await db.refresh(item)
     return ItemResponse.model_validate(item)
 
+
+@router.post(
+    "/{item_id}/product-image",
+    response_model=ProductImageGenerationResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def create_product_image(
+    item_id: UUID,
+    request: ProductImageCreateRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ProductImageGenerationResponse:
+    """Register the local product photo for this garment (no paid calls).
+
+    The product image is the already-normalized local preview produced by
+    segmentation, so this completes synchronously: completed results for
+    the same reference are reused from cache, and caps only apply when
+    configured above zero (0 = unlimited local processing).
+    """
+    settings = get_settings()
+    if settings.product_image_provider != "local":
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "PRODUCT_IMAGE_DISABLED",
+            "AI product photography is not enabled",
+        )
+
+    item_service = ItemService(db)
+    item = await item_service.get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
+
+    if not item.cutout_image_path:
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PRODUCT_IMAGE_SOURCE_MISSING",
+            "This garment has no extracted cutout to photograph yet",
+        )
+    extraction = item.extraction or {}
+    if extraction.get("method") == "crop_fallback":
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PRODUCT_IMAGE_SOURCE_UNCLEAR",
+            "This garment extraction is too unclear to photograph reliably",
+        )
+
+    image_service = ImageService()
+    reference_file = image_service.get_image_path(item.cutout_image_path or item.image_path)
+    try:
+        reference_bytes = await asyncio.to_thread(reference_file.read_bytes)
+    except OSError:
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PRODUCT_IMAGE_SOURCE_MISSING",
+            "The garment reference image is unavailable",
+        ) from None
+
+    source_hash = cache_source_hash(reference_bytes, model="local")
+
+    existing = await db.scalar(
+        select(ProductImageGeneration)
+        .where(
+            ProductImageGeneration.item_id == item.id,
+            ProductImageGeneration.source_hash == source_hash,
+            ProductImageGeneration.photography_style == PHOTOGRAPHY_STYLE,
+        )
+        .order_by(ProductImageGeneration.created_at.desc())
+        .limit(1)
+    )
+    if existing is not None and existing.status in ("pending", "processing"):
+        response = ProductImageGenerationResponse.model_validate(existing)
+        response.reused = True
+        return response
+    if existing is not None and existing.status == "completed" and not request.force:
+        response = ProductImageGenerationResponse.model_validate(existing)
+        response.reused = True
+        return response
+
+    if (
+        settings.max_product_images_per_user_per_month > 0
+        and await product_image_user_monthly_count(db, current_user.id)
+        >= settings.max_product_images_per_user_per_month
+    ):
+        raise CodedHTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "PRODUCT_IMAGE_MONTHLY_LIMIT",
+            "Monthly product photo limit reached",
+        )
+    if (
+        settings.max_product_images_global_per_day > 0
+        and await product_image_global_daily_count(db) >= settings.max_product_images_global_per_day
+    ):
+        raise CodedHTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "PRODUCT_IMAGE_GLOBAL_LIMIT",
+            "Daily product photo limit reached",
+        )
+
+    from PIL import Image as PILImage
+
+    def _measure() -> tuple[int, int, int, int]:
+        with PILImage.open(BytesIO(reference_bytes)) as ref:
+            in_w, in_h = ref.size
+        with PILImage.open(image_service.get_image_path(item.image_path)) as prev:
+            out_w, out_h = prev.size
+        return in_w, in_h, out_w, out_h
+
+    in_w, in_h, out_w, out_h = await asyncio.to_thread(_measure)
+
+    bg_provider = extraction.get("bg_provider") or settings.background_removal_provider
+    bg_model = extraction.get("bg_model") or (
+        settings.bg_removal_model
+        if bg_provider == "rembg"
+        else settings.clearbackdrop_model
+    )
+    generation = ProductImageGeneration(
+        item_id=item.id,
+        user_id=current_user.id,
+        status="completed",
+        photography_style=PHOTOGRAPHY_STYLE,
+        source_hash=source_hash,
+        bg_provider=bg_provider,
+        bg_model=bg_model,
+        generation_provider="local",
+        generation_model="local",
+        prompt_version=PROMPT_VERSION,
+        generated_image_path=item.image_path,
+        input_width=in_w,
+        input_height=in_h,
+        output_width=out_w,
+        output_height=out_h,
+        estimated_cost_inr=0.0,
+        completed_at=datetime.now(UTC),
+    )
+    db.add(generation)
+    await db.commit()
+    await db.refresh(generation)
+
+    return ProductImageGenerationResponse.model_validate(generation)
+
+
+@router.get(
+    "/{item_id}/product-images",
+    response_model=list[ProductImageGenerationResponse],
+)
+async def list_product_images(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> list[ProductImageGenerationResponse]:
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    rows = await db.scalars(
+        select(ProductImageGeneration)
+        .where(
+            ProductImageGeneration.item_id == item.id,
+            ProductImageGeneration.user_id == current_user.id,
+        )
+        .order_by(ProductImageGeneration.created_at.desc())
+        .limit(20)
+    )
+    return [ProductImageGenerationResponse.model_validate(row) for row in rows]
+
+
+@router.post(
+    "/{item_id}/product-images/{generation_id}/activate",
+    response_model=ItemResponse,
+)
+async def activate_product_image(
+    item_id: UUID,
+    generation_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
+    generation = await db.scalar(
+        select(ProductImageGeneration).where(
+            ProductImageGeneration.id == generation_id,
+            ProductImageGeneration.item_id == item.id,
+            ProductImageGeneration.user_id == current_user.id,
+        )
+    )
+    if generation is None:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "PRODUCT_IMAGE_NOT_FOUND", "Product image not found"
+        )
+    if generation.status != "completed" or not generation.generated_image_path:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "PRODUCT_IMAGE_NOT_READY",
+            "This product image is not ready to use",
+        )
+    item.product_photo_path = generation.generated_image_path
+    await db.commit()
+    # Re-fetch: after commit the instance is expired and a bare/targeted
+    # refresh leaves additional_images unloaded, breaking serialization.
+    refreshed = await ItemService(db).get_by_id(item.id, current_user.id)
+    return ItemResponse.model_validate(refreshed or item)
