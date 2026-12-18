@@ -275,3 +275,35 @@ class TestAnalyzeAlias:
         assert body["image_review_required"] is False
         assert body["product_photo_path"] == f"{test_user.id}/catalogue_x.webp"
         assert body["quality_status"] == "success"
+
+
+class TestDetectionFailurePayload:
+    @pytest.mark.asyncio
+    async def test_coded_detection_failure_records_error_instead_of_crashing(
+        self, db_session: AsyncSession, session_maker, test_user, monkeypatch
+    ):
+        # Regression (EC2 log 21:13): `except Coded` raised TypeError and
+        # masked the real AI error. The job must RECORD the failure payload.
+        import json as _json
+
+        from app.services.ai_service import AIUnusableResponseError
+        from app.workers.garment_detection import detect_garments_job, detection_key
+
+        class _FailingAIService:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def detect_garments(self, image_path):
+                raise AIUnusableResponseError("Gemini requires an API key and paid-tier confirmation")
+
+        monkeypatch.setattr("app.workers.garment_detection.AIService", _FailingAIService)
+        item = await _make_item(db_session, test_user)
+        redis = _FakeRedis()
+        await detect_garments_job(
+            {"redis": redis, "db_session_factory": session_maker},
+            str(item.id),
+            str(test_user.id),
+        )
+        payload = _json.loads(redis.store[detection_key(str(item.id))])
+        assert payload["status"] == "error"
+        assert payload["error_code"] == "AI_RESPONSE_UNUSABLE"

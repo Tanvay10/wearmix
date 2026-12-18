@@ -146,21 +146,28 @@ async def detect_garments_job(ctx: dict, item_id: str, user_id: str) -> dict:
                         "detail": "The AI provider rejected the garment detection request",
                         "params": {"status": e.response.status_code},
                     }
-                except Coded as e:
-                    logger.error("Garment detection failed for item %s: %s", item_id, e.code)
-                    payload = {
-                        "status": "error",
-                        "error_code": e.code,
-                        "detail": "The AI provider could not complete garment detection",
-                        "params": e.params or {},
-                    }
                 except Exception as e:
-                    logger.exception("Garment detection failed for item %s", item_id)
-                    payload = {
-                        "status": "error",
-                        "error_code": "AI_UNREACHABLE",
-                        "detail": "The AI service could not be reached",
-                    }
+                    # NOTE: `Coded` is a plain mixin, not an exception class —
+                    # `except Coded` itself raises TypeError and masks the real
+                    # error. Extract code/params attribute-wise instead.
+                    if isinstance(e, httpx.HTTPError):
+                        logger.exception("Garment detection failed for item %s", item_id)
+                        payload = {
+                            "status": "error",
+                            "error_code": "AI_UNREACHABLE",
+                            "detail": "The AI service could not be reached",
+                        }
+                    else:
+                        code = getattr(e, "code", None) or "GARMENT_DETECTION_FAILED"
+                        logger.error(
+                            "Garment detection failed for item %s: %s", item_id, code
+                        )
+                        payload = {
+                            "status": "error",
+                            "error_code": code,
+                            "detail": "The AI provider could not complete garment detection",
+                            "params": getattr(e, "params", None) or {},
+                        }
     finally:
         await db.close()
     await redis.set(key, json.dumps(payload), ex=RESULT_TTL_SECONDS)
