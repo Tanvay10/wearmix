@@ -1033,6 +1033,11 @@ class AIService:
             from app.services.local_garment_detector import detect_garments as local_detect
 
             return await asyncio.to_thread(local_detect, image_path)
+        if detector == "local":
+            # Fully local: SCHP parsing names the garment classes; no API call.
+            from app.services.parsing_garment_detector import detect_garments as parsing_detect
+
+            return await asyncio.to_thread(parsing_detect, image_path)
         image_base64 = await asyncio.to_thread(self._preprocess_image, image_path)
         messages = [
             {"role": "system", "content": DETECTION_PROMPT},

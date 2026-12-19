@@ -104,7 +104,7 @@ async def detect_garments(
 ) -> DetectGarmentsResponse:
     """Find the garments in an item's photo and where they are. Writes nothing."""
     item = await _owned_item(ItemService(db), item_id, current_user)
-    if settings.garment_detector_provider != "rfdetr":
+    if settings.garment_detector_provider not in ("rfdetr", "local"):
         try:
             require_internal_ai("vision")
         except AIDisabledError as e:
@@ -191,7 +191,7 @@ async def start_detect_garments(
     import json as _json
 
     item = await _owned_item(ItemService(db), item_id, current_user)
-    if settings.garment_detector_provider != "rfdetr":
+    if settings.garment_detector_provider not in ("rfdetr", "local"):
         try:
             require_internal_ai("vision")
         except AIDisabledError as e:

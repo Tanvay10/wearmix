@@ -118,7 +118,7 @@ class Settings(BaseSettings):
     ai_usage_alert_webhook_url: str | None = None
     ai_circuit_breaker_failures: int = Field(default=5, ge=1)
     ai_circuit_breaker_seconds: int = Field(default=300, ge=1)
-    garment_detector_provider: Literal["gemini", "rfdetr", "disabled"] = "gemini"
+    garment_detector_provider: Literal["gemini", "local", "rfdetr", "disabled"] = "gemini"
     rfdetr_checkpoint_path: str | None = None
     rfdetr_class_names: str = ""
     openclip_enabled: bool = False
