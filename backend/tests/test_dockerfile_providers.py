@@ -30,6 +30,43 @@ def test_rembg_dependency_is_restored():
     assert "rembg[cpu]" in REQUIREMENTS_EXTRAS.read_text()
 
 
+def _package_lines(path):
+    return [
+        line.strip().lower()
+        for line in path.read_text().splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+
+
+def test_parsing_stacks_are_split_and_onnx_is_torch_free():
+    onnx = "\n".join(_package_lines(DOCKERFILE.with_name("requirements-parsing-onnx.txt")))
+    py = "\n".join(_package_lines(DOCKERFILE.with_name("requirements-parsing-py.txt")))
+
+    assert "onnxruntime" in onnx
+    for heavy in ("torch", "transformers", "sentencepiece"):
+        assert heavy not in onnx, heavy
+    # OpenCV appears in exactly one requirements file (the production onnx stack).
+    assert onnx.count("opencv") == 1
+    assert "opencv" not in py
+    assert "torch==" in py
+    assert "transformers==" in py
+    assert "sentencepiece" in py
+    # OpenCV is installed exactly once, via rembg.
+    assert "opencv" not in py.lower()
+
+
+def test_dockerfile_installs_one_stack_and_never_reinstalls_opencv():
+    text = _dockerfile_text()
+    assert "HUMAN_PARSING_STACK=none" in text
+    assert "requirements-parsing-onnx.txt" in text
+    assert "requirements-parsing-py.txt" in text
+    assert "--force-reinstall" not in text
+    # Comments may mention it, but no install line does.
+    assert "pip install" not in "\n".join(
+        line for line in text.splitlines() if "opencv" in line
+    )
+
+
 def _load_compose(name):
     compose = REPO_ROOT / name
     if not compose.exists():
@@ -42,6 +79,8 @@ def test_ec2_image_worker_has_persistent_model_volume_and_rembg_default():
     env = config["services"]["backend"]["environment"]
 
     assert env["BACKGROUND_REMOVAL_PROVIDER"] == "${BACKGROUND_REMOVAL_PROVIDER:-rembg}"
+    assert env["HUMAN_PARSING_PROVIDER"] == "${HUMAN_PARSING_PROVIDER:-schp}"
+    assert env["EMBEDDING_PROVIDER"] == "${EMBEDDING_PROVIDER:-disabled}"
     assert env["BG_REMOVAL_MODEL"] == "${BG_REMOVAL_MODEL:-u2net}"
     assert "clearbackdrop.com/api/v1/remove-background" in env["CLEARBACKDROP_API_URL"]
 

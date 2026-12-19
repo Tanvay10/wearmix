@@ -160,7 +160,15 @@ async def startup(ctx: dict) -> None:
     else:
         ctx["ai_service"] = None
         logger.info("Internal AI disabled; skipping AI client init and health check")
-    await recover_stale_processing_items(ctx)
+    try:
+        await recover_stale_processing_items(ctx)
+    except Exception:
+        # A recovery failure (missing schema before `alembic upgrade head`,
+        # transient DB outage) must not crash-loop the whole worker: log it
+        # loudly and keep serving; the sweep reruns on its cron schedule.
+        logger.exception(
+            "Stale-item recovery failed at startup; worker continues without it"
+        )
 
 
 async def shutdown(ctx: dict) -> None:

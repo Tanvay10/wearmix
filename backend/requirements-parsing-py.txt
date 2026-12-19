@@ -1,0 +1,7 @@
+# OPTIONAL development stack for SegFormer parsing and SigLIP2 embeddings.
+# Not installed on EC2 (HUMAN_PARSING_STACK=onnx there): this pulls the full
+# PyTorch runtime (~1.2GB installed). CPU-only index keeps CUDA wheels out.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+transformers==4.46.3
+sentencepiece==0.2.0

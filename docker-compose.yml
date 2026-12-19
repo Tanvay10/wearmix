@@ -221,7 +221,7 @@ services:
     image: wearmix-backend:latest
     build:
       args:
-        INSTALL_HUMAN_PARSING: ${INSTALL_HUMAN_PARSING:-false}
+        HUMAN_PARSING_STACK: ${HUMAN_PARSING_STACK:-none}
       context: ./backend
     container_name: wardrobe-image-worker
     command: arq app.workers.image_worker.ImageWorkerSettings

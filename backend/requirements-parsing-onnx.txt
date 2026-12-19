@@ -1,0 +1,6 @@
+# SCHP ATR-18 ONNX garment parsing (image worker only).
+# No torch / transformers / sentencepiece: inference runs on onnxruntime.
+onnxruntime==1.20.1
+# OpenCV fast paths for mask components/closing (garment_segmentation has a
+# pure-Pillow fallback). Installed here exactly once; rembg does not ship it.
+opencv-python-headless

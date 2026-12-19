@@ -408,6 +408,7 @@ def _subtract_labels(
 
 
 _HAT_TYPES = frozenset({"hat", "cap", "beanie"})
+_BOTTOM_TYPES = frozenset({"pants", "trousers", "jeans", "shorts", "skirt"})
 
 
 def _aspect_is_implausible(
@@ -944,13 +945,16 @@ class GarmentSegmenter:
             # stops at the brim instead of eating the crown. Other garments
             # grow the labels slightly to clear collar/chin bleed.
             _grow = -3 if _is_hat else 2
+            # Legs are the garment itself for bottoms (the parser labels
+            # trouser legs as legs) — only strip them from non-bottom items.
+            _is_bottom = (garment_type or "").strip().lower() in _BOTTOM_TYPES
             mask = _subtract_labels(
                 mask,
                 (self._parsing_face_mask, _grow),
                 (self._parsing_hair_mask, _grow),
                 (self._parsing_arm_mask, 0),
                 (self._parsing_hand_mask, 0),
-                (self._parsing_leg_mask, 0),
+                (self._parsing_leg_mask if not _is_bottom else None, 0),
             )
             mask = _filter_specks(mask)
             method = "human_parsing"

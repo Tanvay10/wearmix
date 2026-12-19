@@ -123,6 +123,23 @@ EC2 enables the tagging worker's recurring cron jobs by default (`WORKER_CRON_JO
 
 Background removal runs through one configured provider — never both, and never silently switched on failure. The preferred local option is rembg (`BACKGROUND_REMOVAL_PROVIDER=rembg`, `BG_REMOVAL_MODEL=u2netp`): the image worker builds one ONNX session at startup and downloads the model into the persistent `rembg_models` volume (`/opt/rembg/models`) only when missing, so restarts reuse it. The hosted ClearBackdrop API remains available with `BACKGROUND_REMOVAL_PROVIDER=clearbackdrop` plus `CLEARBACKDROP_API_KEY` / `CLEARBACKDROP_MODEL=fast` / `CLEARBACKDROP_TIMEOUT=60`. Garment separation comes from clothing-specific human parsing (SegFormer, `HUMAN_PARSING_ENABLED=true`, image-worker only) fenced by the Gemini polygon/box; the background provider only cleans residual background inside that region and is skipped entirely when parsing succeeds. Parsing needs INSTALL_HUMAN_PARSING=true at image-worker build time and roughly 1.1GB of worker RAM — EC2/prod composes default it on with the FASHN parser (finer garment classes, ~1.4GB peak RSS — benchmarked against SegFormer B2 which remains the base-compose default); set HUMAN_PARSING_ENABLED=false (and BACKGROUND_REMOVAL_PROVIDER=clearbackdrop) on a true 1GB host. AI product photography (`PRODUCT_IMAGE_PROVIDER=gemini`) is a separate, explicit user action on the garment detail screen — never automatic — bounded by `MAX_PRODUCT_IMAGES_PER_USER_PER_MONTH` / `MAX_PRODUCT_IMAGES_GLOBAL_PER_DAY` and the shared monthly AI budget; the generated photo only becomes the wardrobe display image when the user activates it.
 
+
+Garment parsing on EC2 runs the SCHP ATR-18 ONNX model (HUMAN_PARSING_STACK=onnx, HUMAN_PARSING_PROVIDER=schp) on onnxruntime only — no PyTorch in the production image. Download the INT8 weights once into the persistent volume:
+
+    docker compose -f docker-compose.ec2.yml run --rm --entrypoint sh image-worker -c \
+      "huggingface-cli download pirocheto/schp-atr-18 onnx/schp-atr-18-int8-static.onnx --local-dir /opt/rembg/models/schp"
+
+Set HUMAN_PARSER_MODEL_PATH=/opt/rembg/models/schp/schp-atr-18-int8-static.onnx (default points at the flat file name). EMBEDDING_PROVIDER=disabled on EC2: Discover shows its empty state.
+
+Optional manual disk cleanup before a rebuild (never run automatically; never touches volumes or user data):
+
+    docker builder prune -f      # build cache only
+    docker image prune -f        # dangling images only
+
+Then build one image at a time: docker compose -f docker-compose.ec2.yml build image-worker.
+
+Licence caution: SCHP source code is MIT (Peike Li, 2020), but the ATR training dataset is academic and the pirocheto checkpoint packaging does not itself grant commercial rights. Verify the checkpoint and dataset terms before commercial deployment.
+
 ## 6. Configure Vercel
 
 Import the `frontend/` directory as the Vercel project root. Set:
