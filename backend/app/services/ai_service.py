@@ -686,7 +686,10 @@ class AIService:
             except Exception:
                 logger.exception("Unable to check AI allowance; blocking provider request")
                 return None, AIUnusableResponseError("AI allowance service is unavailable"), None
-        if provider == "gemini":
+        if provider == "ollama":
+            # Local inference: no API key gating, no per-request provider cost.
+            amount = 0.0
+        elif provider == "gemini":
             if not self.settings.effective_gemini_enabled:
                 return None, AIUnusableResponseError(
                     "Gemini requires an API key and paid-tier confirmation, or explicit debug-only free-tier opt-in"
@@ -723,7 +726,9 @@ class AIService:
         started = asyncio.get_running_loop().time()
         self._last_usage_tokens = None
         try:
-            if provider == "gemini":
+            if provider == "ollama":
+                result = await self._call_ollama(messages, task_name, token_budget)
+            elif provider == "gemini":
                 result = await self._call_gemini(messages, model, task_name, token_budget)
             else:
                 result = await self._call_compatible_fallback(
@@ -770,6 +775,59 @@ class AIService:
                 actual_cost_inr=never_billed,
             )
             raise
+
+    async def _call_ollama(
+        self, messages: list, task_name: str, token_budget: int
+    ) -> tuple[str | None, Exception | None, list | None]:
+        """Route one request to the local Ollama service.
+
+        Same message shape as the other providers (system text, user text and
+        data-URL images); JSON mode for structured tasks. Typed failures are
+        converted to the existing error type so callers are unchanged.
+        """
+        from app.services.ollama_service import (
+            OllamaError,
+            OllamaMessage,
+            get_ollama_client,
+        )
+
+        converted: list[OllamaMessage] = []
+        system_texts: list[str] = []
+        for message in messages:
+            role = message.get("role", "user")
+            content = message.get("content")
+            if role == "system" and isinstance(content, str):
+                system_texts.append(content)
+                continue
+            if isinstance(content, str):
+                converted.append(OllamaMessage(role=role, content=content))
+            elif isinstance(content, list):
+                texts: list[str] = []
+                images: list[str] = []
+                for part in content:
+                    if not isinstance(part, dict):
+                        continue
+                    if part.get("type") == "image_url":
+                        url = (part.get("image_url") or {}).get("url", "")
+                        if url.startswith("data:image/") and "," in url:
+                            images.append(url.split(",", 1)[1])
+                    elif part.get("type") == "text":
+                        texts.append(part.get("text", ""))
+                converted.append(
+                    OllamaMessage(role=role, content="\n".join(texts), images=tuple(images))
+                )
+        if system_texts:
+            converted.insert(0, OllamaMessage(role="system", content="\n\n".join(system_texts)))
+
+        json_mode = task_name in {"tags", "garment detection", "garment verification"}
+        try:
+            result = await get_ollama_client().chat(
+                converted, json_mode=json_mode, max_tokens=token_budget
+            )
+        except OllamaError as exc:
+            return None, AIUnusableResponseError(f"{exc.code}: {exc}"), None
+        self._last_usage_tokens = (result.prompt_tokens, result.output_tokens)
+        return result.text, None, None
 
     async def _call_compatible_fallback(
         self,
@@ -1130,6 +1188,10 @@ class AIService:
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""
+        if self.settings.ai_provider == "ollama":
+            from app.services.ollama_service import get_ollama_client
+
+            return await get_ollama_client().health()
         if self.settings.ai_provider == "gemini":
             if not self.settings.effective_gemini_enabled:
                 return {"status": "disabled", "endpoints": [{"name": "gemini", "status": "disabled"}]}
@@ -1195,6 +1257,29 @@ class AIService:
         max_tokens: int | None = None,
     ) -> str | TextGenerationResult:
         token_budget = min(self.settings.ai_max_tokens, max_tokens) if max_tokens else self.settings.ai_max_tokens
+        if self.settings.ai_provider == "ollama":
+            from app.services.ollama_service import (
+                OllamaError,
+                OllamaMessage,
+                get_ollama_client,
+            )
+
+            chat: list[OllamaMessage] = []
+            if system_prompt:
+                chat.append(OllamaMessage(role="system", content=system_prompt))
+            chat.append(OllamaMessage(role="user", content=prompt))
+            try:
+                result = await get_ollama_client().chat(
+                    chat, temperature=0.4, max_tokens=token_budget
+                )
+            except OllamaError as exc:
+                raise AIUnusableResponseError(f"{exc.code}: {exc}") from exc
+            self._last_usage_tokens = (result.prompt_tokens, result.output_tokens)
+            if return_metadata:
+                return TextGenerationResult(
+                    content=result.text, model=result.model, endpoint="ollama"
+                )
+            return result.text
         messages = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
