@@ -24,7 +24,6 @@ x-backend-env: &backend-env
   BETA_ADMIN_USER_IDS: ${BETA_ADMIN_USER_IDS:-}
   BETA_FRONTEND_URL: ${BETA_FRONTEND_URL:-https://wearmix.vercel.app}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  # Port 4141, not docker-compose.yml's Ollama 11434, because existing prod installs
   # rely on this default; changing it would silently repoint their AI calls.
   AI_BASE_URL: ${AI_BASE_URL:-http://host.docker.internal:4141/v1}
   AI_API_KEY: ${AI_API_KEY:-}
@@ -34,14 +33,7 @@ x-backend-env: &backend-env
   AI_MAX_RETRIES: ${AI_MAX_RETRIES:-3}
   AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-1}
   AI_RETRY_COOLDOWN_SECONDS: ${AI_RETRY_COOLDOWN_SECONDS:-}
-  AI_PROVIDER: ${AI_PROVIDER:-ollama}
-  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
-  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-vl:2b}
-  OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-180}
-  OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
-  OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
-  OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
-  OLLAMA_MAX_RETRIES: ${OLLAMA_MAX_RETRIES:-1}
+  AI_PROVIDER: ${AI_PROVIDER:-gemini}
   AI_INTERNAL_ENABLED: ${AI_INTERNAL_ENABLED:-true}
   AI_VISION_ENABLED: ${AI_VISION_ENABLED:-}
   AI_TEXT_ENABLED: ${AI_TEXT_ENABLED:-}
@@ -57,9 +49,7 @@ x-backend-env: &backend-env
   BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2netp}
   HUMAN_PARSING_ENABLED: ${HUMAN_PARSING_ENABLED:-true}
   HUMAN_PARSING_PROVIDER: ${HUMAN_PARSING_PROVIDER:-schp}
-  HUMAN_PARSING_MODEL: ${HUMAN_PARSING_MODEL:-mattmdjaga/segformer_b2_clothes}
   GARMENT_DETECTOR_PROVIDER: ${GARMENT_DETECTION_PROVIDER:-gemini}
-  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-disabled}
   SHOPPING_CATALOGUE_PATH: ${SHOPPING_CATALOGUE_PATH:-}
   HUMAN_PARSER_MODEL_PATH: ${HUMAN_PARSER_MODEL_PATH:-}
   PRODUCT_IMAGE_PROVIDER: ${PRODUCT_IMAGE_PROVIDER:-local}
@@ -97,19 +87,6 @@ services:
       - wardrobe_net
 
   # Redis for job queue
-  # Local AI inference. Private to the compose network: no published ports.
-  # Pull the model once: docker compose exec ollama ollama pull ${OLLAMA_MODEL:-qwen3-vl:2b}
-  ollama:
-    image: ollama/ollama:latest
-    volumes:
-      - ollama_data:/root/.ollama
-    environment:
-      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
-      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
-      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
-    restart: unless-stopped
-    mem_limit: 3g
-    networks: [wardrobe_net]
 
   redis:
     image: redis:7-alpine
@@ -284,7 +261,6 @@ volumes:
   redis_data:
   uploads_data:
   rembg_models:
-  ollama_data:
 
 networks:
   wardrobe_net:

@@ -97,18 +97,10 @@ class Settings(BaseSettings):
 
     # AI Service. Hosted providers are explicit; local endpoints remain available
     # through the OpenAI-compatible adapter; hosted providers use their native API.
-    ai_provider: Literal["ollama", "openai_compatible", "gemini"] = "ollama"
+    ai_provider: Literal["openai_compatible", "gemini"] = "gemini"
     ai_base_url: str = Field(default="")
     ai_api_key: str | None = Field(default=None)
     gemini_api_key: str | None = Field(default=None)
-    # Local Ollama inference (default provider; private compose network only).
-    ollama_base_url: str = Field(default="http://ollama:11434")
-    ollama_model: str = Field(default="qwen3-vl:2b")
-    ollama_timeout: int = Field(default=180, ge=1)
-    ollama_num_parallel: int = Field(default=1, ge=1)
-    ollama_keep_alive: str = Field(default="5m")
-    ollama_context_length: int = Field(default=4096, ge=512)
-    ollama_max_retries: int = Field(default=1, ge=0, le=3)
     gemini_api_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     gemini_paid_tier_confirmed: bool = False
     gemini_allow_free_dev: bool = False
@@ -233,18 +225,17 @@ class Settings(BaseSettings):
     # Background removal: local rembg only (no hosted/paid provider).
     bg_removal_model: str = Field(default="u2netp")  # rembg model name
 
-    # Clothing-specific human parsing (SegFormer). Disabled by default: it
-    # pulls torch + model weights into the image worker only, and must be a
+    # Clothing-specific human parsing (SCHP ONNX). Disabled by default: it
+    # loads the ONNX model into the image worker only, and must be a
     # deliberate deployment choice on small instances. When enabled, garment
     # masks come from parsing classes (dress, upper-clothes, pants, shoes…)
     # fenced by the Gemini polygon/box; the background provider is then only
     # a fallback, never the garment separator.
     human_parsing_enabled: bool = Field(default=False)
-    human_parsing_model: str = Field(default="mattmdjaga/segformer_b2_clothes")
-    # "segformer" (mattmdjaga clothes B2, lighter) or "schp" (LocalSCHP ONNX
-    # ATR-18, operator-supplied weights — see services/human_parsing.py for
-    # licence notes). Selected once; never switched at runtime.
-    human_parsing_provider: str = Field(default="segformer")
+    # SCHP ONNX ATR-18 is the only parsing provider (operator-supplied
+    # weights — see services/human_parsing.py for licence notes). "local"
+    # is accepted as an alias; unknown legacy values fall back to SCHP.
+    human_parsing_provider: str = Field(default="schp")
     human_parsing_max_side: int = Field(default=512, ge=128, le=1024)
     human_parser_model_path: str = Field(default="")  # LOCAL SCHP ONNX weights (operator-supplied)
 
@@ -258,10 +249,6 @@ class Settings(BaseSettings):
     max_product_images_per_user_per_month: int = Field(default=0, ge=0)
     max_product_images_global_per_day: int = Field(default=0, ge=0)
 
-    # Local embeddings (SigLIP2) for similar-product matching. Lazy-loaded
-    # in the image worker only when a job needs it.
-    embedding_provider: str = Field(default="local")  # "local" | "disabled"
-    embedding_model: str = Field(default="google/siglip2-base-patch16-224")
     # Operator-supplied authorized product catalogue (JSON list). Empty = shopping disabled.
     shopping_catalogue_path: str = Field(default="")
 

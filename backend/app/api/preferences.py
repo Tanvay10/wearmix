@@ -145,7 +145,7 @@ async def test_ai_endpoint(
 
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            # Try Ollama-style health check
+            # Probe the OpenAI-compatible endpoint's model list (works for local model servers too)
             health_url = url.replace("/v1", "/api/tags")
             response = await client.get(health_url)
 

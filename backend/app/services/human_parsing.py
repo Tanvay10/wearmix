@@ -1,13 +1,15 @@
-"""Clothing-specific human parsing (SegFormer) — garment masks, not person masks.
+"""Clothing-specific human parsing via SCHP ATR-18 ONNX (CPU, no torch).
 
-Background-removal providers segment the salient foreground (the person). Separating a
+Background removal segments the salient foreground (the person); separating a
 dress from arms, face, a carried baby or a handbag requires semantic clothing
-classes, which is what a human-parsing model provides. This provider is
-OPTIONAL and lazy: torch/transformers are imported only when the feature is
-enabled, the model session is built once per worker process, and inference is
-pinned to one thread. When disabled or unavailable, garment segmentation
-falls back to the polygon+provider-alpha path (flagged in extraction
-warnings) — the provider is never silently swapped for background removal.
+classes. SCHP provides them with a small INT8 ONNX model run by onnxruntime:
+weights are operator-supplied (HUMAN_PARSER_MODEL_PATH), the session is built
+once per worker process, and inference stays single-threaded.
+
+Licence: SCHP upstream code is MIT (Peike Li, 2020). The ATR/LIP training
+datasets are academic and the checkpoint packaging does not itself grant
+commercial rights — verify the exact weights before commercial deployment.
+No weights are bundled or downloaded by this code.
 """
 
 import logging
@@ -21,29 +23,30 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Gemini garment type -> acceptable parsing label names (normalized below).
+# Gemini garment type -> SCHP ATR-18 label names (normalized below).
 GARMENT_CLASS_LABELS: dict[str, frozenset[str]] = {
     "dress": frozenset({"dress"}),
+    "jumpsuit": frozenset({"dress"}),
     "skirt": frozenset({"skirt"}),
     "pants": frozenset({"pants"}),
     "trousers": frozenset({"pants"}),
     "jeans": frozenset({"pants"}),
-    "shorts": frozenset({"shorts", "pants"}),
-    "shirt": frozenset({"upper-clothes", "top"}),
-    "t-shirt": frozenset({"upper-clothes", "top"}),
-    "blouse": frozenset({"upper-clothes", "top"}),
-    "top": frozenset({"upper-clothes", "top"}),
-    "sweater": frozenset({"upper-clothes", "top"}),
-    "hoodie": frozenset({"upper-clothes", "top"}),
-    "jacket": frozenset({"upper-clothes", "top"}),
-    "coat": frozenset({"upper-clothes", "top"}),
-    "blazer": frozenset({"upper-clothes", "top"}),
-    "cardigan": frozenset({"upper-clothes", "top"}),
-    "vest": frozenset({"upper-clothes", "top"}),
-    "shoes": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
-    "sneakers": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
-    "boots": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
-    "sandals": frozenset({"shoes", "left-shoe", "right-shoe", "feet"}),
+    "shorts": frozenset({"pants"}),
+    "shirt": frozenset({"upper-clothes"}),
+    "t-shirt": frozenset({"upper-clothes"}),
+    "blouse": frozenset({"upper-clothes"}),
+    "top": frozenset({"upper-clothes"}),
+    "sweater": frozenset({"upper-clothes"}),
+    "hoodie": frozenset({"upper-clothes"}),
+    "jacket": frozenset({"upper-clothes"}),
+    "coat": frozenset({"upper-clothes"}),
+    "blazer": frozenset({"upper-clothes"}),
+    "cardigan": frozenset({"upper-clothes"}),
+    "vest": frozenset({"upper-clothes"}),
+    "shoes": frozenset({"left-shoe", "right-shoe"}),
+    "sneakers": frozenset({"left-shoe", "right-shoe"}),
+    "boots": frozenset({"left-shoe", "right-shoe"}),
+    "sandals": frozenset({"left-shoe", "right-shoe"}),
     "hat": frozenset({"hat"}),
     "cap": frozenset({"hat"}),
     "bag": frozenset({"bag"}),
@@ -65,88 +68,30 @@ def labels_for_garment(garment_type: str | None) -> frozenset[str] | None:
     return GARMENT_CLASS_LABELS.get(garment_type.strip().lower())
 
 
-class SegFormerHumanParsing:
-    """SegFormer clothes-parsing inference, lazy singleton per process."""
-
-    provider_name = "segformer-human-parsing"
-
-    def __init__(self, model_id: str | None = None):
-        self.model_id = model_id or get_settings().human_parsing_model
-        self._model = None
-        self._processor = None
-        self._lock = threading.Lock()
-
-    def _load(self):
-        if self._model is None:
-            with self._lock:
-                if self._model is None:
-                    # Persist weights in the rembg_models volume when present
-                    # so container recreates don't re-download the checkpoint.
-                    import os
-
-                    models_dir = os.path.join(os.environ.get("REMBG_HOME", "/opt/rembg"), "models")
-                    if os.path.isdir(models_dir) and os.access(models_dir, os.W_OK):
-                        os.environ.setdefault("HF_HOME", os.path.join(models_dir, ".hf-cache"))
-                    import torch
-                    from transformers import AutoImageProcessor, SegformerForSemanticSegmentation
-
-                    torch.set_num_threads(1)
-                    self._processor = AutoImageProcessor.from_pretrained(self.model_id)
-                    self._model = SegformerForSemanticSegmentation.from_pretrained(self.model_id)
-                    self._model.eval()
-                    logger.info("Initialized human parsing model %s", self.model_id)
-        return self._processor, self._model
-
-    def parse(self, image: Image.Image) -> dict[str, Image.Image]:
-        """Return label-name -> binary mask at the input image size."""
-        import torch
-
-        processor, model = self._load()
-        inputs = processor(images=image, return_tensors="pt")
-        with torch.no_grad():
-            logits = model(**inputs).logits
-        upsampled = torch.nn.functional.interpolate(
-            logits,
-            size=(image.height, image.width),
-            mode="bilinear",
-            align_corners=False,
-        )
-        label_map = upsampled.argmax(dim=1)[0].cpu().numpy()
-        masks: dict[str, Image.Image] = {}
-        for idx, name in model.config.id2label.items():
-            key = normalize_label(str(name))
-            arr = (label_map == int(idx)).astype("uint8") * 255
-            masks[key] = Image.fromarray(arr, mode="L")
-        return masks
-
-
-def _persist_hf_home() -> None:
-    """Point the HF cache at the persistent models volume when available."""
-    import os
-
-    models_dir = os.path.join(os.environ.get("REMBG_HOME", "/opt/rembg"), "models")
-    if os.path.isdir(models_dir) and os.access(models_dir, os.W_OK):
-        os.environ.setdefault("HF_HOME", os.path.join(models_dir, ".hf-cache"))
-
-
 class LocalSCHPProvider:
-    """SCHP ATR-18 via ONNX Runtime (opt-in; weights supplied by the operator).
-
-    Licence: SCHP upstream code is MIT (Peike Li, 2020). The ATR/LIP
-    training datasets are academic, and checkpoint terms for commercial
-    use must be verified for the exact weights file you deploy — no
-    weights are bundled or downloaded by this code. INT8 exports
-    (~66MB) run CPU-fast; no torch required.
-    """
+    """SCHP ATR-18 via ONNX Runtime (weights supplied by the operator)."""
 
     provider_name = "schp"
 
     ATR_LABELS = {
-        0: "background", 1: "hat", 2: "hair", 3: "sunglasses",
-        4: "upper-clothes", 5: "skirt", 6: "pants", 7: "dress",
-        8: "belt", 9: "left-shoe", 10: "right-shoe", 11: "face",
-        12: "left-leg", 13: "right-leg", 14: "left-arm", 15: "right-arm",
-        16: "bag", 17: "scarf",
+        0: "background",
+        1: "hat",
+        2: "hair",
+        3: "sunglasses",
+        4: "upper-clothes",
+        5: "skirt",
+        6: "pants",
+        7: "dress",
+        8: "belt",
+        9: "left-shoe",
+        10: "right-shoe",
+        11: "face",
+        12: "left-leg",
+        13: "right-leg",
+        14: "left-arm",
+        15: "right-arm",
+        16: "bag",
+        17: "scarf",
     }
 
     def __init__(self, model_path: str | None = None, session=None):
@@ -165,7 +110,9 @@ class LocalSCHPProvider:
                     opts = ort.SessionOptions()
                     opts.intra_op_num_threads = 1
                     self._session = ort.InferenceSession(
-                        self.model_path, sess_options=opts, providers=["CPUExecutionProvider"]
+                        self.model_path,
+                        sess_options=opts,
+                        providers=["CPUExecutionProvider"],
                     )
                     logger.info("Initialized SCHP human parser from %s", self.model_path)
         return self._session
@@ -192,35 +139,29 @@ class LocalSCHPProvider:
         return masks
 
 
-_provider: SegFormerHumanParsing | LocalSCHPProvider | None = None
+_provider: LocalSCHPProvider | None = None
 _provider_lock = threading.Lock()
 
 
-def get_human_parsing_provider() -> SegFormerHumanParsing | LocalSCHPProvider | None:
-    """The process-wide parsing provider, or None when the feature is off.
+def get_human_parsing_provider() -> LocalSCHPProvider | None:
+    """The process-wide SCHP provider, or None when parsing is disabled.
 
-    Disabled-by-default: enabling it pulls torch + model weights into the
-    image worker, which must be a deliberate deployment choice. The provider
-    kind is fixed by HUMAN_PARSING_PROVIDER ("segformer" | "schp") and
-    never switched at runtime.
+    Enabled deliberately via HUMAN_PARSING_ENABLED; the provider kind is
+    SCHP ONNX only (a "local" alias maps here). Unknown legacy values fall
+    back to SCHP with a warning instead of breaking extraction jobs.
     """
     global _provider
     settings = get_settings()
     if not settings.human_parsing_enabled:
         return None
-    kind = (settings.human_parsing_provider or "segformer").lower()
-    if kind == "local":  # spec alias: HUMAN_PARSER_PROVIDER=local
-        kind = "segformer"
-    if kind not in ("segformer", "schp"):
-        # Stale .env values (e.g. the removed "fashn") must not break
-        # extraction: fall back to the default provider with a warning.
-        logger.warning(
-            "Unknown HUMAN_PARSING_PROVIDER=%r; falling back to segformer", kind
-        )
-        kind = "segformer"
+    kind = (settings.human_parsing_provider or "schp").lower()
+    if kind == "local":
+        kind = "schp"
+    if kind != "schp":
+        logger.warning("Unsupported HUMAN_PARSING_PROVIDER=%r; using SCHP ONNX", kind)
     if _provider is not None:
         return _provider
     with _provider_lock:
         if _provider is None:
-            _provider = LocalSCHPProvider() if kind == "schp" else SegFormerHumanParsing()
+            _provider = LocalSCHPProvider()
         return _provider

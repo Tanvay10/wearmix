@@ -38,28 +38,22 @@ def _package_lines(path):
     ]
 
 
-def test_parsing_stacks_are_split_and_onnx_is_torch_free():
+def test_parsing_requirements_are_onnx_only():
     onnx = "\n".join(_package_lines(DOCKERFILE.with_name("requirements-parsing-onnx.txt")))
-    py = "\n".join(_package_lines(DOCKERFILE.with_name("requirements-parsing-py.txt")))
 
     assert "onnxruntime" in onnx
-    for heavy in ("torch", "transformers", "sentencepiece"):
-        assert heavy not in onnx, heavy
-    # OpenCV appears in exactly one requirements file (the production onnx stack).
     assert onnx.count("opencv") == 1
-    assert "opencv" not in py
-    assert "torch==" in py
-    assert "transformers==" in py
-    assert "sentencepiece" in py
-    # OpenCV is installed exactly once, via rembg.
-    assert "opencv" not in py.lower()
+    for heavy in ("torch", "transformers", "sentencepiece", "siglip"):
+        assert heavy not in onnx, heavy
+    # The PyTorch stack was removed entirely.
+    assert not DOCKERFILE.with_name("requirements-parsing-py.txt").exists()
 
 
 def test_dockerfile_installs_one_stack_and_never_reinstalls_opencv():
     text = _dockerfile_text()
     assert "HUMAN_PARSING_STACK=none" in text
     assert "requirements-parsing-onnx.txt" in text
-    assert "requirements-parsing-py.txt" in text
+    assert "requirements-parsing-py.txt" not in text
     assert "--force-reinstall" not in text
     # Comments may mention it, but no install line does.
     assert "pip install" not in "\n".join(
@@ -80,9 +74,10 @@ def test_ec2_image_worker_has_persistent_model_volume_and_rembg_default():
 
     assert env["BACKGROUND_REMOVAL_PROVIDER"] == "${BACKGROUND_REMOVAL_PROVIDER:-rembg}"
     assert env["HUMAN_PARSING_PROVIDER"] == "${HUMAN_PARSING_PROVIDER:-schp}"
-    assert env["EMBEDDING_PROVIDER"] == "${EMBEDDING_PROVIDER:-disabled}"
-    assert env["BG_REMOVAL_MODEL"] == "${BG_REMOVAL_MODEL:-u2net}"
-    assert "clearbackdrop.com/api/v1/remove-background" in env["CLEARBACKDROP_API_URL"]
+    assert env["BG_REMOVAL_MODEL"] == "${BG_REMOVAL_MODEL:-u2netp}"
+    # Removed integrations must leave no configuration behind.
+    assert "EMBEDDING_PROVIDER" not in env
+    assert "CLEARBACKDROP_API_URL" not in env
 
     worker = config["services"]["image-worker"]
     volumes = [str(v) for v in worker.get("volumes") or []]

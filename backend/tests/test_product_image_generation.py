@@ -74,10 +74,10 @@ class TestGarmentLabels:
         assert labels is not None
         assert {"upper-clothes", "top"} <= set(labels)
 
-    def test_shoes_map_includes_left_right_and_feet(self):
+    def test_shoes_map_includes_both_schp_shoe_labels(self):
         labels = labels_for_garment("sneakers")
         assert labels is not None
-        assert {"left-shoe", "right-shoe", "feet"} <= set(labels)
+        assert {"left-shoe", "right-shoe"} <= set(labels)
 
     def test_unmapped_type_returns_none(self):
         assert labels_for_garment("tie") is None
@@ -96,17 +96,17 @@ class TestHumanParsingSelection:
         )
         assert hp.get_human_parsing_provider() is None
 
-    def test_segformer_default(self, monkeypatch):
+    def test_schp_is_the_default_provider(self, monkeypatch):
         from app.services import human_parsing as hp
 
         hp._provider = None
         monkeypatch.setattr(
             hp,
             "get_settings",
-            lambda: Settings(human_parsing_enabled=True, human_parsing_provider="segformer"),
+            lambda: Settings(human_parsing_enabled=True),
         )
         provider = hp.get_human_parsing_provider()
-        assert isinstance(provider, hp.SegFormerHumanParsing)
+        assert isinstance(provider, hp.LocalSCHPProvider)
 
     def test_schp_selection(self, monkeypatch):
         from app.services import human_parsing as hp
@@ -120,9 +120,9 @@ class TestHumanParsingSelection:
         provider = hp.get_human_parsing_provider()
         assert isinstance(provider, hp.LocalSCHPProvider)
 
-    def test_unknown_provider_falls_back_to_segformer(self, monkeypatch):
-        # A stale .env value (e.g. the removed "fashn") must degrade to the
-        # default SegFormer provider, never break extraction jobs.
+    def test_unknown_provider_falls_back_to_schp(self, monkeypatch):
+        # A stale .env value (e.g. the removed "segformer" or "fashn") must
+        # degrade to SCHP ONNX, never break extraction jobs.
         from app.services import human_parsing as hp
 
         hp._provider = None
@@ -132,4 +132,4 @@ class TestHumanParsingSelection:
             lambda: Settings(human_parsing_enabled=True, human_parsing_provider="fashn"),
         )
         provider = hp.get_human_parsing_provider()
-        assert isinstance(provider, hp.SegFormerHumanParsing)
+        assert isinstance(provider, hp.LocalSCHPProvider)

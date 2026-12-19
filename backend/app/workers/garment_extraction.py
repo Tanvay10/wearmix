@@ -99,14 +99,6 @@ async def extract_garment_cutout_job(
             or bg_settings.bg_removal_model,
         }
         try:
-            from app.services.embedding import get_embedding_provider
-
-            vec = get_embedding_provider().embed(result.preview)
-            if vec is not None:
-                written["embedding"] = vec
-        except Exception:  # noqa: BLE001 - embedding is best-effort
-            logger.warning("embedding skipped item_id=%s", item_id)
-        try:
             if result.overlay_jpeg:
                 overlay_path = await asyncio.to_thread(
                     service.store_garment_asset,

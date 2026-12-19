@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
-COPY requirements.txt requirements-extras.txt requirements-parsing-onnx.txt requirements-parsing-py.txt ./
+COPY requirements.txt requirements-extras.txt requirements-parsing-onnx.txt ./
 # PyPI metadata and large binary wheels can be slow to fetch on EC2/desktop Docker
 # networks. Raise pip's short default timeout and retry transient connection stalls.
 ENV PIP_DEFAULT_TIMEOUT=120 \
@@ -23,15 +23,12 @@ RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 \
     -r requirements.txt -r requirements-extras.txt
 
 # Garment-parsing stack (image worker only), selected by HUMAN_PARSING_STACK:
-#   onnx  - SCHP ATR-18 on onnxruntime (production EC2; ~small install)
-#   torch - SegFormer / SigLIP2 dev stack (large PyTorch install, ~1.2GB)
-#   none  - no parsing (API and worker images)
-# Exactly one requirements file is installed; opencv-python-headless comes in
-# once via rembg (requirements-extras), so it is never reinstalled here.
+#   onnx - SCHP ATR-18 on onnxruntime (production; small install)
+#   none - no parsing (API and worker images)
+# opencv-python-headless is installed exactly once from the onnx requirements.
 ARG HUMAN_PARSING_STACK=none
 RUN case "$HUMAN_PARSING_STACK" in \
         onnx)  python -m pip install --no-cache-dir --retries 10 --timeout 120 -r requirements-parsing-onnx.txt ;; \
-        torch) python -m pip install --no-cache-dir --retries 10 --timeout 120 -r requirements-parsing-py.txt ;; \
         none)  echo "No garment-parsing stack installed" ;; \
         *)     echo "Unknown HUMAN_PARSING_STACK: $HUMAN_PARSING_STACK" >&2; exit 1 ;; \
     esac

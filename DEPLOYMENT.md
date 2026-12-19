@@ -141,15 +141,6 @@ Then build one image at a time: docker compose -f docker-compose.ec2.yml build i
 Licence caution: SCHP source code is MIT (Peike Li, 2020), but the ATR training dataset is academic and the pirocheto checkpoint packaging does not itself grant commercial rights. Verify the checkpoint and dataset terms before commercial deployment.
 
 
-## Local AI (Ollama)
-
-AI inference runs in the `ollama` service (private compose network, no published ports; weights persist in the `ollama_data` volume). Pull the model once after the first start:
-
-    docker compose -f docker-compose.ec2.yml up -d ollama
-    docker compose -f docker-compose.ec2.yml exec ollama ollama pull qwen3-vl:2b
-
-Configuration: AI_PROVIDER=ollama, OLLAMA_BASE_URL=http://ollama:11434, OLLAMA_MODEL=qwen3-vl:2b, OLLAMA_TIMEOUT=180, OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE=5m, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_MAX_RETRIES=1. qwen3-vl:2b on 2 vCPUs is slow (tens of seconds per photo) and its structured output must be validated; it is CPU-only by design. The legacy Gemini/OpenAI-compatible provider code remains for openai_compatible endpoints but is no longer the default.
-
 ## 6. Configure Vercel
 
 Import the `frontend/` directory as the Vercel project root. Set:
