@@ -119,8 +119,16 @@ async def extract_garment_cutout_job(
             logger.warning("overlay store skipped item_id=%s", item_id)
 
         try:
-            from app.services.catalogue import render_catalogue_image
+            from app.services.catalogue import (
+                CATALOGUE_VERSION,
+                assess_catalogue_source,
+                render_catalogue_image,
+            )
 
+            catalogue_quality = await asyncio.to_thread(
+                assess_catalogue_source, result.cutout
+            )
+            written["extraction"]["catalogue_quality"] = catalogue_quality
             catalogue_bytes = render_catalogue_image(
                 result.cutout, garment_type=garment_type
             )
@@ -131,7 +139,11 @@ async def extract_garment_cutout_job(
                 filename=f"catalogue_{uuid4().hex[:12]}.webp",
             )
             written["extraction"]["catalogue_path"] = catalogue_path
-            written["extraction"]["catalogue_version"] = "v2"
+            written["extraction"]["catalogue_version"] = CATALOGUE_VERSION
+            if catalogue_quality.get("suspect_silhouette"):
+                # Flag for review, never reject: plain garments are legitimate,
+                # but a texture-less solid blob deserves a human look.
+                written["image_review_required"] = True
             if not result.needs_review:
                 # Clean extraction: the catalogue render becomes the display
                 # image automatically. Review-flagged results keep the
@@ -139,7 +151,9 @@ async def extract_garment_cutout_job(
                 written["product_photo_path"] = catalogue_path
         except Exception:  # noqa: BLE001 - catalogue render is best-effort
             logger.warning("catalogue render skipped item_id=%s", item_id)
-        written["image_review_required"] = result.needs_review
+        written["image_review_required"] = result.needs_review or bool(
+            written.get("image_review_required")
+        )
         return written
 
     result = await run_image_job(
