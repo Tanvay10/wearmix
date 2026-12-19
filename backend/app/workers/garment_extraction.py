@@ -154,6 +154,32 @@ async def extract_garment_cutout_job(
         written["image_review_required"] = result.needs_review or bool(
             written.get("image_review_required")
         )
+
+        # Gemini quality verification runs ONLY when local checks already
+        # failed (needs_review), at most one call plus the client's single
+        # retry. Its verdict is recorded, never used to auto-approve.
+        from app.config import get_settings as _settings
+
+        _s = _settings()
+        if result.needs_review and _s.garment_verification_enabled and _s.effective_ai_vision_enabled:
+            try:
+                from app.services.ai_service import AIService
+
+                verdict = await AIService(user_id=owner).verify_garment_extraction(
+                    result.preview, garment_type, list(result.warnings)
+                )
+                written["extraction"]["ai_verification"] = verdict
+                logger.info(
+                    "extraction verification item_id=%s verdict=%s confidence=%s cost_inr=%s",
+                    item_id,
+                    verdict.get("verdict"),
+                    verdict.get("confidence"),
+                    verdict.get("estimated_cost_inr"),
+                )
+                if verdict.get("verdict") == "contaminated":
+                    written["image_review_required"] = True
+            except Exception:  # noqa: BLE001 - verification is advisory only
+                logger.warning("ai verification skipped item_id=%s", item_id)
         return written
 
     result = await run_image_job(

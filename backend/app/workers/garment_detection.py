@@ -112,13 +112,31 @@ async def detect_garments_job(ctx: dict, item_id: str, user_id: str) -> dict:
                             )
                             payload = {"status": "done", "garments": cached_garments}
                         else:
-                            garments = await AIService(
-                                endpoints=ai_endpoints, user_id=UUID(user_id)
-                            ).detect_garments(image_path)
+                            import time as _time
+
+                            ai = AIService(endpoints=ai_endpoints, user_id=UUID(user_id))
+                            _started = _time.monotonic()
+                            garments = await ai.detect_garments(image_path)
+                            _latency_ms = round((_time.monotonic() - _started) * 1000)
                             payload = {
                                 "status": "done",
                                 "garments": [garment_to_dict(g) for g in garments],
+                                "usage": {
+                                    **ai.last_usage_snapshot(),
+                                    "latency_ms": _latency_ms,
+                                    "model": get_settings().ai_vision_model,
+                                },
                             }
+                            logger.info(
+                                "garment detection item_id=%s garments=%d latency_ms=%d "
+                                "in_tokens=%s out_tokens=%s est_cost_inr=%s",
+                                item_id,
+                                len(garments),
+                                _latency_ms,
+                                payload["usage"]["input_tokens"],
+                                payload["usage"]["output_tokens"],
+                                payload["usage"]["estimated_cost_inr"],
+                            )
                             if image_sha256 is not None and not ai_endpoints:
                                 try:
                                     db.add(

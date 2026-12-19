@@ -147,6 +147,12 @@ class Settings(BaseSettings):
     ai_max_retries: int = Field(default=1, ge=0, le=5)
     ai_max_tokens: int = Field(default=1600, ge=128, le=8192)
     ai_reasoning_effort: str | None = Field(default="none")
+    # Gemini thinking level for classification/JSON extraction ("minimal"
+    # keeps cost and latency down; None omits the parameter entirely).
+    gemini_thinking_level: str | None = Field(default="minimal")
+    # One bounded Gemini verification call (plus the client's single retry)
+    # is allowed ONLY when local segmentation checks already failed.
+    garment_verification_enabled: bool = Field(default=True)
 
     @field_validator("ai_reasoning_effort", mode="before")
     @classmethod

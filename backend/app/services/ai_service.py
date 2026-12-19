@@ -472,8 +472,12 @@ class AIService:
                 "temperature": 0.2,
             },
         }
-        if task_name in {"tags", "garment detection"}:
+        if task_name in {"tags", "garment detection", "garment verification"}:
             body["generationConfig"]["responseMimeType"] = "application/json"
+        if self.settings.gemini_thinking_level:
+            body["generationConfig"]["thinkingConfig"] = {
+                "thinkingLevel": self.settings.gemini_thinking_level
+            }
         last_error = None
         for attempt in range(self.settings.ai_max_retries + 1):
             try:
@@ -485,6 +489,20 @@ class AIService:
                     f"{model}:generateContent"
                 )
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
+                    response = await client.post(
+                        url,
+                        headers={"x-goog-api-key": self.settings.gemini_api_key or ""},
+                        json=body,
+                    )
+                if (
+                    response.status_code == 400
+                    and "thinkingConfig" in body["generationConfig"]
+                    and "thinking" in response.text.lower()
+                ):
+                    # Model/API version rejects the thinking parameter: drop it
+                    # once and retry rather than failing detection outright.
+                    logger.warning("Gemini rejected thinkingConfig; retrying without it")
+                    body["generationConfig"].pop("thinkingConfig", None)
                     response = await client.post(
                         url,
                         headers={"x-goog-api-key": self.settings.gemini_api_key or ""},
@@ -983,6 +1001,25 @@ class AIService:
 
         return tags
 
+    def last_usage_cost_inr(self) -> float:
+        """Estimated INR cost of the most recent Gemini call (not billed exact)."""
+        if not self._last_usage_tokens:
+            return 0.0
+        input_tokens, output_tokens = self._last_usage_tokens
+        usd = (
+            input_tokens * self.settings.gemini_input_usd_per_million
+            + output_tokens * self.settings.gemini_output_usd_per_million
+        ) / 1_000_000
+        return round(usd * self.settings.ai_usd_to_inr, 4)
+
+    def last_usage_snapshot(self) -> dict:
+        input_tokens, output_tokens = self._last_usage_tokens or (0, 0)
+        return {
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "estimated_cost_inr": self.last_usage_cost_inr(),
+        }
+
     async def detect_garments(self, image_path: str | Path) -> list[DetectedGarment]:
         """Ask the vision model where each garment in the photo is. Writes nothing.
 
@@ -1015,6 +1052,81 @@ class AIService:
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return parse_detection(content)
+
+    async def verify_garment_extraction(
+        self,
+        garment_image: Image.Image,
+        garment_type: str | None,
+        warnings: list[str] | tuple[str, ...] = (),
+    ) -> dict:
+        """One bounded Gemini check of a review-flagged garment extraction.
+
+        Called only when local segmentation checks already failed. Returns a
+        structured verdict with the call's token usage, latency and estimated
+        cost; the client's own single retry (ai_max_retries=1) is the only
+        retry. Never raises: an unreadable reply yields verdict "unverified".
+        """
+        import time as _time
+
+        buf = io.BytesIO()
+        image = garment_image.convert("RGB")
+        image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+        image.save(buf, format="JPEG", quality=80, optimize=True)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        prompt = (
+            "These are the flags the local pipeline raised: "
+            + (", ".join(warnings) if warnings else "quality checks failed")
+            + "\n"
+            f"Expected garment type: {garment_type or 'unknown'}.\n"
+            "Decide whether this extracted image is a usable standalone e-commerce "
+            "product photo of that garment. Judge: (a) is it a single complete garment, "
+            "(b) does it contain any face, skin, hands, phone, other clothing item or "
+            "background object, (c) is the silhouette plausibly complete (not a "
+            "fragment). Be strict; when unsure say incomplete.\n"
+            'Return JSON only: {"verdict": "ok" | "incomplete" | "contaminated", '
+            '"issues": ["..."], "confidence": 0.0-1.0}'
+        )
+        messages = [
+            {"role": "system", "content": "You are a strict fashion product QA reviewer."},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded}"}},
+                    {"type": "text", "text": prompt},
+                ],
+            },
+        ]
+        started = _time.monotonic()
+        content, error, _ = await self._call_with_fallback(
+            messages, "garment verification", max_tokens=256
+        )
+        latency_ms = round((_time.monotonic() - started) * 1000)
+        usage = self.last_usage_snapshot()
+        payload: dict = {
+            "verdict": "unverified",
+            "issues": [],
+            "confidence": None,
+            **usage,
+            "latency_ms": latency_ms,
+            "model": self.settings.ai_vision_model,
+        }
+        if content is None:
+            payload["error"] = getattr(error, "code", None) or type(error).__name__
+            return payload
+        try:
+            match = re.search(r"\{.*\}", content, re.DOTALL)
+            data = json.loads(match.group(0) if match else content)
+            verdict = str(data.get("verdict", "")).lower()
+            payload["verdict"] = verdict if verdict in {"ok", "incomplete", "contaminated"} else "unverified"
+            issues = data.get("issues")
+            payload["issues"] = [str(i)[:120] for i in issues[:6]] if isinstance(issues, list) else []
+            conf = data.get("confidence")
+            payload["confidence"] = (
+                round(max(0.0, min(1.0, float(conf))), 3) if isinstance(conf, (int, float)) else None
+            )
+        except (ValueError, TypeError):
+            payload["error"] = "UNPARSEABLE_VERDICT"
+        return payload
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""
