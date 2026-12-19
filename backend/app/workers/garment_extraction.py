@@ -121,7 +121,9 @@ async def extract_garment_cutout_job(
         try:
             from app.services.catalogue import render_catalogue_image
 
-            catalogue_bytes = render_catalogue_image(result.cutout)
+            catalogue_bytes = render_catalogue_image(
+                result.cutout, garment_type=garment_type
+            )
             catalogue_path = await asyncio.to_thread(
                 service.store_garment_asset,
                 owner,
@@ -129,6 +131,7 @@ async def extract_garment_cutout_job(
                 filename=f"catalogue_{uuid4().hex[:12]}.webp",
             )
             written["extraction"]["catalogue_path"] = catalogue_path
+            written["extraction"]["catalogue_version"] = "v2"
             if not result.needs_review:
                 # Clean extraction: the catalogue render becomes the display
                 # image automatically. Review-flagged results keep the

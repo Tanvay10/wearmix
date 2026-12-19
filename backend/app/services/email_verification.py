@@ -57,33 +57,116 @@ def verification_link(token: str) -> str:
     return get_settings().app_link(f"/verify-email?token={token}")
 
 
+def _expiry_label() -> str:
+    expires = (datetime.now(UTC) + TOKEN_TTL).strftime("%d %b %Y, %H:%M UTC")
+    return expires
+
+
 def build_verification_email(user: User, token: str) -> EmailMessage:
     link = verification_link(token)
-    subject = "Verify your Wearmix email address"
+    name = html.escape(user.display_name or "there")
+    address = html.escape(user.email)
+    safe_link = html.escape(link, quote=True)
+    expires = _expiry_label()
+    subject = "Verify your email address · Wearmix"
+
     text_body = (
-        f"Welcome to Wearmix, {user.display_name}.\n\n"
-        "Please verify your email address to finish creating your account:\n"
+        f"Hi {user.display_name or 'there'},\n\n"
+        f"Welcome to Wearmix. Confirm {user.email} to finish setting up your "
+        "digital wardrobe:\n\n"
         f"{link}\n\n"
-        "This link expires in 24 hours. If you did not create this account, "
-        "you can ignore this email.\n"
+        f"The link expires on {expires} (24 hours).\n\n"
+        "If you didn't create a Wearmix account, you can safely ignore this "
+        "email - nothing will happen until the address is confirmed.\n\n"
+        "-\n"
+        "Wearmix - your digital wardrobe\n"
     )
+
     html_body = f"""\
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <h2 style="color: #111827;">Verify your email address</h2>
-    <p style="color: #374151; line-height: 1.6;">
-        Welcome to Wearmix, {html.escape(user.display_name)}. Please verify your
-        email address to finish creating your account.
-    </p>
-    <div style="text-align: center; margin: 30px 0;">
-        <a href="{html.escape(link)}"
-           style="background: #111827; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">
-            Verify email address
-        </a>
-    </div>
-    <p style="color: #9CA3AF; font-size: 13px;">
-        This link expires in 24 hours. If you did not create this account, you can ignore this email.
-    </p>
-</div>"""
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify your email</title>
+</head>
+<body style="margin:0; padding:0; background:#f6f4ef;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;">
+    Confirm your email to finish setting up your Wearmix wardrobe.
+    &nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f4ef; padding:32px 12px;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+             style="max-width:560px; background:#ffffff; border-radius:16px; border:1px solid #e7e2d8;">
+        <tr>
+          <td style="padding:32px 32px 8px 32px; font-family: Georgia, 'Times New Roman', serif;
+                     font-size:22px; letter-spacing:0.02em; color:#1c1917;">
+            Wearmix
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:8px 32px 0 32px; font-family: -apple-system, BlinkMacSystemFont,
+                     'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <h1 style="margin:16px 0 8px 0; font-size:22px; line-height:1.3; color:#1c1917; font-weight:600;">
+              Confirm your email
+            </h1>
+            <p style="margin:0 0 8px 0; font-size:15px; line-height:1.6; color:#57534e;">
+              Hi {name}, welcome to Wearmix. Confirm
+              <strong style="color:#1c1917;">{address}</strong> to finish setting
+              up your digital wardrobe.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" style="border-radius:10px; background:#1c1917;">
+                  <a href="{safe_link}"
+                     style="display:inline-block; padding:14px 32px; font-family:-apple-system,
+                            BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                            font-size:15px; font-weight:600; color:#ffffff; text-decoration:none;
+                            border-radius:10px;">
+                    Verify email address
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 32px 8px 32px; font-family:-apple-system, BlinkMacSystemFont,
+                     'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <p style="margin:0 0 6px 0; font-size:13px; line-height:1.6; color:#78716c;">
+              Button not working? Paste this link into your browser:
+            </p>
+            <p style="margin:0 0 16px 0; font-size:12px; line-height:1.6; word-break:break-all;">
+              <a href="{safe_link}" style="color:#57534e;">{safe_link}</a>
+            </p>
+            <p style="margin:0 0 4px 0; font-size:13px; line-height:1.6; color:#78716c;">
+              This link expires on {expires} (24 hours).
+            </p>
+            <p style="margin:0 0 16px 0; font-size:13px; line-height:1.6; color:#78716c;">
+              If you didn't create a Wearmix account, you can safely ignore this
+              email - nothing happens until the address is confirmed.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 32px 28px 32px; border-top:1px solid #f0ece3;
+                     font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                     Helvetica, Arial, sans-serif; font-size:12px; color:#a8a29e;">
+            Wearmix · your digital wardrobe
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>"""
     return EmailMessage(to=user.email, subject=subject, html_body=html_body, text_body=text_body)
 
 

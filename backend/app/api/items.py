@@ -2450,3 +2450,77 @@ async def confirm_extraction(
     await db.commit()
     refreshed = await item_service.get_by_id(item.id, current_user.id)
     return ItemResponse.model_validate(refreshed or item)
+
+
+@router.post("/{item_id}/catalogue", response_model=ItemResponse)
+async def regenerate_catalogue_image(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    """Re-render the catalogue image from the existing cutout.
+
+    No re-segmentation and no AI calls: used when the renderer configuration
+    changed or the user explicitly asks for a fresh catalogue render. The
+    original upload and the cutout are never modified; the previous catalogue
+    file is discarded after the new one is committed.
+    """
+    from uuid import uuid4
+
+    from PIL import Image as PILImage
+
+    from app.services.catalogue import CATALOGUE_VERSION, render_catalogue_image
+
+    item_service = ItemService(db)
+    item = await item_service.get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
+    if item.status == ItemStatus.processing:
+        raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item is still processing")
+    if not item.cutout_image_path:
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PRODUCT_IMAGE_SOURCE_MISSING",
+            "This garment has no extracted cutout yet",
+        )
+
+    image_service = ImageService()
+    try:
+        cutout_bytes = await asyncio.to_thread(
+            image_service.get_image_path(item.cutout_image_path).read_bytes
+        )
+    except OSError:
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PRODUCT_IMAGE_SOURCE_MISSING",
+            "The garment cutout image is unavailable",
+        ) from None
+    cutout = await asyncio.to_thread(
+        lambda: PILImage.open(BytesIO(cutout_bytes)).convert("RGBA")
+    )
+    catalogue_bytes = await asyncio.to_thread(
+        render_catalogue_image, cutout, garment_type=item.type
+    )
+    catalogue_path = await asyncio.to_thread(
+        image_service.store_garment_asset,
+        item.user_id,
+        catalogue_bytes,
+        filename=f"catalogue_{uuid4().hex[:12]}.webp",
+    )
+
+    previous = (item.extraction or {}).get("catalogue_path")
+    extraction = dict(item.extraction or {})
+    extraction["catalogue_path"] = catalogue_path
+    extraction["catalogue_version"] = CATALOGUE_VERSION
+    item.extraction = extraction
+    if not item.image_review_required:
+        item.product_photo_path = catalogue_path
+    await db.commit()
+    if previous and previous != catalogue_path:
+        try:
+            await asyncio.to_thread(image_service.delete_images, {"catalogue": previous})
+        except Exception:  # noqa: BLE001 - orphan cleanup is best-effort
+            pass
+    refreshed = await item_service.get_by_id(item.id, current_user.id)
+    return ItemResponse.model_validate(refreshed or item)

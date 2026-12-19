@@ -621,7 +621,7 @@ def test_catalogue_renderer_webp_white_canvas_occupancy():
     draw = ImageDraw.Draw(cutout)
     draw.rectangle([10, 5, 190, 45], fill=(180, 30, 30, 255))
 
-    data = render_catalogue_image(cutout)
+    data = render_catalogue_image(cutout, shadow=False)
     assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
     out = Image.open(BytesIO(data)).convert("RGB")
     assert out.size == (1024, 1024)
