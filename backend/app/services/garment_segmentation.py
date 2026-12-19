@@ -636,6 +636,78 @@ def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.15)
     return Image.fromarray(out_arr, "RGBA"), remaining_frac
 
 
+def _grabcut_refine(
+    crop_rgb: Image.Image.Image,
+    mask: Image.Image.Image,
+    region_mask: Image.Image.Image,
+    *,
+    max_side: int = 640,
+    iterations: int = 3,
+) -> tuple[Image.Image.Image, bool]:
+    """Snap a coarse class mask to real garment edges with GrabCut.
+
+    The parsing mask gives a good trimap (definite garment core, probable
+    garment band, probable background inside the detection region) but its
+    boundary follows semantic classes, not pixels. GrabCut's colour models
+    tighten it to the actual fabric edge and recover garment pixels just
+    outside the class boundary.
+
+    Conservative by construction: the result is clipped to an 8px dilation
+    of the original mask and discarded entirely when its area leaves the
+    0.4x-2.5x band of the original (or cv2 is unavailable). Never makes the
+    mask worse in a way the caller can't detect.
+    """
+    try:
+        import cv2
+        import numpy as np
+    except Exception:  # noqa: BLE001 - OpenCV is optional (PIL-only backend)
+        return mask, False
+
+    rgb = crop_rgb
+    work_mask = mask
+    work_region = region_mask
+    scale = 1.0
+    if max(rgb.size) > max_side:
+        scale = max_side / max(rgb.size)
+        size = (max(1, round(rgb.width * scale)), max(1, round(rgb.height * scale)))
+        rgb = rgb.resize(size, Image.Resampling.LANCZOS)
+        work_mask = mask.resize(size, Image.Resampling.NEAREST)
+        work_region = region_mask.resize(size, Image.Resampling.NEAREST)
+
+    arr = np.asarray(rgb).copy()
+    m = np.asarray(work_mask)
+    region = np.asarray(work_region)
+
+    gc = np.full(m.shape, cv2.GC_BGD, np.uint8)
+    gc[region > 128] = cv2.GC_PR_BGD
+    gc[m > 128] = cv2.GC_PR_FGD
+    core = cv2.erode((m > 200).astype(np.uint8), np.ones((3, 3), np.uint8), iterations=2)
+    gc[core > 0] = cv2.GC_FGD
+    if (gc == cv2.GC_FGD).sum() < 20 or (gc == cv2.GC_PR_BGD).sum() < 20:
+        return mask, False
+
+    bgd_model = np.zeros((1, 65), np.float64)
+    fgd_model = np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(arr, gc, None, bgd_model, fgd_model, iterations, cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        return mask, False
+
+    out = np.where((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    refined = Image.fromarray(out, mode="L")
+    if refined.size != mask.size:
+        refined = refined.resize(mask.size, Image.Resampling.NEAREST)
+
+    # Conservative guards: only accept boundary-level correction.
+    allowed = mask.filter(ImageFilter.MaxFilter(17))
+    refined = ImageChops.multiply(refined, allowed)
+    original_cov = _coverage(mask)
+    refined_cov = _coverage(refined)
+    if original_cov <= 0 or not (0.4 * original_cov <= refined_cov <= 2.5 * original_cov):
+        return mask, False
+    return refined, True
+
+
 def _combine_provider_with_polygon(
     provider_alpha: Image.Image.Image, polygon_mask: Image.Image.Image
 ) -> Image.Image.Image:
@@ -1001,6 +1073,11 @@ class GarmentSegmenter:
         else:
             mask = Image.new("L", crop.size, 255)
             method = "crop_fallback"
+
+        if method == "human_parsing":
+            mask, refined = _grabcut_refine(crop, mask, region)
+            if refined:
+                logger.info("grabcut refined coverage=%.3f", _coverage(mask))
 
         # No erosion/opening: thin garment structures (hat brims, straps,
         # pant legs, shoe details) must survive intact. A light feather only
