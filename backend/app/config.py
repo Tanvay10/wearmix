@@ -119,6 +119,20 @@ class Settings(BaseSettings):
     ai_circuit_breaker_failures: int = Field(default=5, ge=1)
     ai_circuit_breaker_seconds: int = Field(default=300, ge=1)
     garment_detector_provider: Literal["gemini", "local", "rfdetr", "disabled"] = "gemini"
+
+    @field_validator("garment_detector_provider", mode="before")
+    @classmethod
+    def normalize_garment_detector(cls, v: object) -> object:
+        # Deployments can briefly set an env value the running image does not
+        # know yet (that crashed every worker at import once). Unknown values
+        # degrade to the Gemini default with a loud warning instead.
+        if v is None:
+            return v
+        value = str(v).strip().lower()
+        if value in ("gemini", "local", "rfdetr", "disabled"):
+            return value
+        logger.warning("Unknown GARMENT_DETECTOR_PROVIDER=%r; falling back to gemini", v)
+        return "gemini"
     rfdetr_checkpoint_path: str | None = None
     rfdetr_class_names: str = ""
     openclip_enabled: bool = False
