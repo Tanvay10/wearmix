@@ -36,7 +36,7 @@ from app.models.product_photo import ProductImageGeneration
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "local-v1"
-AI_PROMPT_VERSION = "meta-edit-v2"
+AI_PROMPT_VERSION = "meta-edit-v3"
 PHOTOGRAPHY_STYLE = "ghost_mannequin"
 REFERENCE_MAX_SIDE = 1024
 PRODUCT_IMAGE_SIZE = "1024x1024"
@@ -48,7 +48,7 @@ PRODUCT_IMAGE_SIZE = "1024x1024"
 # first and are repeated - a wrong garment is worse than a rough cutout.
 PRODUCT_PHOTO_PROMPT = (
     "Create a professional e-commerce product photo from @Image1. "
-    "The item in @Image1 is the only reference: reproduce exactly the same garment - "
+    "The item in @Image1 is the only product reference: reproduce exactly the same garment - "
     "same silhouette, same shape and proportions, same colour, pattern, material, "
     "seams, trims and details. Do not redesign it, do not change its style or cut, "
     "do not add or remove parts, do not substitute a similar item. "
@@ -56,6 +56,15 @@ PRODUCT_PHOTO_PROMPT = (
     "centred, front view, natural proportions, soft even studio lighting with a subtle shadow. "
     "Remove the person, hands, phone, hanger and any background. "
     "Where the person hides part of the garment, continue the visible design consistently."
+)
+
+# Added only when the caller also sends the original worn photo: it resolves
+# the ambiguity a rough cutout leaves (a cap's brim vs a beret's), at the cost
+# of asking the model to ignore a person that is fully visible in that input.
+PRODUCT_PHOTO_CONTEXT_PROMPT = (
+    " @Image2 is the original photo the item was worn in. Use it ONLY to understand the "
+    "item's true shape and hidden details - never copy the person, hands, pose or "
+    "background from it into the output."
 )
 
 
@@ -191,20 +200,29 @@ class MetaMuseImageProvider:
         garment_type: str | None,
         *,
         user_id: UUID,
+        context_bytes: bytes | None = None,
     ) -> ProductImageResult:
         if not self.api_key:
             raise ProductImageError(
                 "product_image_disabled", "The Meta image API key is not configured"
             )
         prepared, in_w, in_h = _prepare_reference(reference_bytes)
-        data_url = "data:image/png;base64," + base64.b64encode(prepared).decode("ascii")
+        images = [
+            {"image_url": "data:image/png;base64," + base64.b64encode(prepared).decode("ascii")}
+        ]
         prompt = PRODUCT_PHOTO_PROMPT
+        if context_bytes:
+            context, _, _ = _prepare_reference(context_bytes)
+            images.append(
+                {"image_url": "data:image/png;base64," + base64.b64encode(context).decode("ascii")}
+            )
+            prompt += PRODUCT_PHOTO_CONTEXT_PROMPT
         if garment_type:
             prompt += f" The garment is a {garment_type}."
         payload = {
             "model": self.model,
             "prompt": prompt,
-            "images": [{"image_url": data_url}],
+            "images": images,
             "size": PRODUCT_IMAGE_SIZE,
             "output_format": "png",
             # Stable, non-identifying end-user reference (Meta's safety field).

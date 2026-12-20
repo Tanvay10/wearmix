@@ -31,7 +31,7 @@ def _jpeg_bytes(image) -> bytes:
 
 
 async def _generate_ai_product_photo(
-    ctx: dict, owner: UUID, item_id: str, cutout, garment_type: str | None
+    ctx: dict, owner: UUID, item_id: str, cutout, garment_type: str | None, context_image=None
 ) -> str | None:
     """Render the cutout as an AI product photo after a split extraction.
 
@@ -113,8 +113,11 @@ async def _generate_ai_product_photo(
             logger.exception("AI product photo skipped item_id=%s reason=budget_unavailable", item_id)
             return None
 
+        context_bytes = _jpeg_bytes(context_image) if context_image is not None else None
         try:
-            rendered = await provider.generate(cutout_bytes, garment_type, user_id=owner)
+            rendered = await provider.generate(
+                cutout_bytes, garment_type, user_id=owner, context_bytes=context_bytes
+            )
         except ProductImageError as exc:
             await settle_ai_budget(usage_id, succeeded=False, error_code=exc.code)
             logger.warning("AI product photo failed item_id=%s code=%s", item_id, exc.code)
@@ -277,7 +280,7 @@ async def extract_garment_cutout_job(
         except Exception:  # noqa: BLE001 - catalogue render is best-effort
             logger.warning("catalogue render skipped item_id=%s", item_id)
         ai_photo_path = await _generate_ai_product_photo(
-            ctx, owner, item_id, result.cutout, garment_type
+            ctx, owner, item_id, result.cutout, garment_type, context_image=crop
         )
         if ai_photo_path:
             written["product_photo_path"] = ai_photo_path

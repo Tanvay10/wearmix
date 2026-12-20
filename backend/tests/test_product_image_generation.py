@@ -108,6 +108,24 @@ class TestMetaProvider:
         assert body["safety_identifier"]
 
     @pytest.mark.asyncio
+    async def test_generate_sends_context_image_when_given(self, monkeypatch):
+        import base64
+
+        output = _png_bytes(size=(64, 48))
+        _FakeMetaClient.payload = {"data": [{"b64_json": base64.b64encode(output).decode()}]}
+        _FakeMetaClient.status = 200
+        _FakeMetaClient.calls = []
+        monkeypatch.setattr(pp.httpx, "AsyncClient", _FakeMetaClient)
+
+        await self._provider().generate(
+            _png_bytes(), "hat", user_id=uuid4(), context_bytes=_png_bytes()
+        )
+
+        body = _FakeMetaClient.calls[0]["json"]
+        assert len(body["images"]) == 2
+        assert "@Image2" in body["prompt"]
+
+    @pytest.mark.asyncio
     async def test_missing_key_is_disabled(self, monkeypatch):
         monkeypatch.setattr(pp, "get_settings", lambda: Settings(meta_api_key=None))
         with pytest.raises(pp.ProductImageError) as excinfo:
