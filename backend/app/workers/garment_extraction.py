@@ -8,10 +8,14 @@ tagging never has to race the extraction swap. Also backs the retry endpoint.
 import logging
 import resource
 import time
+from datetime import UTC, datetime
 from io import BytesIO
 from uuid import UUID, uuid4
 
+from sqlalchemy import select
+
 from app.models.item import ItemStatus
+from app.models.product_photo import ProductImageGeneration
 
 logger = logging.getLogger(__name__)
 from app.services.garment_segmentation import GarmentSegmenter, to_cutout_webp
@@ -24,6 +28,135 @@ def _jpeg_bytes(image) -> bytes:
     buf = BytesIO()
     image.save(buf, format="JPEG", quality=92, optimize=True)
     return buf.getvalue()
+
+
+async def _generate_ai_product_photo(
+    ctx: dict, owner: UUID, item_id: str, cutout, garment_type: str | None
+) -> str | None:
+    """Render the cutout as an AI product photo after a split extraction.
+
+    Returns the stored image path, or None when disabled, over budget/caps,
+    cached, or failed. Never raises: the local extraction stands on its own.
+    """
+    from app.config import get_settings
+    from app.services.ai_usage import (
+        AIBudgetExceeded,
+        reserve_ai_budget,
+        settle_ai_budget,
+    )
+    from app.services.product_image_generation import (
+        AI_PROMPT_VERSION,
+        PHOTOGRAPHY_STYLE,
+        ProductImageError,
+        cache_source_hash,
+        get_product_image_provider,
+        product_image_estimate_inr,
+        product_image_global_daily_count,
+        product_image_user_monthly_count,
+    )
+
+    settings = get_settings()
+    if not settings.product_image_autogenerate_on_split:
+        return None
+    provider = get_product_image_provider()
+    if provider.provider_name == "disabled":
+        return None
+
+    buffer = BytesIO()
+    cutout.save(buffer, format="PNG")
+    cutout_bytes = buffer.getvalue()
+    source_hash = cache_source_hash(cutout_bytes, model=provider.model)
+    item_uuid = UUID(item_id)
+
+    db = get_db_session(ctx)
+    try:
+        cached = await db.scalar(
+            select(ProductImageGeneration.generated_image_path)
+            .where(
+                ProductImageGeneration.item_id == item_uuid,
+                ProductImageGeneration.source_hash == source_hash,
+                ProductImageGeneration.photography_style == PHOTOGRAPHY_STYLE,
+                ProductImageGeneration.status == "completed",
+            )
+            .limit(1)
+        )
+        if cached:
+            return cached
+        if (
+            settings.max_product_images_per_user_per_month > 0
+            and await product_image_user_monthly_count(db, owner)
+            >= settings.max_product_images_per_user_per_month
+        ):
+            logger.info("AI product photo skipped item_id=%s reason=monthly_limit", item_id)
+            return None
+        if (
+            settings.max_product_images_global_per_day > 0
+            and await product_image_global_daily_count(db)
+            >= settings.max_product_images_global_per_day
+        ):
+            logger.info("AI product photo skipped item_id=%s reason=daily_limit", item_id)
+            return None
+
+        estimate = product_image_estimate_inr()
+        try:
+            usage_id = await reserve_ai_budget(
+                user_id=owner,
+                provider=provider.provider_name,
+                feature="product_image",
+                model=provider.model,
+                amount_inr=estimate,
+            )
+        except AIBudgetExceeded:
+            logger.info("AI product photo skipped item_id=%s reason=budget", item_id)
+            return None
+        except Exception:
+            logger.exception("AI product photo skipped item_id=%s reason=budget_unavailable", item_id)
+            return None
+
+        try:
+            rendered = await provider.generate(cutout_bytes, garment_type, user_id=owner)
+        except ProductImageError as exc:
+            await settle_ai_budget(usage_id, succeeded=False, error_code=exc.code)
+            logger.warning("AI product photo failed item_id=%s code=%s", item_id, exc.code)
+            return None
+        except Exception:
+            await settle_ai_budget(usage_id, succeeded=False, error_code="unexpected")
+            logger.exception("AI product photo failed item_id=%s", item_id)
+            return None
+        await settle_ai_budget(usage_id, succeeded=True, actual_cost_inr=estimate)
+
+        stored = await ImageService().process_and_store(
+            user_id=owner,
+            image_data=rendered.image_bytes,
+            original_filename="product.png",
+            asset_type="garments",
+        )
+        db.add(
+            ProductImageGeneration(
+                item_id=item_uuid,
+                user_id=owner,
+                status="completed",
+                photography_style=PHOTOGRAPHY_STYLE,
+                source_hash=source_hash,
+                bg_provider="rembg",
+                bg_model=settings.bg_removal_model,
+                generation_provider=provider.provider_name,
+                generation_model=provider.model,
+                prompt_version=AI_PROMPT_VERSION,
+                generated_image_path=stored["image_path"],
+                input_width=rendered.input_width,
+                input_height=rendered.input_height,
+                output_width=rendered.width,
+                output_height=rendered.height,
+                estimated_cost_inr=estimate,
+                completed_at=datetime.now(UTC),
+            )
+        )
+        await db.commit()
+        logger.info("AI product photo generated item_id=%s", item_id)
+        return stored["image_path"]
+    finally:
+        await db.close()
 
 
 async def extract_garment_cutout_job(
@@ -143,6 +276,11 @@ async def extract_garment_cutout_job(
                 written["product_photo_path"] = catalogue_path
         except Exception:  # noqa: BLE001 - catalogue render is best-effort
             logger.warning("catalogue render skipped item_id=%s", item_id)
+        ai_photo_path = await _generate_ai_product_photo(
+            ctx, owner, item_id, result.cutout, garment_type
+        )
+        if ai_photo_path:
+            written["product_photo_path"] = ai_photo_path
         written["image_review_required"] = result.needs_review or bool(
             written.get("image_review_required")
         )

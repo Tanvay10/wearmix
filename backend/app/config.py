@@ -269,6 +269,10 @@ class Settings(BaseSettings):
     product_image_estimate_inr: float = Field(default=0.0, ge=0)
     max_product_images_per_user_per_month: int = Field(default=0, ge=0)
     max_product_images_global_per_day: int = Field(default=0, ge=0)
+    # Run the hosted product-photo provider right after a split extraction so
+    # the split cards come back as e-commerce images. Each garment is one paid
+    # image; the shared AI budget and the caps above still apply.
+    product_image_autogenerate_on_split: bool = False
 
     # Meta Model API (OpenAI-compatible Images API at /v1). Muse Image bills
     # per generated image; the INR estimate converts at ai_usd_to_inr.

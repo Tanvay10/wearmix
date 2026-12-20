@@ -172,7 +172,9 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
         const item = details[index].status === 'fulfilled' ? details[index].value : undefined;
         return {
           id,
-          imageUrl: item?.medium_url ?? item?.image_url,
+          // The AI product photo (when generated) is the e-commerce presentation;
+          // the extracted preview is the fallback while it is still pending.
+          imageUrl: item?.product_photo_url ?? item?.medium_url ?? item?.image_url,
           overlayUrl: item?.overlay_url ?? undefined,
           type: item?.type ?? 'unknown',
           needsReview: item?.image_review_required ?? true,
@@ -223,7 +225,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
           if (!item) return entry;
           return {
             ...entry,
-            imageUrl: item.medium_url ?? item.image_url,
+            imageUrl: item.product_photo_url ?? item.medium_url ?? item.image_url,
             overlayUrl: item.overlay_url ?? undefined,
             needsReview: item.image_review_required,
             extracting: item.processing_kind === 'garment_extraction',
