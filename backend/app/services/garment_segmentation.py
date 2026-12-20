@@ -928,11 +928,40 @@ class GarmentSegmenter:
             )
             return None
 
+    @staticmethod
+    def _parsing_context(
+        source: Image.Image, box_px: tuple[int, int, int, int], scale: float
+    ) -> tuple[Image.Image, tuple[int, int]]:
+        """Context window around the garment for the parser, plus crop offset.
+
+        SCHP is a full-person parser: on a tight garment crop a worn cap is an
+        unlabeled blob and a torso cut at the elbows turns a phone-holding hand
+        into "upper-clothes". Parsing a larger window keeps the body context;
+        the labels are mapped back to the garment crop by the caller.
+        """
+        left, top, right, bottom = box_px
+        centre_x, centre_y = (left + right) / 2, (top + bottom) / 2
+        half_w = (right - left) * scale / 2
+        half_h = (bottom - top) * scale / 2
+        x0 = max(0, int(centre_x - half_w))
+        y0 = max(0, int(centre_y - half_h))
+        x1 = min(source.width, int(centre_x + half_w) + 1)
+        y1 = min(source.height, int(centre_y + half_h) + 1)
+        return source.crop((x0, y0, x1, y1)), (left - x0, top - y0)
+
     def _parsed_garment_mask(
-        self, crop: Image.Image.Image, garment_type: str | None
+        self,
+        crop: Image.Image.Image,
+        garment_type: str | None,
+        *,
+        parsing_image: Image.Image.Image | None = None,
+        offset: tuple[int, int] = (0, 0),
     ) -> Image.Image.Image | None:
         """Clothing-parsing mask for this garment type, or None to fall back.
 
+        ``parsing_image`` is what the parser sees (a context window around the
+        garment, see ``_parsing_context``) and ``offset`` is where ``crop``
+        starts inside it, so labels are mapped back to crop coordinates.
         Disabled/unavailable parsing, an unmapped garment type (tie), no
         matching class, or near-empty coverage all return None (recorded in
         last_parsing_error_code) so the caller uses the polygon+provider path.
@@ -943,17 +972,21 @@ class GarmentSegmenter:
         self.last_parsing_face_fraction = 0.0
         self._parsing_face_mask = None
         self._parsing_hair_mask = None
+        self._parsing_arm_mask = None
+        self._parsing_hand_mask = None
+        self._parsing_leg_mask = None
         labels = labels_for_garment(garment_type)
         if labels is None:
             return None
         provider = self._parsing_provider or get_human_parsing_provider()
         if provider is None:
             return None
+        parse_source = parsing_image if parsing_image is not None else crop
         try:
             from app.config import get_settings
 
             max_side = get_settings().human_parsing_max_side
-            work = crop
+            work = parse_source
             if max(work.size) > max_side:
                 work = work.copy()
                 work.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
@@ -969,6 +1002,15 @@ class GarmentSegmenter:
                 str(exc)[:300],
             )
             return None
+        def _to_crop(label_mask, resample):
+            """Map a label mask from the parser's input geometry to crop geometry."""
+            if label_mask.size != parse_source.size:
+                label_mask = label_mask.resize(parse_source.size, resample)
+            window = (offset[0], offset[1], offset[0] + crop.width, offset[1] + crop.height)
+            if window == (0, 0, parse_source.width, parse_source.height):
+                return label_mask
+            return label_mask.crop(window)
+
         selected: Image.Image.Image | None = None
         for label in labels:
             label_mask = masks.get(label)
@@ -978,14 +1020,12 @@ class GarmentSegmenter:
         if selected is None:
             self.last_parsing_error_code = "no_matching_class"
             return None
-        if selected.size != crop.size:
-            # Edge-preserving upscale: the parsing mask is the garment
-            # boundary, so no bilinear halo around the outline.
-            selected = selected.resize(crop.size, Image.Resampling.NEAREST)
+        # Edge-preserving upscale: the parsing mask is the garment boundary,
+        # so no bilinear halo around the outline.
+        selected = _to_crop(selected, Image.Resampling.NEAREST)
         face_mask = masks.get("face")
         if face_mask is not None:
-            if face_mask.size != crop.size:
-                face_mask = face_mask.resize(crop.size, Image.Resampling.BICUBIC)
+            face_mask = _to_crop(face_mask, Image.Resampling.BICUBIC)
             self._parsing_face_mask = face_mask
             selected_cov = _coverage(selected)
             if selected_cov > 0:
@@ -993,11 +1033,7 @@ class GarmentSegmenter:
                     _coverage(ImageChops.multiply(face_mask, selected)) / selected_cov
                 )
         def _at_crop_size(label_mask):
-            return (
-                label_mask
-                if label_mask.size == crop.size
-                else label_mask.resize(crop.size, Image.Resampling.BICUBIC)
-            )
+            return _to_crop(label_mask, Image.Resampling.BICUBIC)
 
         hair_mask = masks.get("hair")
         if hair_mask is not None:
@@ -1096,7 +1132,15 @@ class GarmentSegmenter:
                 points = _convex_hull(points)
             polygon_mask = _mask_from_polygon(crop.size, box_px, source.size, points)
 
-        parsed_mask = self._parsed_garment_mask(crop, garment_type)
+        from app.config import get_settings
+
+        parsing_image, parsing_offset = crop, (0, 0)
+        context_scale = get_settings().human_parsing_context_scale
+        if context_scale > 1.0:
+            parsing_image, parsing_offset = self._parsing_context(source, box_px, context_scale)
+        parsed_mask = self._parsed_garment_mask(
+            crop, garment_type, parsing_image=parsing_image, offset=parsing_offset
+        )
         if self.last_parsing_error_code:
             warnings.append(f"human_parsing_failed:{self.last_parsing_error_code}")
         elif (

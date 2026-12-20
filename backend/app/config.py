@@ -251,6 +251,12 @@ class Settings(BaseSettings):
     # is accepted as an alias; unknown legacy values fall back to SCHP.
     human_parsing_provider: str = Field(default="schp")
     human_parsing_max_side: int = Field(default=512, ge=128, le=1024)
+    # SCHP is a full-person parser. On a tight garment crop it mislabels hands
+    # holding a phone as the garment, or finds nothing for a worn hat. Parsing
+    # a window this many times larger than the detection box keeps the body
+    # context; labels are mapped back to the garment crop afterwards. 1.0 keeps
+    # the tight-crop behaviour.
+    human_parsing_context_scale: float = Field(default=1.0, ge=1.0, le=6.0)
     human_parser_model_path: str = Field(default="")  # LOCAL SCHP ONNX weights (operator-supplied)
 
     # Product images are produced locally (segmentation + normalization);

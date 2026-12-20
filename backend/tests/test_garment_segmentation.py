@@ -803,6 +803,72 @@ class _HazyProvider:
         return out
 
 
+def test_parsing_context_window_maps_labels_back_to_the_crop():
+    from app.services.garment_segmentation import GarmentSegmenter
+
+    class _ThirdParsing:
+        """Labels a vertical third of the parser input (left or centre)."""
+
+        provider_name = "fake-parsing"
+
+        def __init__(self, start: float, end: float):
+            self._start, self._end = start, end
+
+        def parse(self, image):
+            w, h = image.size
+            mask = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(mask).rectangle([int(w * self._start), 0, int(w * self._end), h], fill=255)
+            return {"upper-clothes": mask}
+
+    crop = Image.new("RGB", (100, 100), (10, 10, 10))
+    context = Image.new("RGB", (300, 300), (10, 10, 10))
+
+    # Left third of the context is entirely outside the crop window (offset
+    # 100,100): a mapping that ignored the offset would keep it.
+    outside = GarmentSegmenter(parsing_provider=_ThirdParsing(0.0, 0.333))
+    assert outside._parsed_garment_mask(
+        crop, "shirt", parsing_image=context, offset=(100, 100)
+    ) is None
+    assert outside.last_parsing_error_code == "low_coverage"
+
+    # Centre third maps exactly onto the crop window.
+    inside = GarmentSegmenter(parsing_provider=_ThirdParsing(0.333, 0.666))
+    mask = inside._parsed_garment_mask(crop, "shirt", parsing_image=context, offset=(100, 100))
+    assert mask is not None
+    assert mask.size == crop.size
+    assert sum(1 for v in mask.getdata() if v) / (mask.width * mask.height) > 0.9
+
+
+def test_context_scale_feeds_a_wider_window_to_the_parser(monkeypatch):
+    from app.config import get_settings
+    from app.services.garment_segmentation import GarmentSegmenter
+
+    seen = {}
+
+    class _Recording:
+        provider_name = "fake-parsing"
+
+        def parse(self, image):
+            seen["size"] = image.size
+            w, h = image.size
+            mask = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(mask).rectangle(
+                [int(w * 0.4), int(h * 0.4), int(w * 0.6), int(h * 0.6)], fill=255
+            )
+            return {"upper-clothes": mask}
+
+    monkeypatch.setattr(get_settings(), "human_parsing_context_scale", 3.0)
+    segmenter = GarmentSegmenter(parsing_provider=_Recording())
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="shirt",
+    )
+
+    # The padded garment crop is ~222x224; the 3x context is much wider.
+    assert max(seen["size"]) > 300
+    assert result.method == "human_parsing"
+
+
 def test_hazy_provider_preview_is_a_solid_product_image():
     segmenter = GarmentSegmenter(bg_provider=_HazyProvider())
     polygon = [(0.30, 0.18), (0.70, 0.18), (0.70, 0.38), (0.30, 0.38)]
