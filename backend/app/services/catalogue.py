@@ -21,7 +21,7 @@ from PIL import Image, ImageChops, ImageFilter
 logger = logging.getLogger(__name__)
 
 CATALOGUE_SIZE = 1024
-CATALOGUE_VERSION = "v3"
+CATALOGUE_VERSION = "v4"
 CATALOGUE_BACKGROUND = (255, 255, 255)
 DEFAULT_FIT = 0.85
 
@@ -190,9 +190,19 @@ def render_catalogue_image(
     *,
     garment_type: str | None = None,
     shadow: bool = True,
+    enhance: bool = True,
 ) -> bytes:
-    """Render one garment cutout as the standard 1024x1024 catalogue WebP."""
+    """Render one garment cutout as the standard 1024x1024 catalogue WebP.
+
+    Enhancement (local CPU matting/sharpen, optional ONNX super-resolution)
+    runs first when enabled; it never changes garment design, only edge
+    quality and detail already present in the source.
+    """
     garment = cutout_rgba if cutout_rgba.mode == "RGBA" else cutout_rgba.convert("RGBA")
+    if enhance:
+        from app.services.catalogue_enhance import enhance_cutout
+
+        garment, _metrics = enhance_cutout(garment, garment_type=garment_type)
     garment = _trim_with_pad(garment)
     alpha = _refine_alpha(garment.split()[3])
     rgb = _composite_on_white(garment.convert("RGB"), alpha)

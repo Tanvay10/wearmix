@@ -131,6 +131,8 @@ Garment parsing on EC2 runs the SCHP ATR-18 ONNX model (HUMAN_PARSING_STACK=onnx
 
 Set HUMAN_PARSER_MODEL_PATH=/opt/rembg/models/schp/schp-atr-18-int8-static.onnx (default points at the flat file name). EMBEDDING_PROVIDER=disabled on EC2: Discover shows its empty state.
 
+Catalogue product images are enhanced locally on CPU (`CATALOGUE_ENHANCE_PROVIDER=classical` by default): edge-aware alpha matting, white-fringe decontamination and masked sharpening, all deterministic and design-preserving. For optional AI super-resolution set `CATALOGUE_ENHANCE_PROVIDER=onnx` and point `CATALOGUE_SR_MODEL_PATH` at a small ESRGAN-class ONNX model (CPU-friendly, e.g. a 4x compact SRVGGNet); onnxruntime is already installed by the parsing stack in the image worker. Missing weights or runtime simply skip the SR stage, so the renderer never fails. Only sources at or below `CATALOGUE_SR_MAX_INPUT` (default 512) are upscaled to bound CPU cost. No paid API is involved in any mode.
+
 Optional manual disk cleanup before a rebuild (never run automatically; never touches volumes or user data):
 
     docker builder prune -f      # build cache only

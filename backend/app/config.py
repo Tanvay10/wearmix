@@ -263,6 +263,16 @@ class Settings(BaseSettings):
     max_product_images_per_user_per_month: int = Field(default=0, ge=0)
     max_product_images_global_per_day: int = Field(default=0, ge=0)
 
+    # Catalogue enhancement runs locally on CPU. "classical" applies
+    # edge-aware alpha matting, white-fringe decontamination and masked
+    # sharpening; "onnx" additionally runs an optional ESRGAN-class
+    # super-resolution model from CATALOGUE_SR_MODEL_PATH when present;
+    # "off" disables the stage. Unknown values degrade to "classical".
+    catalogue_enhance_provider: str = Field(default="classical")
+    catalogue_sr_model_path: str = Field(default="")
+    catalogue_sr_max_input: int = Field(default=512, ge=128, le=1024)
+    catalogue_sharpen: float = Field(default=0.35, ge=0, le=2)
+
     # Operator-supplied authorized product catalogue (JSON list). Empty = shopping disabled.
     shopping_catalogue_path: str = Field(default="")
 
