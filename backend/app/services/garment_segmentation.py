@@ -38,7 +38,7 @@ PREVIEW_SIZE = 1024
 PREVIEW_BACKGROUND = (255, 255, 255)
 PREVIEW_FIT = 0.85
 MIN_GARMENT_SIDE_PX = 24
-METHOD_VERSION = "polygon-provider-v3"
+METHOD_VERSION = "polygon-provider-v4"
 
 # Alpha cleanup for provider masks (see _consolidate_alpha): values below the
 # floor are provider haze, not fabric; the core percentile decides what counts
@@ -523,6 +523,7 @@ def _subtract_labels(
 
 _HAT_TYPES = frozenset({"hat", "cap", "beanie"})
 _BOTTOM_TYPES = frozenset({"pants", "trousers", "jeans", "shorts", "skirt"})
+_BAG_TYPES = frozenset({"bag", "handbag", "tote", "backpack"})
 
 
 def _aspect_is_implausible(
@@ -741,6 +742,10 @@ def _inpaint_garment_holes(rgba: Image.Image.Image, max_hole_frac: float = 0.15)
     fill_color = fill_color.filter(ImageFilter.GaussianBlur(1))
     out = rgba.copy()
     out_arr = np.array(out)
+    # Grow past the hole by the feather's reach: the feather leaves a ring of
+    # partial-alpha occluder pixels just outside it that would otherwise
+    # survive as a pale seam around the patch.
+    fill_small = fill_small.filter(ImageFilter.MaxFilter(7))
     hole_full = np.array(fill_small.resize(rgba.size, Image.Resampling.NEAREST)) > 0
     fill_arr = np.array(fill_color.resize(rgba.size, Image.Resampling.BICUBIC))
     out_arr[hole_full, 0] = fill_arr[hole_full, 0]
@@ -885,6 +890,7 @@ class GarmentSegmenter:
         self._parsing_arm_mask: Image.Image.Image | None = None
         self._parsing_hand_mask: Image.Image.Image | None = None
         self._parsing_leg_mask: Image.Image.Image | None = None
+        self._parsing_bag_mask: Image.Image.Image | None = None
 
     def _provider_alpha(self, crop_rgb: Image.Image) -> Image.Image | None:
         try:
@@ -975,6 +981,7 @@ class GarmentSegmenter:
         self._parsing_arm_mask = None
         self._parsing_hand_mask = None
         self._parsing_leg_mask = None
+        self._parsing_bag_mask = None
         labels = labels_for_garment(garment_type)
         if labels is None:
             return None
@@ -1062,6 +1069,9 @@ class GarmentSegmenter:
             for extra in leg_parts[1:]:
                 leg_mask = ImageChops.lighter(leg_mask, extra)
             self._parsing_leg_mask = _at_crop_size(leg_mask)
+        bag_mask = masks.get("bag")
+        if bag_mask is not None:
+            self._parsing_bag_mask = _at_crop_size(bag_mask)
         selected_coverage = _coverage(selected)
         if selected_coverage < 0.02:
             self.last_parsing_error_code = "low_coverage"
@@ -1169,6 +1179,7 @@ class GarmentSegmenter:
         method: str
         mask: Image.Image.Image
         force_review = False
+        body_labels_stripped = False
         provider_name = getattr(self._bg_provider, "provider_name", None) or "provider"
         if parsed_mask is not None:
             if polygon_mask is not None:
@@ -1206,6 +1217,7 @@ class GarmentSegmenter:
             # Legs are the garment itself for bottoms (the parser labels
             # trouser legs as legs) — only strip them from non-bottom items.
             _is_bottom = (garment_type or "").strip().lower() in _BOTTOM_TYPES
+            _is_bag = (garment_type or "").strip().lower() in _BAG_TYPES
             mask = _subtract_labels(
                 mask,
                 (self._parsing_face_mask, _grow),
@@ -1213,9 +1225,13 @@ class GarmentSegmenter:
                 (self._parsing_arm_mask, 0),
                 (self._parsing_hand_mask, 0),
                 (self._parsing_leg_mask if not _is_bottom else None, 0),
+                # A bag worn across a garment (or a phone labelled as one) is
+                # not part of it - unless the bag IS the garment.
+                (self._parsing_bag_mask if not _is_bag else None, 0),
             )
             mask = _filter_specks(mask)
             method = "human_parsing"
+            body_labels_stripped = True
         elif provider_alpha is not None:
             if polygon_mask is not None:
                 if (
@@ -1270,6 +1286,28 @@ class GarmentSegmenter:
             # photo instead of a ghost. Parsing masks are already decisive, and
             # the raw polygon fallback is a drawn outline, not provider alpha.
             mask = _consolidate_alpha(mask)
+            # AFTER consolidation: the parser's body-region labels are useful
+            # even when its garment class was rejected (a worn hat's mask
+            # includes forehead and hair; a torso crop turns phone-holding
+            # hands into fabric). Stripping them before consolidation would let
+            # the silhouette reconstruction fill the holes back in with the
+            # occluder's own pixels; afterwards they stay holes for the fabric
+            # inpainting below.
+            _is_hat = (garment_type or "").strip().lower() in _HAT_TYPES
+            _is_bottom = (garment_type or "").strip().lower() in _BOTTOM_TYPES
+            _is_bag = (garment_type or "").strip().lower() in _BAG_TYPES
+            _grow = -3 if _is_hat else 2
+            body_labels = (
+                (self._parsing_face_mask, _grow),
+                (self._parsing_hair_mask, _grow),
+                (self._parsing_arm_mask, 0),
+                (self._parsing_hand_mask, 0),
+                (self._parsing_leg_mask if not _is_bottom else None, 0),
+                (self._parsing_bag_mask if not _is_bag else None, 0),
+            )
+            if any(label is not None for label, _ in body_labels):
+                mask = _subtract_labels(mask, *body_labels)
+                body_labels_stripped = True
 
         # No erosion/opening: thin garment structures (hat brims, straps,
         # pant legs, shoe details) must survive intact. A light feather only
@@ -1297,8 +1335,18 @@ class GarmentSegmenter:
         rgba = _decontaminate_edges(rgba, _estimate_background(crop))
         rgba = rgba.crop(bbox)
         remaining_hole_frac = 0.0
-        if method == "human_parsing":
-            rgba, remaining_hole_frac = _inpaint_garment_holes(rgba)
+        if method == "human_parsing" or body_labels_stripped:
+            # Occluders removed above leave holes where the hand, phone or
+            # face was; fill them from the surrounding fabric for the
+            # ghost-mannequin look. Torso garments tolerate larger occluders
+            # than the rest. Inpainting needs numpy, so it is optional.
+            torso = (garment_type or "").strip().lower() in _TORSO_TYPES
+            try:
+                rgba, remaining_hole_frac = _inpaint_garment_holes(
+                    rgba, max_hole_frac=0.3 if torso else 0.15
+                )
+            except Exception:  # noqa: BLE001 - finish is best-effort
+                logger.warning("garment hole inpainting skipped", exc_info=True)
 
         quality, needs_review = _assess(
             method=method,

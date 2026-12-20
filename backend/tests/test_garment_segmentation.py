@@ -803,6 +803,36 @@ class _HazyProvider:
         return out
 
 
+def test_provider_mask_is_cleaned_by_body_labels_when_garment_parse_fails():
+    class _TinyGarmentFaceParsing:
+        provider_name = "fake-parsing"
+
+        def parse(self, image):
+            w, h = image.size
+            tiny = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(tiny).rectangle(
+                [int(w * 0.45), int(h * 0.45), int(w * 0.55), int(h * 0.55)], fill=255
+            )
+            face = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(face).rectangle([0, 0, w, int(h * 0.2)], fill=255)
+            return {"upper-clothes": tiny, "face": face}
+
+    segmenter = GarmentSegmenter(
+        bg_provider=_RectProvider(), parsing_provider=_TinyGarmentFaceParsing()
+    )
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, confidence=0.9,
+        garment_type="sweater",
+    )
+
+    # The garment class was too small to trust, so rembg produced the mask...
+    assert result.method == "rembg"
+    # ...but the parser's face label still cleaned it: the face strip at the
+    # top of the crop is stripped, so the cutout starts below it. (The raw
+    # provider rectangle spans ~80% of the ~224px crop.)
+    assert result.cutout.size[1] < 170
+
+
 def test_parsing_context_window_maps_labels_back_to_the_crop():
     from app.services.garment_segmentation import GarmentSegmenter
 
