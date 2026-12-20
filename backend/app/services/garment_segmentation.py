@@ -1026,8 +1026,26 @@ class GarmentSegmenter:
             for extra in leg_parts[1:]:
                 leg_mask = ImageChops.lighter(leg_mask, extra)
             self._parsing_leg_mask = _at_crop_size(leg_mask)
-        if _coverage(selected) < 0.02:
+        selected_coverage = _coverage(selected)
+        if selected_coverage < 0.02:
             self.last_parsing_error_code = "low_coverage"
+        # Per-class coverage is the only way to tell "the parser never saw
+        # this garment" (all classes empty) apart from "it labelled it as
+        # something else" (e.g. a worn cap parsed as hair). Logged for every
+        # parse so a failed extraction is diagnosable from the worker logs.
+        found = []
+        for name, label_mask in sorted(masks.items()):
+            label_coverage = _coverage(label_mask)
+            if label_coverage > 0.005:
+                found.append(f"{name}={label_coverage:.3f}")
+        logger.info(
+            "human parsing type=%s selected=%s coverage=%.3f labels: %s",
+            garment_type,
+            sorted(labels),
+            selected_coverage,
+            ", ".join(found) or "(none)",
+        )
+        if self.last_parsing_error_code:
             return None
         return selected
 
@@ -1089,6 +1107,13 @@ class GarmentSegmenter:
             # The parser barely found the garment where the detector traced
             # it (e.g. trousers labelled upper-clothes by the checkpoint).
             # Trust the polygon+provider path instead of a shard mask.
+            logger.info(
+                "human parsing rejected type=%s parsed=%.3f polygon=%.3f ratio=%.2f",
+                garment_type,
+                _coverage(parsed_mask),
+                _coverage(polygon_mask),
+                _coverage(parsed_mask) / max(_coverage(polygon_mask), 1e-9),
+            )
             warnings.append("human_parsing_failed:low_coverage")
             parsed_mask = None
         # When parsing produced a garment mask, the background provider is
