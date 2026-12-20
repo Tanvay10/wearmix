@@ -69,12 +69,17 @@ from app.schemas.item import (
     WashHistoryResponse,
     failure_reason,
 )
+from app.services.ai_usage import AIBudgetExceeded, reserve_ai_budget, settle_ai_budget
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
 from app.services.product_image_generation import (
+    AI_PROMPT_VERSION,
     PHOTOGRAPHY_STYLE,
     PROMPT_VERSION,
+    ProductImageError,
     cache_source_hash,
+    get_product_image_provider,
+    product_image_estimate_inr,
     product_image_global_daily_count,
     product_image_user_monthly_count,
 )
@@ -2197,15 +2202,18 @@ async def create_product_image(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ProductImageGenerationResponse:
-    """Register the local product photo for this garment (no paid calls).
+    """Generate or register a product photo for this garment.
 
-    The product image is the already-normalized local preview produced by
-    segmentation, so this completes synchronously: completed results for
-    the same reference are reused from cache, and caps only apply when
-    configured above zero (0 = unlimited local processing).
+    With the local provider this registers the already-normalized preview
+    produced by segmentation (free, synchronous). With a hosted provider
+    (Meta Muse Image) it re-renders the cutout as a studio product photo on
+    this explicit request, reserving against the shared AI budget first; the
+    result is a presentation asset the user activates separately.
     """
     settings = get_settings()
-    if settings.product_image_provider != "local":
+    kind = (settings.product_image_provider or "local").strip().lower()
+    provider = get_product_image_provider()
+    if kind == "disabled" or provider.provider_name == "disabled":
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "PRODUCT_IMAGE_DISABLED",
@@ -2243,7 +2251,8 @@ async def create_product_image(
             "The garment reference image is unavailable",
         ) from None
 
-    source_hash = cache_source_hash(reference_bytes, model="local")
+    reference_model = "local" if provider.provider_name == "local" else provider.model
+    source_hash = cache_source_hash(reference_bytes, model=reference_model)
 
     existing = await db.scalar(
         select(ProductImageGeneration)
@@ -2284,19 +2293,103 @@ async def create_product_image(
             "Daily product photo limit reached",
         )
 
-    from PIL import Image as PILImage
-
-    def _measure() -> tuple[int, int, int, int]:
-        with PILImage.open(BytesIO(reference_bytes)) as ref:
-            in_w, in_h = ref.size
-        with PILImage.open(image_service.get_image_path(item.image_path)) as prev:
-            out_w, out_h = prev.size
-        return in_w, in_h, out_w, out_h
-
-    in_w, in_h, out_w, out_h = await asyncio.to_thread(_measure)
-
     bg_provider = extraction.get("bg_provider") or "rembg"
     bg_model = extraction.get("bg_model") or settings.bg_removal_model
+
+    if provider.provider_name == "local":
+        from PIL import Image as PILImage
+
+        def _measure() -> tuple[int, int, int, int]:
+            with PILImage.open(BytesIO(reference_bytes)) as ref:
+                in_w, in_h = ref.size
+            with PILImage.open(image_service.get_image_path(item.image_path)) as prev:
+                out_w, out_h = prev.size
+            return in_w, in_h, out_w, out_h
+
+        in_w, in_h, out_w, out_h = await asyncio.to_thread(_measure)
+        generation = ProductImageGeneration(
+            item_id=item.id,
+            user_id=current_user.id,
+            status="completed",
+            photography_style=PHOTOGRAPHY_STYLE,
+            source_hash=source_hash,
+            bg_provider=bg_provider,
+            bg_model=bg_model,
+            generation_provider="local",
+            generation_model="local",
+            prompt_version=PROMPT_VERSION,
+            generated_image_path=item.image_path,
+            input_width=in_w,
+            input_height=in_h,
+            output_width=out_w,
+            output_height=out_h,
+            estimated_cost_inr=0.0,
+            completed_at=datetime.now(UTC),
+        )
+        db.add(generation)
+        await db.commit()
+        await db.refresh(generation)
+        return ProductImageGenerationResponse.model_validate(generation)
+
+    # Hosted generation: reserve before spending, always settle the ledger.
+    estimate = product_image_estimate_inr()
+    try:
+        usage_id = await reserve_ai_budget(
+            user_id=current_user.id,
+            provider=provider.provider_name,
+            feature="product_image",
+            model=provider.model,
+            amount_inr=estimate,
+        )
+    except AIBudgetExceeded:
+        raise CodedHTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "AI_BUDGET_EXCEEDED",
+            "The monthly AI budget is exhausted",
+        ) from None
+    except Exception:
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "AI_BUDGET_UNAVAILABLE",
+            "The AI budget service is unavailable",
+        ) from None
+
+    try:
+        rendered = await provider.generate(reference_bytes, item.type, user_id=current_user.id)
+    except ProductImageError as exc:
+        await settle_ai_budget(usage_id, succeeded=False, error_code=exc.code)
+        db.add(
+            ProductImageGeneration(
+                item_id=item.id,
+                user_id=current_user.id,
+                status="failed",
+                photography_style=PHOTOGRAPHY_STYLE,
+                source_hash=source_hash,
+                bg_provider=bg_provider,
+                bg_model=bg_model,
+                generation_provider=provider.provider_name,
+                generation_model=provider.model,
+                prompt_version=AI_PROMPT_VERSION,
+                error_code=exc.code,
+                error_message=str(exc),
+                estimated_cost_inr=estimate,
+            )
+        )
+        await db.commit()
+        raise CodedHTTPException(
+            status.HTTP_502_BAD_GATEWAY, exc.code.upper(), str(exc)
+        ) from exc
+    except Exception:
+        await settle_ai_budget(usage_id, succeeded=False, error_code="unexpected")
+        raise
+    await settle_ai_budget(usage_id, succeeded=True, actual_cost_inr=estimate)
+
+    stored = await image_service.process_and_store(
+        user_id=current_user.id,
+        image_data=rendered.image_bytes,
+        original_filename="product.png",
+        asset_type="garments",
+    )
     generation = ProductImageGeneration(
         item_id=item.id,
         user_id=current_user.id,
@@ -2305,21 +2398,20 @@ async def create_product_image(
         source_hash=source_hash,
         bg_provider=bg_provider,
         bg_model=bg_model,
-        generation_provider="local",
-        generation_model="local",
-        prompt_version=PROMPT_VERSION,
-        generated_image_path=item.image_path,
-        input_width=in_w,
-        input_height=in_h,
-        output_width=out_w,
-        output_height=out_h,
-        estimated_cost_inr=0.0,
+        generation_provider=provider.provider_name,
+        generation_model=provider.model,
+        prompt_version=AI_PROMPT_VERSION,
+        generated_image_path=stored["image_path"],
+        input_width=rendered.input_width,
+        input_height=rendered.input_height,
+        output_width=rendered.width,
+        output_height=rendered.height,
+        estimated_cost_inr=estimate,
         completed_at=datetime.now(UTC),
     )
     db.add(generation)
     await db.commit()
     await db.refresh(generation)
-
     return ProductImageGenerationResponse.model_validate(generation)
 
 

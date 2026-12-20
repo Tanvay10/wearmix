@@ -1,17 +1,23 @@
-"""Local product-image registration: no paid generation calls, ever.
+"""Product-image providers: local registration or hosted AI re-rendering.
 
-The wardrobe product image IS the locally normalized preview produced by
-garment segmentation (human parsing / polygon+provider alpha, trimmed and
-framed on a white canvas). "Generating" a product photo locally therefore
-means registering that existing preview as a completed generation — instant,
-free, and identical pixels. The previous Gemini image-editing provider was
-removed entirely; `PRODUCT_IMAGE_PROVIDER=local` is the only generating mode,
-and any other value (including a legacy `gemini` in an old .env) resolves to
-the disabled provider so no paid call can happen by accident.
+The wardrobe product image is normally the locally normalized preview
+produced by garment segmentation (human parsing / polygon+provider alpha,
+trimmed and framed on a white canvas). "Generating" a product photo locally
+therefore means registering that existing preview as a completed generation
+— instant, free, and identical pixels.
+
+`PRODUCT_IMAGE_PROVIDER=meta_image` instead re-renders the extracted cutout
+as a studio product photo with Meta's Muse Image model (OpenAI-compatible
+Images API at https://api.meta.ai/v1). It is paid per image, only runs on an
+explicit user request, reserves against the shared AI budget first, and its
+output is a presentation asset the user must activate. Any other value
+(including a legacy `gemini` in an old .env) resolves to the disabled
+provider so no paid call can happen by accident.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -19,6 +25,7 @@ from datetime import UTC, datetime
 from io import BytesIO
 from uuid import UUID
 
+import httpx
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,8 +36,22 @@ from app.models.product_photo import ProductImageGeneration
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "local-v1"
+AI_PROMPT_VERSION = "meta-edit-v1"
 PHOTOGRAPHY_STYLE = "ghost_mannequin"
 REFERENCE_MAX_SIDE = 1024
+PRODUCT_IMAGE_SIZE = "1024x1024"
+
+# Written for an image-editing model: one garment image in, one clean product
+# photo out. It must preserve the design (no invented logos, no restyling) and
+# remove the wearer, which is the part local segmentation cannot do.
+PRODUCT_PHOTO_PROMPT = (
+    "Turn @Image1 into a professional e-commerce product photo of the garment only. "
+    "Show it as a flat-lay or invisible ghost-mannequin shot on a pure white background, "
+    "centred, front view, natural proportions, soft even studio lighting with a subtle shadow. "
+    "Remove the person, hands, phone, hanger and any background. "
+    "Preserve the garment's exact design, colour, pattern, material, seams and details; "
+    "do not invent logos, text or new design elements."
+)
 
 
 def cache_source_hash(reference_bytes: bytes, *, model: str = "local") -> str:
@@ -128,12 +149,109 @@ class DisabledProductImageProvider:
         )
 
 
-def get_product_image_provider() -> LocalProductImageProvider | DisabledProductImageProvider:
-    """The configured provider. Only "local" generates; everything else
-    (including any legacy "gemini" value) resolves to disabled so a stale
-    .env can never silently spend on image generation."""
-    if get_settings().product_image_provider == "local":
+class MetaMuseImageProvider:
+    """Meta Muse Image re-render of a garment cutout (OpenAI-compatible Images API).
+
+    Sends the prepared cutout to ``POST {base}/images/edits`` as a data URL and
+    returns the generated product photo. The key is read from settings only;
+    it never reaches the client. One request bills one image at the model's
+    per-image price.
+    """
+
+    provider_name = "meta_image"
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
+        timeout: int | None = None,
+    ):
+        settings = get_settings()
+        self.api_key = api_key or settings.meta_api_key
+        self.base_url = (base_url or settings.meta_api_base_url).rstrip("/")
+        self.model = model or settings.meta_image_model
+        self.timeout = timeout or settings.meta_image_timeout
+
+    async def generate(
+        self,
+        reference_bytes: bytes,
+        garment_type: str | None,
+        *,
+        user_id: UUID,
+    ) -> ProductImageResult:
+        if not self.api_key:
+            raise ProductImageError(
+                "product_image_disabled", "The Meta image API key is not configured"
+            )
+        prepared, in_w, in_h = _prepare_reference(reference_bytes)
+        data_url = "data:image/png;base64," + base64.b64encode(prepared).decode("ascii")
+        prompt = PRODUCT_PHOTO_PROMPT
+        if garment_type:
+            prompt += f" The garment is a {garment_type}."
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "images": [{"image_url": data_url}],
+            "size": PRODUCT_IMAGE_SIZE,
+            "output_format": "png",
+            # Stable, non-identifying end-user reference (Meta's safety field).
+            "safety_identifier": hashlib.sha256(str(user_id).encode()).hexdigest()[:32],
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.base_url}/images/edits",
+                    json=payload,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+                response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Meta image provider rejected the request: HTTP %s", exc.response.status_code
+            )
+            raise ProductImageError(
+                "product_image_provider_error",
+                f"The image provider rejected the request ({exc.response.status_code})",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise ProductImageError(
+                "product_image_unreachable", "The image provider could not be reached"
+            ) from exc
+        try:
+            image_b64 = response.json()["data"][0]["b64_json"]
+            image_bytes = base64.b64decode(image_b64)
+            with Image.open(BytesIO(image_bytes)) as out:
+                width, height = out.size
+        except (KeyError, IndexError, TypeError, ValueError, UnidentifiedImageError) as exc:
+            raise ProductImageError(
+                "product_image_bad_response", "The image provider returned no usable image"
+            ) from exc
+        return ProductImageResult(
+            image_bytes=image_bytes,
+            width=width,
+            height=height,
+            input_width=in_w,
+            input_height=in_h,
+        )
+
+
+def product_image_estimate_inr() -> float:
+    """INR reserved before one hosted generation (invoice totals still differ)."""
+    settings = get_settings()
+    if settings.product_image_estimate_inr > 0:
+        return settings.product_image_estimate_inr
+    return round(settings.meta_image_usd_per_image * settings.ai_usd_to_inr, 2)
+
+
+def get_product_image_provider():
+    """The configured provider; unknown values resolve to disabled."""
+    kind = (get_settings().product_image_provider or "local").strip().lower()
+    if kind == "local":
         return LocalProductImageProvider()
+    if kind in ("meta_image", "meta"):
+        return MetaMuseImageProvider()
     return DisabledProductImageProvider()
 
 

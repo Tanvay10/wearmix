@@ -259,15 +259,24 @@ class Settings(BaseSettings):
     human_parsing_context_scale: float = Field(default=1.0, ge=1.0, le=6.0)
     human_parser_model_path: str = Field(default="")  # LOCAL SCHP ONNX weights (operator-supplied)
 
-    # Product images are produced locally (segmentation + normalization);
-    # there is no paid generation provider anymore. "local" registers the
-    # existing normalized preview instantly; anything else is disabled.
-    # Caps of 0 mean unlimited local processing.
-    product_image_provider: str = Field(default="local")  # "local" | "disabled"
+    # Product images: "local" registers the existing normalized preview
+    # instantly (free); "meta_image" re-renders the cutout as a studio product
+    # photo with Meta's Muse Image model on explicit user request (paid, per
+    # image); anything else is disabled. Caps of 0 mean unlimited local
+    # processing; a paid provider also reserves against the AI budget.
+    product_image_provider: str = Field(default="local")  # "local" | "meta_image" | "disabled"
     gemini_image_model: str = Field(default="disabled")  # legacy name; unused
     product_image_estimate_inr: float = Field(default=0.0, ge=0)
     max_product_images_per_user_per_month: int = Field(default=0, ge=0)
     max_product_images_global_per_day: int = Field(default=0, ge=0)
+
+    # Meta Model API (OpenAI-compatible Images API at /v1). Muse Image bills
+    # per generated image; the INR estimate converts at ai_usd_to_inr.
+    meta_api_key: str | None = None
+    meta_api_base_url: str = "https://api.meta.ai/v1"
+    meta_image_model: str = "muse-image-2.0"
+    meta_image_usd_per_image: float = Field(default=0.01, ge=0)
+    meta_image_timeout: int = Field(default=120, ge=1)
 
     # Catalogue enhancement runs locally on CPU. "classical" applies
     # edge-aware alpha matting, white-fringe decontamination and masked
