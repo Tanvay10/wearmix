@@ -36,21 +36,26 @@ from app.models.product_photo import ProductImageGeneration
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "local-v1"
-AI_PROMPT_VERSION = "meta-edit-v1"
+AI_PROMPT_VERSION = "meta-edit-v2"
 PHOTOGRAPHY_STYLE = "ghost_mannequin"
 REFERENCE_MAX_SIDE = 1024
 PRODUCT_IMAGE_SIZE = "1024x1024"
 
 # Written for an image-editing model: one garment image in, one clean product
 # photo out. It must preserve the design (no invented logos, no restyling) and
-# remove the wearer, which is the part local segmentation cannot do.
+# remove the wearer, which is the part local segmentation cannot do. The model
+# happily substitutes a similar-looking item, so identity constraints come
+# first and are repeated - a wrong garment is worse than a rough cutout.
 PRODUCT_PHOTO_PROMPT = (
-    "Turn @Image1 into a professional e-commerce product photo of the garment only. "
+    "Create a professional e-commerce product photo from @Image1. "
+    "The item in @Image1 is the only reference: reproduce exactly the same garment - "
+    "same silhouette, same shape and proportions, same colour, pattern, material, "
+    "seams, trims and details. Do not redesign it, do not change its style or cut, "
+    "do not add or remove parts, do not substitute a similar item. "
     "Show it as a flat-lay or invisible ghost-mannequin shot on a pure white background, "
     "centred, front view, natural proportions, soft even studio lighting with a subtle shadow. "
     "Remove the person, hands, phone, hanger and any background. "
-    "Preserve the garment's exact design, colour, pattern, material, seams and details; "
-    "do not invent logos, text or new design elements."
+    "Where the person hides part of the garment, continue the visible design consistently."
 )
 
 
@@ -173,6 +178,12 @@ class MetaMuseImageProvider:
         self.base_url = (base_url or settings.meta_api_base_url).rstrip("/")
         self.model = model or settings.meta_image_model
         self.timeout = timeout or settings.meta_image_timeout
+
+    @property
+    def cache_model(self) -> str:
+        """Model identity for the generation cache: a prompt change must
+        invalidate old renders, not silently reuse them."""
+        return f"{self.model}:{AI_PROMPT_VERSION}"
 
     async def generate(
         self,

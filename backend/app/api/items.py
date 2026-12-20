@@ -2251,7 +2251,7 @@ async def create_product_image(
             "The garment reference image is unavailable",
         ) from None
 
-    reference_model = "local" if provider.provider_name == "local" else provider.model
+    reference_model = "local" if provider.provider_name == "local" else provider.cache_model
     source_hash = cache_source_hash(reference_bytes, model=reference_model)
 
     existing = await db.scalar(

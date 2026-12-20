@@ -65,7 +65,7 @@ async def _generate_ai_product_photo(
     buffer = BytesIO()
     cutout.save(buffer, format="PNG")
     cutout_bytes = buffer.getvalue()
-    source_hash = cache_source_hash(cutout_bytes, model=provider.model)
+    source_hash = cache_source_hash(cutout_bytes, model=provider.cache_model)
     item_uuid = UUID(item_id)
 
     db = get_db_session(ctx)
