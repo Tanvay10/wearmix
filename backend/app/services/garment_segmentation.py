@@ -11,6 +11,11 @@ Provider order (each step is optional and failure-tolerant):
 3. A feathered rectangular fallback — flagged ``needs_review`` — when neither is
    available, so a split never fails wholesale over one hard garment.
 
+Provider masks are then finished into a product-photo matte: the probability
+field is solidified into an opaque garment body with a thin antialiased edge
+(``_consolidate_alpha``) and edge colours are un-mixed from the photo
+background (``_decontaminate_edges``).
+
 No SAM2 and no generative replacement: every output pixel comes from the user's
 own photo. Results carry extraction metrics; low quality is reported, never hidden.
 """
@@ -33,7 +38,19 @@ PREVIEW_SIZE = 1024
 PREVIEW_BACKGROUND = (255, 255, 255)
 PREVIEW_FIT = 0.85
 MIN_GARMENT_SIDE_PX = 24
-METHOD_VERSION = "polygon-provider-v2"
+METHOD_VERSION = "polygon-provider-v3"
+
+# Alpha cleanup for provider masks (see _consolidate_alpha): values below the
+# floor are provider haze, not fabric; the core percentile decides what counts
+# as the garment body.
+ALPHA_HAZE_FLOOR = 10
+ALPHA_CORE_PERCENTILE = 0.95
+
+# A garment occupies only part of its traced outline, so a tight provider mask
+# is routinely well under half of the polygon's area. Below this ratio the
+# provider really did return a fragment (a hand where a vest was traced) and
+# the polygon is the better answer.
+PROVIDER_MIN_POLYGON_RATIO = 0.3
 
 
 @dataclass(frozen=True)
@@ -140,6 +157,103 @@ def _mask_from_polygon(
 def _feather(mask: Image.Image) -> Image.Image.Image:
     radius = max(1.0, min(3.0, min(mask.size) * 0.004))
     return mask.filter(ImageFilter.GaussianBlur(radius))
+
+
+def _consolidate_alpha(mask: Image.Image) -> Image.Image:
+    """Make a probabilistic provider mask decisive like a product-photo matte.
+
+    rembg-style providers return a probability field, not a binary matte:
+    solid fabric often lands at 60-90% alpha while the halo around it sits at
+    5-25%. Composited on white that reads as a washed-out ghost, and dark
+    garments lose their interior entirely. The garment body is reconstructed
+    from the mask's own core (high percentile, closed and hole-filled into a
+    silhouette) and uplifted to opaque; leftover haze below the floor is
+    dropped. Only alpha changes - colour and design are untouched.
+    """
+    hist = mask.histogram()
+    total = sum(hist[1:])
+    if total == 0:
+        return mask
+    accumulated = 0
+    core_value = 255
+    target = total * ALPHA_CORE_PERCENTILE
+    for value in range(1, 256):
+        accumulated += hist[value]
+        if accumulated >= target:
+            core_value = value
+            break
+    # Half of the core value is robust for soft providers (a mask whose
+    # strongest pixels are only 120 still has a body), floored against noise.
+    core = mask.point(lambda v: 255 if v >= max(48, core_value // 2) else 0)
+    core = _filter_specks(core)
+    full = Image.new("L", mask.size, 255)
+    core = _close_gaps(core, full)
+    # Every enclosed hole belongs to the garment body: fill without the
+    # small-hole cap that protects genuine gaps elsewhere.
+    solid = _fill_small_holes(core, full, max_hole_frac=1e9)
+    solid = solid.filter(ImageFilter.GaussianBlur(1))
+
+    floor = ALPHA_HAZE_FLOOR
+    span = max(1, core_value - floor)
+
+    def _curve(value: int) -> int:
+        # Quadratic collapse of the band between haze and core: values close to
+        # the floor vanish, values close to the core keep their weight. The
+        # feather afterwards restores a thin antialiased edge.
+        if value < floor:
+            return 0
+        if value >= core_value:
+            return 255
+        t = (value - floor) / span
+        return int(255 * t * t)
+
+    # Fence to the garment body: the antialiased edge lives within a few
+    # pixels of the reconstructed silhouette; anything farther is provider
+    # halo (a grey veil over the whole crop), not garment.
+    fence = solid.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2))
+    return ImageChops.lighter(ImageChops.multiply(mask.point(_curve), fence), solid)
+
+
+def _estimate_background(crop_rgb: Image.Image) -> tuple[int, int, int]:
+    """Median colour of the crop's border ring: the photo background around the garment."""
+    width, height = crop_rgb.size
+    if width < 3 or height < 3:
+        return PREVIEW_BACKGROUND
+    px = crop_rgb.load()
+    step = max(1, min(width, height) // 64)
+    samples = [px[x, 0] for x in range(0, width, step)]
+    samples += [px[x, height - 1] for x in range(0, width, step)]
+    samples += [px[0, y] for y in range(0, height, step)]
+    samples += [px[width - 1, y] for y in range(0, height, step)]
+    channels = list(zip(*samples, strict=False))
+    return tuple(sorted(channel)[len(channel) // 2] for channel in channels)
+
+
+def _decontaminate_edges(rgba: Image.Image, background: tuple[int, int, int]) -> Image.Image:
+    """Un-mix the photo background colour from semi-transparent edge pixels.
+
+    An edge pixel is a blend C = a*F + (1-a)*B of fabric F over the original
+    background B. Left as-is, the cutout carries B as a grey fringe that is
+    obvious on the white product canvas. Solve for F where alpha is partial;
+    opaque and transparent pixels are untouched. Without numpy the cutout
+    keeps its original colours (the mask cleanup still applies).
+    """
+    try:
+        import numpy as np
+    except Exception:  # noqa: BLE001 - numpy is optional in the base image
+        return rgba
+    arr = np.asarray(rgba, dtype=np.float32)
+    alpha = arr[:, :, 3:4] / 255.0
+    edge = (alpha > 0.02) & (alpha < 0.98)
+    if not edge.any():
+        return rgba
+    bg = np.array(background, dtype=np.float32)[None, None, :]
+    rgb = arr[:, :, :3]
+    unmixed = (rgb - (1.0 - alpha) * bg) / np.clip(alpha, 0.02, None)
+    rgb = np.where(edge, unmixed, rgb)
+    return Image.fromarray(
+        np.dstack([np.clip(rgb, 0, 255), arr[:, :, 3]]).astype(np.uint8), mode="RGBA"
+    )
 
 
 def _coverage(mask: Image.Image) -> float:
@@ -725,6 +839,9 @@ def _combine_provider_with_polygon(
     kernel = min(31, max(5, (min(provider_alpha.size) // 33) | 1))
     dilated = polygon_mask.filter(ImageFilter.MaxFilter(kernel))
     mask = _filter_specks(ImageChops.multiply(provider_alpha, dilated))
+    # Bridge narrow seams the provider split apart (zippers, creases) before
+    # filling enclosed holes - still fenced by the polygon.
+    mask = _close_gaps(mask, dilated)
     return _fill_small_holes(mask, dilated)
 
 
@@ -1033,7 +1150,7 @@ class GarmentSegmenter:
         elif provider_alpha is not None:
             if polygon_mask is not None:
                 if (
-                    _coverage(provider_alpha) < 0.5 * _coverage(polygon_mask)
+                    _coverage(provider_alpha) < PROVIDER_MIN_POLYGON_RATIO * _coverage(polygon_mask)
                     and _coverage(polygon_mask) > 0.2
                 ):
                     # Provider found almost nothing where the detector traced
@@ -1078,6 +1195,12 @@ class GarmentSegmenter:
             mask, refined = _grabcut_refine(crop, mask, region)
             if refined:
                 logger.info("grabcut refined coverage=%.3f", _coverage(mask))
+        elif provider_alpha is not None and method != "polygon":
+            # Provider alpha is a probability field, not a matte: solidify the
+            # garment body and drop the halo so the preview reads as a product
+            # photo instead of a ghost. Parsing masks are already decisive, and
+            # the raw polygon fallback is a drawn outline, not provider alpha.
+            mask = _consolidate_alpha(mask)
 
         # No erosion/opening: thin garment structures (hat brims, straps,
         # pant legs, shoe details) must survive intact. A light feather only
@@ -1100,6 +1223,9 @@ class GarmentSegmenter:
 
         rgba = crop.convert("RGBA")
         rgba.putalpha(mask)
+        # Edge pixels were blended with the photo's own background; un-mix it
+        # so the cutout does not carry a grey fringe onto the white canvas.
+        rgba = _decontaminate_edges(rgba, _estimate_background(crop))
         rgba = rgba.crop(bbox)
         remaining_hole_frac = 0.0
         if method == "human_parsing":

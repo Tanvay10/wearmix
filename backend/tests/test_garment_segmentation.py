@@ -732,3 +732,85 @@ def test_grabcut_is_deterministic():
     second, c2 = _grabcut_refine(photo, halo, region)
     assert (c1, c2) == (True, True)
     assert list(first.getdata()) == list(second.getdata())
+
+
+def test_consolidate_alpha_solidifies_body_and_drops_haze():
+    from app.services.garment_segmentation import _consolidate_alpha
+
+    mask = Image.new("L", (200, 200), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle([20, 20, 180, 180], fill=30)  # wide dim halo
+    draw.rectangle([50, 50, 150, 150], fill=90)  # semi-opaque garment body
+
+    out = _consolidate_alpha(mask)
+    assert out.getpixel((100, 100)) == 255  # body is decisive, not a 90 ghost
+    assert out.getpixel((30, 100)) <= 20  # halo crushed below visibility
+
+
+def test_consolidate_alpha_reconstructs_outline_only_masks():
+    from app.services.garment_segmentation import _consolidate_alpha
+
+    # Dark fabric: the provider only caught the garment outline.
+    mask = Image.new("L", (200, 200), 0)
+    ImageDraw.Draw(mask).rectangle([30, 30, 170, 170], outline=255, width=6)
+
+    out = _consolidate_alpha(mask)
+    assert out.getpixel((100, 100)) == 255  # interior reconstructed
+    assert out.getpixel((5, 5)) == 0
+
+
+def test_estimate_background_reads_the_crop_border():
+    from app.services.garment_segmentation import _estimate_background
+
+    crop = Image.new("RGB", (100, 100), (12, 34, 56))
+    ImageDraw.Draw(crop).rectangle([30, 30, 70, 70], fill=(250, 250, 250))
+    assert _estimate_background(crop) == (12, 34, 56)
+
+
+def test_decontaminate_edges_unmixes_background_colour():
+    pytest.importorskip("numpy")
+    from app.services.garment_segmentation import _decontaminate_edges
+
+    background = (0, 150, 0)
+    garment = (200, 30, 30)
+    alpha = 128 / 255
+    blended = tuple(
+        round(alpha * g + (1 - alpha) * b) for g, b in zip(garment, background, strict=True)
+    )
+    rgba = Image.new("RGBA", (4, 4), (*blended, 128))
+    rgba.putpixel((1, 1), (*garment, 255))  # opaque pixel is untouched
+
+    out = _decontaminate_edges(rgba, background)
+    edge = out.getpixel((0, 0))
+    assert abs(edge[0] - garment[0]) < 12
+    assert abs(edge[1] - garment[1]) < 12
+    assert out.getpixel((1, 1))[:3] == garment
+
+
+class _HazyProvider:
+    provider_name = "rembg"
+
+    """Probability-like alpha: a wide dim halo around a semi-opaque body."""
+
+    def remove(self, image):
+        w, h = image.size
+        mask = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.rectangle([int(w * 0.2), int(h * 0.2), int(w * 0.8), int(h * 0.8)], fill=30)
+        draw.rectangle([int(w * 0.28), int(h * 0.28), int(w * 0.72), int(h * 0.72)], fill=90)
+        out = image.convert("RGBA")
+        out.putalpha(mask)
+        return out
+
+
+def test_hazy_provider_preview_is_a_solid_product_image():
+    segmenter = GarmentSegmenter(bg_provider=_HazyProvider())
+    polygon = [(0.30, 0.18), (0.70, 0.18), (0.70, 0.38), (0.30, 0.38)]
+    result = segmenter.extract(
+        _photo(), left=0.27, top=0.13, width=0.46, height=0.31, polygon=polygon, confidence=0.9
+    )
+
+    w, h = result.cutout.size
+    assert result.cutout.getpixel((w // 2, h // 2))[3] > 250
+    # The wide haze ring no longer counts toward the garment area.
+    assert result.coverage < 0.25
