@@ -157,6 +157,6 @@
     "aiUses": "剩余 AI 分析次数：{allowance} 中的 {remaining}",
     "unlimited": "AI 分析次数：无限（已解锁）",
     "share": "分享链接",
-    "shareText": "加入我的 Wearmix——邀请一位好友即可解锁全部 AI 功能：{link}"
+    "shareText": "用 Wearmix 整理衣橱，从自己的衣服里获得搭配灵感。一起加入吧：{link}"
   }
 }

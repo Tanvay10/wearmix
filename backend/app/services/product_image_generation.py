@@ -240,8 +240,25 @@ class MetaMuseImageProvider:
             logger.warning(
                 "Meta image provider rejected the request: HTTP %s", exc.response.status_code
             )
+            # Meta bills only images it generated and returned, so a policy
+            # rejection costs nothing - the caller settles it at zero.
+            provider_code = None
+            try:
+                body = exc.response.json()
+                if isinstance(body, dict):
+                    error = body.get("error")
+                    provider_code = body.get("code") or (
+                        error.get("code") if isinstance(error, dict) else None
+                    )
+            except Exception:  # noqa: BLE001 - body is only a hint
+                provider_code = None
+            code = (
+                "product_image_content_policy"
+                if provider_code == "content_policy_violation"
+                else "product_image_provider_error"
+            )
             raise ProductImageError(
-                "product_image_provider_error",
+                code,
                 f"The image provider rejected the request ({exc.response.status_code})",
             ) from exc
         except httpx.HTTPError as exc:

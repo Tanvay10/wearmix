@@ -36,7 +36,9 @@ export function InviteShareControls({ link }: { link: string }) {
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
-        await navigator.share({ title: 'Wearmix', text: shareText, url: link });
+        // The message already contains the link: passing `url` as well makes
+        // most share targets show it twice (or drop the message entirely).
+        await navigator.share({ title: 'Wearmix', text: shareText });
         return;
       } catch {
         // User dismissed the sheet or it is unavailable — fall through to options.
@@ -53,7 +55,9 @@ export function InviteShareControls({ link }: { link: string }) {
     },
     {
       name: 'Telegram',
-      href: `https://t.me/share/url?url=${encodedLink}&text=${encodedText}`,
+      // text only: the message already carries the link, and Telegram's url
+      // parameter would append it a second time.
+      href: `https://t.me/share/url?text=${encodedText}`,
       Icon: Send,
     },
     {

@@ -55,7 +55,13 @@ class _FakeResponse:
         if self.status_code >= 400:
             request = httpx.Request("POST", "https://api.meta.ai/v1/images/edits")
             raise httpx.HTTPStatusError(
-                "error", request=request, response=httpx.Response(self.status_code, request=request)
+                "error",
+                request=request,
+                response=httpx.Response(
+                    self.status_code,
+                    request=request,
+                    json=self._payload if isinstance(self._payload, dict) else None,
+                ),
             )
 
     def json(self):
@@ -140,6 +146,16 @@ class TestMetaProvider:
         with pytest.raises(pp.ProductImageError) as excinfo:
             await self._provider().generate(_png_bytes(), None, user_id=uuid4())
         assert excinfo.value.code == "product_image_provider_error"
+
+    @pytest.mark.asyncio
+    async def test_content_policy_rejection_gets_its_own_code(self, monkeypatch):
+        # Blocked requests are never billed, so this code settles at zero cost.
+        _FakeMetaClient.payload = {"error": {"code": "content_policy_violation"}}
+        _FakeMetaClient.status = 400
+        monkeypatch.setattr(pp.httpx, "AsyncClient", _FakeMetaClient)
+        with pytest.raises(pp.ProductImageError) as excinfo:
+            await self._provider().generate(_png_bytes(), None, user_id=uuid4())
+        assert excinfo.value.code == "product_image_content_policy"
 
     @pytest.mark.asyncio
     async def test_malformed_response_becomes_coded_error(self, monkeypatch):

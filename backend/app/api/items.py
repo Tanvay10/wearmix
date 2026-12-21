@@ -2357,7 +2357,13 @@ async def create_product_image(
     try:
         rendered = await provider.generate(reference_bytes, item.type, user_id=current_user.id)
     except ProductImageError as exc:
-        await settle_ai_budget(usage_id, succeeded=False, error_code=exc.code)
+        await settle_ai_budget(
+            usage_id,
+            succeeded=False,
+            error_code=exc.code,
+            # Meta does not bill requests it blocked: no image was returned.
+            actual_cost_inr=0.0 if exc.code == "product_image_content_policy" else None,
+        )
         db.add(
             ProductImageGeneration(
                 item_id=item.id,

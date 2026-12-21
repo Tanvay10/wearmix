@@ -70,10 +70,12 @@ async def _generate_ai_product_photo(
 
     db = get_db_session(ctx)
     try:
+        # Cached per USER, not per item: splitting the same photo again (or a
+        # duplicate item) must not pay for an identical render.
         cached = await db.scalar(
             select(ProductImageGeneration.generated_image_path)
             .where(
-                ProductImageGeneration.item_id == item_uuid,
+                ProductImageGeneration.user_id == owner,
                 ProductImageGeneration.source_hash == source_hash,
                 ProductImageGeneration.photography_style == PHOTOGRAPHY_STYLE,
                 ProductImageGeneration.status == "completed",
@@ -119,7 +121,13 @@ async def _generate_ai_product_photo(
                 cutout_bytes, garment_type, user_id=owner, context_bytes=context_bytes
             )
         except ProductImageError as exc:
-            await settle_ai_budget(usage_id, succeeded=False, error_code=exc.code)
+            await settle_ai_budget(
+                usage_id,
+                succeeded=False,
+                error_code=exc.code,
+                # Meta does not bill requests it blocked: no image was returned.
+                actual_cost_inr=0.0 if exc.code == "product_image_content_policy" else None,
+            )
             logger.warning("AI product photo failed item_id=%s code=%s", item_id, exc.code)
             return None
         except Exception:
@@ -279,11 +287,16 @@ async def extract_garment_cutout_job(
                 written["product_photo_path"] = catalogue_path
         except Exception:  # noqa: BLE001 - catalogue render is best-effort
             logger.warning("catalogue render skipped item_id=%s", item_id)
-        ai_photo_path = await _generate_ai_product_photo(
-            ctx, owner, item_id, result.cutout, garment_type, context_image=crop
+        # A paid render from a hopeless mask is money for a wrong image.
+        hopeless = method == "crop_fallback" or bool(
+            {"tiny_fragment", "mostly_transparent"} & set(result.warnings)
         )
-        if ai_photo_path:
-            written["product_photo_path"] = ai_photo_path
+        if not hopeless:
+            ai_photo_path = await _generate_ai_product_photo(
+                ctx, owner, item_id, result.cutout, garment_type, context_image=crop
+            )
+            if ai_photo_path:
+                written["product_photo_path"] = ai_photo_path
         written["image_review_required"] = result.needs_review or bool(
             written.get("image_review_required")
         )

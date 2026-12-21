@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import './globals.css';
@@ -49,18 +48,22 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} dir={LOCALE_METADATA[locale as SupportedLocale]?.dir ?? 'ltr'} suppressHydrationWarning>
+      <head>
+        {/* AdSense asks for its loader in <head> on every page; the root
+            layout is the only place rendered on all of them. Kept conditional
+            so nothing loads without a publisher id. */}
+        {adConfig.adsenseClientId && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adConfig.adsenseClientId)}`}
+            crossOrigin="anonymous"
+          />
+        )}
+      </head>
       <body className="font-sans">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
-        {adConfig.adsenseClientId && (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adConfig.adsenseClientId)}`}
-            crossOrigin="anonymous"
-            strategy="beforeInteractive"
-          />
-        )}
       </body>
     </html>
   );
