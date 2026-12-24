@@ -99,12 +99,16 @@ const AFTER_ITEMS = [
   'Plan outfits ahead',
 ];
 
-const STEPS = [
+const STEPS: { title: string; body: string; image: string; imageAlt: string; options?: string[] }[] = [
   {
-    title: 'Photograph your clothes',
-    body: 'Upload photos of your existing clothes — one quick photo per piece is all WearMix needs to start.',
+    title: 'Upload your clothes',
+    body: 'Two easy ways to add a garment — pick whichever matches the photos you already have.',
     image: '/features/web/digital-wardrobe.jpg',
     imageAlt: 'A minimalist wardrobe rail with shirts, knitwear, blazers and dresses hanging ready to photograph',
+    options: [
+      'Bulk upload: upload many clothing photos at once — AI analyzes each photo, auto-tags the garment and saves it to your wardrobe.',
+      'One by one: upload your clothes pic by pic, adding each garment individually.',
+    ],
   },
   {
     title: 'Build your digital wardrobe',
@@ -148,7 +152,7 @@ const FAQS = [
   {
     question: 'Can I upload my existing clothes?',
     answer:
-      'Yes. Add each garment with a quick phone photo, starting with the pieces you wear most. Tags for category, colour and season are suggested automatically, so digitizing a closet is a photo session, not homework.',
+      'Yes — there are two ways in the Add Item dialog. Bulk upload: select many clothing photos at once and AI analyzes and auto-tags each garment for you, saving it straight to your wardrobe (you can edit details later). Single item: add garments one by one, each with its own photo.',
   },
   {
     question: 'Can WearMix suggest outfits using clothes I own?',
@@ -251,11 +255,11 @@ export default function Home() {
             <div className="animate-fade-up">
               <p className="eyebrow mb-5 flex items-center gap-3">
                 <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
-                Your wardrobe. Reimagined.
+                AI digital wardrobe
               </p>
               <h1 className="font-serif text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
-                Your wardrobe has more{' '}
-                <em className="italic text-primary">outfits</em> than you think.
+                Your wardrobe.{' '}
+                <em className="italic text-primary">Reimagined.</em>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
                 Turn the clothes you already own into a digital wardrobe. Discover new
@@ -412,6 +416,19 @@ export default function Home() {
                 </p>
                 <h3 className="mt-4 text-xl font-semibold">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                {step.options && (
+                  <ul className="mt-4 space-y-2.5 border-t pt-4">
+                    {step.options.map((option) => (
+                      <li key={option} className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                        <span>
+                          <strong className="font-semibold text-foreground">{option.split(':')[0]}:</strong>
+                          {option.slice(option.indexOf(':') + 1)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ol>

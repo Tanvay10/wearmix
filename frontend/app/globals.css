@@ -109,6 +109,37 @@
     display: none;
   }
 
+  /* Fixed light surfaces (carousel slides): text stays dark-on-light in both themes. */
+  .on-light-surface {
+    --slide-ink: #24211F;
+    --slide-body: #6f6865;
+    --slide-muted: #77716f;
+    --slide-eyebrow: #82718f;
+    color-scheme: light;
+  }
+
+  .text-slide-ink {
+    color: var(--slide-ink);
+  }
+
+  .text-slide-body {
+    color: var(--slide-body);
+  }
+
+  .text-slide-muted {
+    color: var(--slide-muted);
+  }
+
+  .text-slide-eyebrow {
+    color: var(--slide-eyebrow);
+  }
+
+  .slide-control {
+    background-color: rgb(255 255 255 / 0.88);
+    color: var(--slide-ink, #24211f);
+    backdrop-filter: blur(8px);
+  }
+
   .animate-fade-up {
     animation: fade-up 0.7s ease-out both;
   }

@@ -468,7 +468,7 @@ export function OutfitCarousel() {
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${count}: ${page.navLabel}`}
               aria-hidden={!isActive}
-              className={`absolute inset-0 transition-all duration-700 ease-out ${
+              className={`on-light-surface absolute inset-0 transition-all duration-700 ease-out ${
                 isActive ? 'translate-x-0 scale-100 opacity-100' : 'pointer-events-none translate-x-8 scale-[0.99] opacity-0'
               }`}
             >
@@ -482,15 +482,15 @@ export function OutfitCarousel() {
               />
               <div className="relative grid h-full gap-5 p-5 pt-12 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:p-10 lg:pt-10">
                 <div className={`flex flex-col justify-center ${flipped ? 'lg:order-2' : ''}`}>
-                  <p className="eyebrow mb-4 flex items-center gap-3">
+                  <p className="eyebrow text-slide-eyebrow mb-4 flex items-center gap-3">
                     <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
                     {page.eyebrow} · {String(index + 1).padStart(2, '0')}
                   </p>
-                  <h2 className="font-serif text-3xl font-semibold leading-[1.05] tracking-tight sm:text-4xl xl:text-5xl">
+                  <h2 className="text-slide-ink font-serif text-3xl font-semibold leading-[1.05] tracking-tight sm:text-4xl xl:text-5xl">
                     {page.h1}
                   </h2>
-                  <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">{page.summary}</p>
-                  <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-muted-foreground sm:block">
+                  <p className="mt-4 max-w-md text-base leading-relaxed text-slide-body sm:text-lg">{page.summary}</p>
+                  <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-slide-muted sm:block">
                     {page.intro[0]}
                   </p>
                   <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -503,7 +503,7 @@ export function OutfitCarousel() {
                       Explore feature
                       <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                     </Link>
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-slide-muted">
                       <Check className="h-4 w-4 text-primary" aria-hidden="true" />
                       From clothes you own
                     </span>
@@ -550,7 +550,7 @@ export function OutfitCarousel() {
           type="button"
           onClick={prev}
           aria-label="Previous slide"
-          className="absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border bg-background/85 shadow-md backdrop-blur transition-all duration-300 hover:scale-105 hover:bg-background active:translate-y-[-48%] sm:left-4"
+          className="absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full on-light-surface slide-control border shadow-md transition-all duration-300 hover:scale-105 hover:bg-white active:translate-y-[-48%] sm:left-4"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -558,7 +558,7 @@ export function OutfitCarousel() {
           type="button"
           onClick={next}
           aria-label="Next slide"
-          className="absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border bg-background/85 shadow-md backdrop-blur transition-all duration-300 hover:scale-105 hover:bg-background active:translate-y-[-48%] sm:right-4"
+          className="absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full on-light-surface slide-control border shadow-md transition-all duration-300 hover:scale-105 hover:bg-white active:translate-y-[-48%] sm:right-4"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
