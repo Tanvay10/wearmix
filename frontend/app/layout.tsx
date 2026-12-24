@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { Providers } from './providers';
 import { LOCALE_METADATA, type SupportedLocale } from '@/lib/i18n/locales';
@@ -9,6 +10,9 @@ import { adConfig } from '@/lib/ads/adConfig';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXTAUTH_URL ?? 'https://wearmix.vercel.app',
+  ),
   title: 'Wearmix',
   description: 'AI-powered wardrobe management and outfit recommendations',
   manifest: '/manifest.webmanifest',
@@ -64,6 +68,7 @@ export default async function RootLayout({
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );

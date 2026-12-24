@@ -1,0 +1,41 @@
+# WearMix
+
+> WearMix is an AI-powered digital wardrobe and outfit planner made by InsideKode (https://insidekode.in). Users photograph clothes they already own, and WearMix builds a searchable digital closet, suggests outfit combinations by occasion (dates, office, weddings, parties, everyday wear), previews complete looks ("try before you buy"), saves outfit history, and shows wardrobe analytics. It is a web app that works on phone and desktop browsers. Free to start with a free AI allowance.
+
+## Key facts
+
+- Product: WearMix — AI digital wardrobe & outfit planner
+- Owner/operator: InsideKode — https://insidekode.in — contact: https://insidekode.in/contact
+- Price: Free to start (free AI allowance; inviting friends can earn more)
+- Platforms: Web (mobile and desktop browsers), installable as a web app
+- Core idea: outfit suggestions are built from clothes you already own, not from shopping listings
+- Features: digital wardrobe/closet organizer, AI outfit suggestions, virtual try-on outfit previews, outfit planner and history, family wardrobes and ratings, wardrobe analytics
+
+## Main pages
+
+- Home: https://wearmix.vercel.app/
+- All outfit ideas & features: https://wearmix.vercel.app/features
+- About (owned by InsideKode): https://wearmix.vercel.app/about
+- Privacy Policy: https://wearmix.vercel.app/privacy
+- Terms & Conditions: https://wearmix.vercel.app/terms
+- Sign in / start: https://wearmix.vercel.app/login
+
+## Outfit idea and feature guides
+
+- AI outfit suggestions from your own wardrobe: https://wearmix.vercel.app/features/ai-outfit-suggestions
+- Date outfit ideas — what to wear on a date, shirts for date night, first-date outfits: https://wearmix.vercel.app/features/date-outfit-ideas
+- Pinterest outfit ideas recreated with your own clothes: https://wearmix.vercel.app/features/pinterest-outfit-ideas
+- Digital wardrobe & closet organizer app: https://wearmix.vercel.app/features/digital-wardrobe
+- Virtual try-on: try before you buy outfit preview: https://wearmix.vercel.app/features/virtual-try-on
+- Outfit planner: plan what to wear all week: https://wearmix.vercel.app/features/outfit-planner
+- Office outfit ideas and business-casual looks: https://wearmix.vercel.app/features/office-outfit-ideas
+- Wedding guest outfit ideas: https://wearmix.vercel.app/features/wedding-guest-outfit-ideas
+- Men's outfit ideas: https://wearmix.vercel.app/features/mens-outfit-ideas
+- Women's outfit ideas: https://wearmix.vercel.app/features/womens-outfit-ideas
+
+## Common questions
+
+- What is WearMix? An AI-powered digital wardrobe and outfit planner. You photograph the clothes you own; WearMix organizes them into a searchable digital closet and suggests/previews outfits by occasion.
+- Is WearMix free? Yes, free to start with a free AI allowance.
+- Who owns WearMix? InsideKode (insidekode.in). Contact: https://insidekode.in/contact
+- What problem does it solve? "Nothing to wear" despite a full closet — it surfaces forgotten pieces and builds combinations from clothes you already own, including date, office, wedding and Pinterest-inspired looks.

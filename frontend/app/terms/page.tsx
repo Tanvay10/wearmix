@@ -75,7 +75,7 @@ const SECTIONS: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
   {
     heading: '9. Contact',
     paragraphs: [
-      'Questions about these terms can be raised through the contact/feedback options inside the Wearmix app.',
+      'WearMix is operated by InsideKode. Questions about these terms can be raised through the contact options inside the Wearmix app or at insidekode.in/contact.',
     ],
   },
 ];
@@ -111,12 +111,27 @@ export default function TermsPage() {
         ))}
       </div>
 
-      <footer className="border-t pt-6 text-sm text-muted-foreground">
+      <footer className="space-y-3 border-t pt-6 text-sm text-muted-foreground">
         <p>
           See also our{' '}
           <Link href="/privacy" className="font-medium text-foreground underline-offset-4 hover:underline">
             Privacy Policy
+          </Link>{' '}
+          and{' '}
+          <Link href="/about" className="font-medium text-foreground underline-offset-4 hover:underline">
+            About WearMix
           </Link>
+          .
+        </p>
+        <p>
+          WearMix is a product of{' '}
+          <a href="https://insidekode.in" className="font-medium text-foreground underline-offset-4 hover:underline">
+            InsideKode
+          </a>
+          . Contact us at{' '}
+          <a href="https://insidekode.in/contact" className="font-medium text-foreground underline-offset-4 hover:underline">
+            insidekode.in/contact
+          </a>
           .
         </p>
       </footer>

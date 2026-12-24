@@ -3,6 +3,9 @@ const createNextIntlPlugin = require('next-intl/plugin');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Keep dev output separate from the production `.next` build: sharing one
+  // directory lets `next dev` and `next build` overwrite each other's chunks.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   experimental: {
     instrumentationHook: true,
     // Disable automatic static optimization for pages using client-side context
