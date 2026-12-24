@@ -3,22 +3,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
-  ArrowUpRight,
-  BarChart3,
   CalendarDays,
-  Camera,
   Check,
-  Heart,
   Layers,
-  Palette,
   Shirt,
   Sparkles,
-  TrendingUp,
-  Users,
+  Tag,
   Wand2,
+  X,
 } from 'lucide-react';
 
-import { BrandLogo } from '@/components/brand-logo';
+import { InspirationRail } from '@/components/inspiration-rail';
 import { MarketingFooter } from '@/components/marketing-footer';
 import { MarketingHeader } from '@/components/marketing-header';
 import { buttonVariants } from '@/components/ui/button';
@@ -48,6 +43,7 @@ export const metadata: Metadata = {
     'pinterest outfit ideas',
     'recreate pinterest outfits',
     'office outfit ideas',
+    'casual outfit ideas',
     'wedding guest outfit ideas',
     "men's outfit ideas",
     "women's outfit ideas",
@@ -89,134 +85,100 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const BENEFITS = [
-  {
-    icon: Camera,
-    title: 'Digitize your closet',
-    body: 'Snap a photo of each piece once. WearMix catalogues the category, colour, fabric and season, so everything you own becomes searchable in seconds.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Outfits from clothes you own',
-    body: 'Ask for a look for work, a wedding or a lazy Sunday and get suggestions built from your actual wardrobe — not a shopping cart.',
-  },
-  {
-    icon: CalendarDays,
-    title: 'Plan the week',
-    body: 'Save looks to your outfit history and plan ahead, so mornings stop starting with an open closet and a blank stare.',
-  },
-  {
-    icon: Wand2,
-    title: 'Try before you buy',
-    body: 'Mix pieces from your own wardrobe, preview the combination and see the full look before you commit to wearing it.',
-  },
-  {
-    icon: Users,
-    title: 'Share with family',
-    body: 'Keep a family wardrobe, rate each other’s looks and let the whole household style itself from one shared closet.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Learn what you actually wear',
-    body: 'Wardrobe analytics show what earns its space, what never leaves the hanger and which purchases were a waste of money.',
-  },
+const BEFORE_ITEMS = [
+  'Cluttered closet',
+  'Forgotten clothes',
+  'Same old combinations',
+  'Daily decision fatigue',
 ];
 
-const USPS = [
-  {
-    icon: Sparkles,
-    title: 'AI outfit ideas',
-    body: 'Looks built from the clothes you already own.',
-  },
-  {
-    icon: Camera,
-    title: 'Your closet, digitized',
-    body: 'Photograph once, find any piece in seconds.',
-  },
-  {
-    icon: Wand2,
-    title: 'Try before you buy',
-    body: 'Preview combinations before you wear them.',
-  },
-  {
-    icon: Check,
-    title: 'Free to start',
-    body: 'Create your wardrobe with no card needed.',
-  },
+const AFTER_ITEMS = [
+  'Organized wardrobe',
+  'Discover new outfits',
+  'More combinations',
+  'Plan outfits ahead',
 ];
 
 const STEPS = [
   {
-    title: 'Photograph your pieces',
-    body: 'Add each garment with a quick photo. Tags, notes and colours are optional extras, not homework.',
+    title: 'Photograph your clothes',
+    body: 'Upload photos of your existing clothes — one quick photo per piece is all WearMix needs to start.',
+    image: '/features/web/digital-wardrobe.jpg',
+    imageAlt: 'A minimalist wardrobe rail with shirts, knitwear, blazers and dresses hanging ready to photograph',
   },
   {
-    title: 'WearMix organizes your closet',
-    body: 'AI reads each item, groups your wardrobe and pairs it with everything that goes together.',
+    title: 'Build your digital wardrobe',
+    body: 'Organize your wardrobe by type, colour and style — each piece automatically tagged from its photo.',
+    image: '/wearmix-fashion-images/web/digital-wardrobe-grid.jpg',
+    imageAlt: 'Organized wardrobe flat lay with folded shirts, sweaters, jackets, trousers and shoes arranged by category',
   },
   {
-    title: 'Get dressed with a plan',
-    body: 'Pick a suggestion, preview it, save it for later or wear it today. Your closet finally works for you.',
+    title: 'Discover your next outfit',
+    body: 'Get AI-powered outfit suggestions using your wardrobe — previewed before you wear them.',
+    image: '/features/web/ai-outfit-suggestions.jpg',
+    imageAlt: 'A complete neutral outfit flat lay with a cream knit, beige trousers, sneakers and a handbag',
   },
 ];
 
-// Most-searched outfit guides, surfaced on the home page for internal linking.
-const OCCASION_SLUGS = [
-  'date-outfit-ideas',
-  'pinterest-outfit-ideas',
-  'ai-outfit-suggestions',
-  'virtual-try-on',
-  'office-outfit-ideas',
-  'wedding-guest-outfit-ideas',
-  'mens-outfit-ideas',
-  'womens-outfit-ideas',
+const WHY_BENEFITS = [
+  'Make better use of existing clothes',
+  'Discover forgotten wardrobe pieces',
+  'Create new outfit combinations',
+  'Reduce outfit decision fatigue',
+  'Plan your outfits ahead',
+  'Understand your personal wardrobe',
 ];
-
-const OCCASION_PAGES = OCCASION_SLUGS.flatMap((slug) => {
-  const page = FEATURE_PAGES.find((candidate) => candidate.slug === slug);
-  return page ? [page] : [];
-});
 
 const FAQS = [
   {
-    question: 'What exactly is WearMix?',
+    question: 'What is a digital wardrobe?',
     answer:
-      'WearMix is an AI-powered digital wardrobe and outfit planner. You photograph the clothes you own, and they become a searchable closet that suggests outfits, saves looks and helps you plan what to wear.',
+      'A digital wardrobe is a searchable copy of your real closet: every garment has a photo, category, colours and tags, so you can browse, search and combine your clothes on screen instead of pulling everything out physically.',
   },
   {
-    question: 'Is WearMix free?',
+    question: 'What is WearMix?',
     answer:
-      'You can create an account and start digitizing your wardrobe for free. AI features run on a free allowance, and inviting friends who join can earn more.',
+      'WearMix is an AI-powered digital wardrobe and outfit planner by InsideKode. You photograph the clothes you own, and WearMix organizes them into a digital closet that suggests outfits, previews combinations and tracks what you wear.',
   },
   {
-    question: 'How does the AI know what goes together?',
+    question: 'How does an AI outfit planner work?',
     answer:
-      'Each item is analysed for attributes such as category, colour and style, then matched against the rest of your wardrobe, your saved outfits and the occasion you ask for. You always make the final call.',
+      'Each item you photograph is analysed for attributes such as category, colour and style. When you ask for a look — for the office, a date, a wedding — WearMix matches pieces from your own wardrobe that work together and lets you preview, swap and save the combination.',
   },
   {
-    question: 'Does WearMix work on my phone?',
+    question: 'Can I upload my existing clothes?',
+    answer:
+      'Yes. Add each garment with a quick phone photo, starting with the pieces you wear most. Tags for category, colour and season are suggested automatically, so digitizing a closet is a photo session, not homework.',
+  },
+  {
+    question: 'Can WearMix suggest outfits using clothes I own?',
+    answer:
+      'Yes — that is the point. Suggestions are built from your digitized wardrobe rather than shopping listings, so every idea is wearable today without buying anything new.',
+  },
+  {
+    question: 'Is WearMix free to use?',
+    answer:
+      'You can create an account and start digitizing your wardrobe for free. AI features run on a free allowance, and inviting friends who join can earn additional uses.',
+  },
+  {
+    question: 'Does WearMix work on mobile?',
     answer:
       'Yes. WearMix is a web app that works in your phone browser, so you can photograph items, browse outfits and plan looks on the go. It works on desktop too.',
+  },
+  {
+    question: 'What happens to my uploaded clothing photos?',
+    answer:
+      'Your photos become part of your private wardrobe and are used to provide the features you request. Photos submitted for AI analysis are processed to return your results, and the Privacy Policy explains exactly what is stored and how it is used.',
+  },
+  {
+    question: 'How does digital wardrobe organization work?',
+    answer:
+      'WearMix groups your pieces automatically by category, colour, fabric and season as you add photos. You can filter and search by any of those attributes, save combinations as outfits, and review analytics to see what you actually wear.',
   },
   {
     question: 'Who owns WearMix?',
     answer:
       'WearMix is a product of InsideKode (insidekode.in). You can reach the team through insidekode.in/contact.',
-  },
-  {
-    question: 'Can WearMix help me choose a date outfit?',
-    answer:
-      'Yes. Tell WearMix you are looking for date outfit ideas — including a shirt for date night or a first-date look — and it will build combinations from your own wardrobe that you can preview before you get dressed.',
-  },
-  {
-    question: 'Can I recreate Pinterest outfit ideas with my own clothes?',
-    answer:
-      'Yes. Use your saved Pinterest pins as inspiration for colours and silhouettes, then rebuild the look from pieces already in your digitized WearMix wardrobe and preview the combination.',
-  },
-  {
-    question: 'What happens to my photos?',
-    answer:
-      'Your photos stay part of your wardrobe and are used to provide the features you ask for. The Privacy Policy explains exactly what is stored and how it is used.',
   },
 ];
 
@@ -238,6 +200,7 @@ const jsonLd = {
       name: 'WearMix',
       url: SITE_URL,
       description: PAGE_DESCRIPTION,
+      publisher: { '@type': 'Organization', name: 'InsideKode', url: 'https://insidekode.in' },
     },
     {
       '@type': 'SoftwareApplication',
@@ -284,33 +247,38 @@ export default function Home() {
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-8 pt-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pb-10 lg:pt-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-2 lg:pb-20 lg:pt-20">
             <div className="animate-fade-up">
-              <p className="eyebrow mb-4 flex items-center gap-2">
-                <Shirt className="h-4 w-4" aria-hidden="true" />
-                Your AI wardrobe assistant
+              <p className="eyebrow mb-5 flex items-center gap-3">
+                <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+                Your wardrobe. Reimagined.
               </p>
-              <h1 className="page-title max-w-xl text-4xl sm:text-5xl lg:text-6xl">
-                Turn your wardrobe digital.
+              <h1 className="font-serif text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
+                Your wardrobe has more{' '}
+                <em className="italic text-primary">outfits</em> than you think.
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                WearMix turns the clothes you already own into a smart digital closet that gets you
-                dressed every morning. Photograph your pieces, get outfits that actually fit your
-                life, and never stare into a full closet with nothing to wear again.
+                Turn the clothes you already own into a digital wardrobe. Discover new
+                combinations, plan your outfits and find something to wear without buying
+                something new.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/login" className={buttonVariants({ size: 'lg' })}>
-                  Turn your wardrobe digital
+                <Link href="/signup" className={buttonVariants({ size: 'lg' })}>
+                  Build my digital wardrobe
                   <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link href="#how-it-works" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
                   See how it works
                 </Link>
               </div>
-              <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                {['Free to start', 'Private by default', 'Phone and desktop'].map((item) => (
+              <ul className="mt-7 space-y-2 text-sm text-muted-foreground">
+                {[
+                  'AI-powered outfit suggestions',
+                  'Your own clothes, organized',
+                  'Free to get started',
+                ].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     {item}
                   </li>
                 ))}
@@ -318,315 +286,334 @@ export default function Home() {
             </div>
 
             <div className="relative animate-fade-up [animation-delay:120ms]">
-              <div className="group overflow-hidden rounded-[2rem] border bg-card shadow-xl">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border bg-card shadow-xl lg:aspect-[4/5] xl:aspect-[4/3]">
                 <Image
-                  src="/marketing/hero-wardrobe.svg"
-                  alt="An illustrated wardrobe with hanging clothes beside a phone showing a digital wardrobe grid"
-                  width={1200}
-                  height={900}
+                  src="/wearmix-fashion-images/web/homepage-hero.jpg"
+                  alt="Neutral clothing flat lay with a cream sweater, white shirt, denim jacket, beige trousers, sneakers, a handbag, sunglasses and a watch"
+                  fill
                   priority
-                  className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.02]"
+                  sizes="(max-width: 1024px) 100vw, 620px"
+                  className="carousel-image object-cover object-right"
                 />
               </div>
-              <div className="absolute -bottom-5 left-5 hidden animate-float-soft items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium shadow-sm sm:flex">
+
+              <div className="absolute -left-3 bottom-10 hidden w-40 -rotate-3 sm:block lg:-left-8" aria-hidden="true">
+                <div className="garment-float overflow-hidden rounded-2xl border bg-white p-2 shadow-xl">
+                  <Image
+                    src="/wearmix-fashion-images/web/date-night-outfit.jpg"
+                    alt=""
+                    width={320}
+                    height={180}
+                    className="h-auto w-full rounded-lg object-cover"
+                  />
+                  <p className="px-1 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">Date night, from your closet</p>
+                </div>
+              </div>
+
+              <div className="absolute -right-2 top-8 hidden w-36 rotate-3 sm:block lg:-right-5" aria-hidden="true">
+                <div className="garment-float overflow-hidden rounded-2xl border bg-white p-2 shadow-xl" style={{ animationDelay: '0.8s' }}>
+                  <Image
+                    src="/wearmix-fashion-images/web/digital-wardrobe-grid.jpg"
+                    alt=""
+                    width={320}
+                    height={180}
+                    className="h-auto w-full rounded-lg object-cover"
+                  />
+                  <p className="px-1 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">Every piece, organized</p>
+                </div>
+              </div>
+
+              <div className="absolute -bottom-5 right-6 hidden animate-float-soft items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium shadow-md sm:flex">
                 <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-                1 closet, endless outfits
+                AI outfit suggestions
               </div>
             </div>
           </div>
         </section>
 
-        {/* USP strip */}
-        <section aria-label="Why WearMix" className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {USPS.map((usp) => {
-              const Icon = usp.icon;
-              return (
-                <div
-                  key={usp.title}
-                  className="group flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-transform duration-300 group-hover:scale-110">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold leading-snug">{usp.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{usp.body}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        {/* Problem / solution */}
+        <section className="px-4 sm:px-6" aria-labelledby="problem-title">
+          <div className="mx-auto max-w-7xl rounded-[2rem] bg-secondary px-5 py-14 sm:px-8 lg:py-16">
+            <div className="reveal-scroll max-w-2xl">
+              <p className="eyebrow mb-4 flex items-center gap-3">
+                <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+                The problem
+              </p>
+              <h2 id="problem-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                Full closet. Nothing to wear?
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+                You have great clothes, but it&apos;s hard to see new ways to style them.
+              </p>
+            </div>
 
-        {/* What is WearMix */}
-        <section className="border-y bg-secondary/40" aria-labelledby="what-is-wearmix">
-          <div className="mx-auto max-w-4xl px-4 py-10 text-center sm:px-6 sm:py-12">
-            <p className="eyebrow">What is WearMix?</p>
-            <h2 id="what-is-wearmix" className="page-title mt-3">
-              A digital wardrobe that thinks with you.
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-              WearMix is an AI-powered wardrobe app and outfit planner. It takes the clothes you
-              already own and turns them into a digital closet you can search, style and share.
-              Instead of guessing in front of the mirror, you get outfit ideas built from your real
-              wardrobe, a history of what you wore, and a clear picture of what you actually use.
-            </p>
-          </div>
-        </section>
-
-        {/* Outfit ideas by occasion (SEO feature guides) */}
-        <section
-          className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 lg:py-16"
-          aria-labelledby="occasions-title"
-        >
-          <div className="reveal-scroll max-w-2xl">
-            <p className="eyebrow">Outfit ideas for every occasion</p>
-            <h2 id="occasions-title" className="page-title mt-3">
-              What are you getting dressed for?
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              Searching for date outfit ideas, a shirt for date night, Pinterest outfit ideas to
-              recreate, or office outfits that feel fresh? Pick an occasion — every guide builds
-              the look from clothes you already own.
-            </p>
-          </div>
-
-          <ul className="reveal-scroll mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {OCCASION_PAGES.map((page) => (
-              <li key={page.slug}>
-                <Link
-                  href={featurePath(page)}
-                  className="group flex h-full flex-col rounded-2xl border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-                >
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="font-semibold leading-snug">{page.navLabel}</span>
-                    <ArrowUpRight
-                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span className="mt-2 text-sm leading-relaxed text-muted-foreground">{page.summary}</span>
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/features"
-                className="group flex h-full flex-col justify-between gap-3 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-              >
-                <span className="flex items-start justify-between gap-3">
-                  <span className="font-semibold leading-snug">All features &amp; outfit ideas</span>
-                  <ArrowRight
-                    className="mt-0.5 h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="text-sm leading-relaxed text-primary-foreground/90">
-                  Digital wardrobe, outfit planner, office and wedding guest guides — everything in one place.
-                </span>
-              </Link>
-            </li>
-          </ul>
-        </section>
-
-        {/* Benefits */}
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 lg:py-24" aria-labelledby="features-title">
-          <div className="reveal-scroll max-w-2xl">
-            <p className="eyebrow">How WearMix helps every day</p>
-            <h2 id="features-title" className="page-title mt-3">
-              Less decision fatigue. Better outfits.
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              Your wardrobe should make getting dressed easier, not harder. WearMix handles the
-              remembering, matching and planning so you can just put something on.
-            </p>
-          </div>
-
-          <div className="reveal-scroll mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {BENEFITS.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <article key={benefit.title} className="group rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-transform duration-300 group-hover:scale-110">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-lg font-semibold">{benefit.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{benefit.body}</p>
-                </article>
-              );
-            })}
+            <div className="reveal-scroll mt-10 grid gap-5 md:grid-cols-2">
+              <div className="rounded-[1.75rem] border bg-card/70 p-6 shadow-sm sm:p-8">
+                <h3 className="eyebrow">Before</h3>
+                <ul className="mt-5 space-y-4 text-base text-muted-foreground">
+                  {BEFORE_ITEMS.map((item) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <X className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-[1.75rem] border border-primary/25 bg-accent/50 p-6 shadow-sm sm:p-8">
+                <h3 className="eyebrow text-accent-foreground">After — with WearMix</h3>
+                <ul className="mt-5 space-y-4 text-base text-foreground">
+                  {AFTER_ITEMS.map((item) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* How it works */}
-        <section id="how-it-works" className="scroll-mt-20 border-y bg-secondary/40" aria-labelledby="how-it-works-title">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-            <div className="reveal-scroll max-w-2xl">
-              <p className="eyebrow">How it works</p>
-              <h2 id="how-it-works-title" className="page-title mt-3">
-                Three steps to a closet that works.
-              </h2>
-            </div>
-            <ol className="reveal-scroll mt-10 grid gap-5 md:grid-cols-3">
-              {STEPS.map((step, index) => (
-                <li key={step.title} className="relative rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-                  <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary font-serif text-lg font-bold text-primary-foreground">
-                    {index + 1}
-                  </span>
-                  <h3 className="text-lg font-semibold">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Feature split: organized wardrobe */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <div className="order-2 lg:order-1">
-            <p className="eyebrow">Your closet, organized</p>
-            <h2 className="page-title mt-3">A wardrobe that knows what’s in it.</h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              Every shirt, jacket and pair of shoes gets its own place in your digital wardrobe.
-              Filter by colour or category, rediscover forgotten pieces, and build outfits around
-              what you already own instead of buying more.
+        <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:py-24" aria-labelledby="how-title">
+          <div className="reveal-scroll max-w-2xl">
+            <p className="eyebrow mb-4 flex items-center gap-3">
+              <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+              How WearMix works
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
-              {[
-                'Automatic tags for category, colour, fabric and season',
-                'Searchable closet that works like a good memory',
-                'Saved outfits and pairing ideas you can reuse',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <h2 id="how-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              From your closet to new outfits in 3 simple steps.
+            </h2>
           </div>
-          <div className="group order-1 overflow-hidden rounded-[2rem] border bg-card shadow-lg lg:order-2">
-            <Image
-              src="/marketing/outfit-planning.svg"
-              alt="A flat lay of a shirt, trousers, jacket, loafers, bag and watch arranged as a planned outfit"
-              width={1200}
-              height={900}
-              className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.02]"
-            />
+
+          <ol className="reveal-scroll relative mt-10 grid gap-5 md:grid-cols-3">
+            <span aria-hidden="true" className="absolute left-[calc(33.333%-22px)] top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border bg-background shadow-md lg:flex">
+              <ArrowRight className="h-4 w-4 text-primary" />
+            </span>
+            <span aria-hidden="true" className="absolute left-[calc(66.666%-22px)] top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border bg-background shadow-md lg:flex">
+              <ArrowRight className="h-4 w-4 text-primary" />
+            </span>
+            {STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="group rounded-[1.75rem] border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-5"
+              >
+                <div className="relative mb-6 aspect-[16/10] overflow-hidden rounded-2xl">
+                  <Image
+                    src={step.image}
+                    alt={step.imageAlt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 400px"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                </div>
+                <p className="font-serif text-5xl font-semibold text-primary/25 transition-colors duration-300 group-hover:text-primary/50" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </p>
+                <h3 className="mt-4 text-xl font-semibold">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-10">
+            <Link href="/signup" className={buttonVariants({ size: 'lg' })}>
+              Build my digital wardrobe
+              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </section>
 
-        {/* Feature split: get ready */}
-        <section className="border-y bg-secondary/40">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-            <div className="group overflow-hidden rounded-[2rem] border bg-card shadow-lg">
-              <Image
-                src="/marketing/get-ready.svg"
-                alt="An illustrated mirror with someone trying on an outfit, flanked by two jackets"
-                width={1200}
-                height={900}
-                className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-            </div>
-            <div>
-              <p className="eyebrow">Mornings, sorted</p>
-              <h2 className="page-title mt-3">From “nothing to wear” to out the door.</h2>
-              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                Tell WearMix where you’re going and what the weather is doing, and it suggests looks
-                from your own closet. Preview them, swap a piece, rate the result, and save the ones
-                that work for next time.
-              </p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border bg-card p-4">
-                  <Heart className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-                  <h3 className="font-semibold">Rate and learn</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    The more you rate, the better your suggestions get.
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <Palette className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-                  <h3 className="font-semibold">Colour confident</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    See which colours and pairings actually work together.
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <Layers className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-                  <h3 className="font-semibold">Layer smart</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Build looks for the season, not just the moment.
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <TrendingUp className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-                  <h3 className="font-semibold">Wear more, buy less</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Spot the gaps in your wardrobe before you shop.
-                  </p>
-                </div>
+        {/* AI features showcase */}
+        <section id="features" className="scroll-mt-20 bg-[#F0E8F5] dark:bg-accent" aria-labelledby="features-title">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
+            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
+              <div className="reveal-scroll self-start lg:sticky lg:top-24">
+                <p className="eyebrow mb-4 flex items-center gap-3">
+                  <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+                  Powered by AI
+                </p>
+                <h2 id="features-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                  Everything you need for a smarter wardrobe.
+                </h2>
+                <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+                  Smart tools to organize, style and plan your outfits — all in one place.
+                </p>
+                <Link href="/features" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
+                  Explore all features
+                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="reveal-scroll grid gap-4 sm:grid-cols-2">
+
+                {[
+                  {
+                    icon: Shirt,
+                    title: 'Digital wardrobe',
+                    body: 'Keep all your clothes in one organized space.',
+                    href: '/features/digital-wardrobe',
+                  },
+                  {
+                    icon: Sparkles,
+                    title: 'AI outfit suggestions',
+                    body: 'Get new looks from the clothes you own.',
+                    href: '/features/ai-outfit-suggestions',
+                  },
+                  {
+                    icon: CalendarDays,
+                    title: 'Outfit planner',
+                    body: 'Plan your looks for the week, trips or events.',
+                    href: '/features/outfit-planner',
+                  },
+                  {
+                    icon: Wand2,
+                    title: 'Virtual try-on',
+                    body: 'Preview and mix outfits before you wear them.',
+                    href: '/features/virtual-try-on',
+                  },
+                  {
+                    icon: Tag,
+                    title: 'Clothing categorization',
+                    body: 'Automatically detect and organize your wardrobe.',
+                    href: '/features/digital-wardrobe',
+                  },
+                  {
+                    icon: Layers,
+                    title: 'Wardrobe organization',
+                    body: 'Sort by type, colour, season and more.',
+                    href: '/features/digital-wardrobe',
+                  },
+                ].map((feature) => {
+                  const Icon = feature.icon;
+                  return (
+                    <Link
+                      key={feature.title}
+                      href={feature.href}
+                      className="group rounded-[1.5rem] border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+                    >
+                      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-transform duration-300 group-hover:scale-110">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <h3 className="font-semibold leading-snug">{feature.title}</h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
+                    </Link>
+                  );
+                })}
+
               </div>
             </div>
           </div>
         </section>
 
-        {/* Try before you buy */}
-        <section
-          className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24"
-          aria-labelledby="try-on-title"
-        >
-          <div>
-            <p className="eyebrow">Try before you buy</p>
-            <h2 id="try-on-title" className="page-title mt-3">
-              See the combination before you wear it.
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              Build a look from pieces you already own. Combine tops, bottoms, layers and shoes
-              from your wardrobe, preview them together, and swap items until the outfit clicks.
-            </p>
-            <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
-              {[
-                'Mix and match items from your own closet',
-                'Preview complete combinations, not just single pieces',
-                'Compare alternatives and keep the best look',
-                'Save the winner to your outfit history',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <Link href="/login" className={buttonVariants({ size: 'default', className: 'mt-6' })}>
-              Try it with your wardrobe
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
+        {/* Outfit inspiration rail */}
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24" aria-label="Outfit inspiration">
+          <InspirationRail />
+        </section>
+
+        {/* Digital wardrobe showcase */}
+        <section className="border-y bg-secondary/40" aria-labelledby="showcase-title">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
+            <div className="group reveal-scroll overflow-hidden rounded-[2rem] border bg-card shadow-lg">
+              <Image
+                src="/features/web/virtual-try-on.jpg"
+                alt="Individual wardrobe essentials arranged on a white background: cream knit, white shirt, denim jacket, beige trousers, sneakers, handbag and sunglasses"
+                width={1400}
+                height={788}
+                className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.02]"
+              />
+            </div>
+            <div className="reveal-scroll">
+              <p className="eyebrow mb-4 flex items-center gap-3">
+                <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+                Digital wardrobe showcase
+              </p>
+              <h2 id="showcase-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                Every piece, findable. Every combination, previewable.
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+                Individual garments become a real digital wardrobe: browse by category, filter by
+                colour, and pull any piece into an outfit combination in seconds.
+              </p>
+              <ul className="mt-6 flex flex-wrap gap-2" aria-label="Wardrobe categories">
+                {['Shirts & blouses', 'Knitwear', 'Jackets & blazers', 'Trousers', 'Dresses', 'Shoes', 'Bags & accessories'].map((category) => (
+                  <li key={category} className="rounded-full border bg-card px-3.5 py-1.5 text-sm font-medium shadow-sm">
+                    {category}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="flex -space-x-1.5" aria-hidden="true">
+                  <span className="h-5 w-5 rounded-full border-2 border-background bg-[#F1E8DB]" />
+                  <span className="h-5 w-5 rounded-full border-2 border-background bg-[#A9BBCB]" />
+                  <span className="h-5 w-5 rounded-full border-2 border-background bg-[#8F7BB8]" />
+                  <span className="h-5 w-5 rounded-full border-2 border-background bg-[#54483D]" />
+                </span>
+                Grouped automatically by colour, category and season.
+              </p>
+              <Link href="/signup" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
+                Organize my closet
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <div className="group overflow-hidden rounded-[2rem] border bg-card shadow-lg">
-            <Image
-              src="/marketing/try-on.svg"
-              alt="Wardrobe item cards for a shirt, trousers and shoes combining into a complete outfit preview"
-              width={1200}
-              height={900}
-              className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.02]"
-            />
+        </section>
+
+        {/* Why WearMix */}
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24" aria-labelledby="why-title">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+            <div className="reveal-scroll relative pb-8">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border shadow-lg sm:aspect-[5/4] lg:aspect-[4/5]">
+                <Image
+                  src="/wearmix-fashion-images/web/homepage-hero.jpg"
+                  alt="Close-up flat lay of a cream sweater, white shirt, denim jacket, beige trousers, sneakers, a handbag and sunglasses"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 600px"
+                  className="object-cover object-[68%_center]"
+                />
+              </div>
+              <p className="absolute bottom-1 left-6 -rotate-2 rounded-full bg-white/90 px-4 py-2 font-serif text-lg italic shadow-md">
+                More looks from the same clothes.
+              </p>
+            </div>
+            <div className="reveal-scroll">
+              <p className="eyebrow mb-4 flex items-center gap-3">
+                <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+                Why WearMix?
+              </p>
+              <h2 id="why-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                More outfits. Less unnecessary shopping.
+              </h2>
+              <ul className="mt-7 space-y-3.5">
+                {WHY_BENEFITS.map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-3 text-base font-medium">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:py-24" aria-labelledby="faq-title">
+        <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:pb-24" aria-labelledby="faq-title">
           <div className="reveal-scroll max-w-2xl">
-            <p className="eyebrow">FAQ</p>
-            <h2 id="faq-title" className="page-title mt-3">
-              Questions, answered.
+            <p className="eyebrow mb-4 flex items-center gap-3">
+              <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
+              FAQ
+            </p>
+            <h2 id="faq-title" className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              Frequently asked questions.
             </h2>
           </div>
-          <div className="mt-8 divide-y rounded-2xl border bg-card">
+          <div className="reveal-scroll mt-8 divide-y rounded-[1.75rem] border bg-card">
             {FAQS.map((faq) => (
-              <details key={faq.question} className="group px-5 py-4">
+              <details key={faq.question} className="group px-6 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                   {faq.question}
-                  <span className="text-xl leading-none text-muted-foreground transition-transform group-open:rotate-45" aria-hidden="true">
+                  <span className="text-xl leading-none text-muted-foreground transition-transform duration-300 group-open:rotate-45" aria-hidden="true">
                     +
                   </span>
                 </summary>
@@ -637,29 +624,38 @@ export default function Home() {
         </section>
 
         {/* Final CTA */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
-          <div className="rounded-[2rem] bg-primary px-6 py-14 text-center text-primary-foreground shadow-lg sm:px-10">
-            <div className="mx-auto mb-6 flex w-fit justify-center rounded-2xl bg-background px-5 py-3 shadow-sm">
-              <BrandLogo className="h-7 w-auto" />
+        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <div className="reveal-scroll grid overflow-hidden rounded-[2rem] bg-primary shadow-lg lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="px-6 py-12 text-primary-foreground sm:px-10 lg:py-16">
+              <h2 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                Your clothes. A hundred new possibilities.
+              </h2>
+              <p className="mt-4 max-w-md leading-relaxed text-primary-foreground/90">
+                Give your wardrobe a smarter way to work. Create your free digital wardrobe and
+                get your first outfit ideas from clothes you already own.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/signup" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                  Create your free wardrobe
+                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/login"
+                  className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground' })}
+                >
+                  Sign in
+                </Link>
+              </div>
             </div>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Your closet, but smarter.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-primary-foreground/90">
-              Join WearMix and turn the wardrobe you already have into outfits you actually want to
-              wear.
-            </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href="/login" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-                Turn your wardrobe digital
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/signup"
-                className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground' })}
-              >
-                Create a free account
-              </Link>
+            <div className="group relative min-h-64 overflow-hidden lg:min-h-full" aria-hidden="true">
+              <Image
+                src="/features/web/date-outfit-ideas.jpg"
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 100vw, 560px"
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-primary/40 to-transparent" />
             </div>
           </div>
         </section>
@@ -667,10 +663,7 @@ export default function Home() {
 
       <MarketingFooter />
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     </>
   );
 }

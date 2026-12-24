@@ -24,6 +24,27 @@ const nextConfig = {
   // /api/v1/* is proxied by app/api/v1/[...path]/route.ts rather than a rewrite here, because
   // rewrites() is serialized into routes-manifest.json at build time and so cannot honor a
   // runtime BACKEND_URL in the prebuilt image.
+  // Root-level outfit searches redirect to the canonical /features pages
+  // (existing URLs are preserved; these aliases exist only for search
+  // engines and shared links that guess the shorter URL).
+  async redirects() {
+    const aliases = [
+      ['/outfit-ideas', '/features'],
+      ['/date-outfit-ideas', '/features/date-outfit-ideas'],
+      ['/office-outfit-ideas', '/features/office-outfit-ideas'],
+      ['/mens-outfit-ideas', '/features/mens-outfit-ideas'],
+      ['/womens-outfit-ideas', '/features/womens-outfit-ideas'],
+      ['/wedding-guest-outfits', '/features/wedding-guest-outfit-ideas'],
+      ['/pinterest-outfit-ideas', '/features/pinterest-outfit-ideas'],
+      ['/ai-outfit-suggestions', '/features/ai-outfit-suggestions'],
+      ['/virtual-try-on', '/features/virtual-try-on'],
+      ['/digital-wardrobe', '/features/digital-wardrobe'],
+      ['/outfit-planner', '/features/outfit-planner'],
+      ['/casual-outfit-ideas', '/features/casual-outfit-ideas'],
+      ['/style-guide', '/style-guides'],
+    ];
+    return aliases.map(([source, destination]) => ({ source, destination, permanent: true }));
+  },
 };
 
 const withNextIntl = createNextIntlPlugin();

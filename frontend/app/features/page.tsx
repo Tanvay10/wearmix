@@ -92,7 +92,7 @@ export default function FeaturesHubPage() {
               behind each look.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/login" className={buttonVariants({ size: 'lg' })}>
+              <Link href="/signup" className={buttonVariants({ size: 'lg' })}>
                 Turn your wardrobe digital
                 <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Link>
@@ -169,7 +169,7 @@ export default function FeaturesHubPage() {
                 Photograph your clothes once and WearMix starts suggesting outfits for dates, work
                 and everything between — from pieces you already own.
               </p>
-              <Link href="/login" className={buttonVariants({ variant: 'secondary', size: 'lg', className: 'mt-5' })}>
+              <Link href="/signup" className={buttonVariants({ variant: 'secondary', size: 'lg', className: 'mt-5' })}>
                 Turn your wardrobe digital
                 <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Link>

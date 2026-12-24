@@ -14,7 +14,8 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXTAUTH_URL ?? 'https://wearmix.vercel.app',
   ),
   title: 'Wearmix',
-  description: 'AI-powered wardrobe management and outfit recommendations',
+  description:
+    'WearMix — Your wardrobe. Your AI stylist. An AI-powered digital wardrobe and outfit planner that organizes your clothes and suggests outfits from what you own.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,

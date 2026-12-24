@@ -6,6 +6,7 @@ import { BrandLogo } from '@/components/brand-logo';
 export const metadata: Metadata = {
   title: 'Terms & Conditions — Wearmix',
   description: 'The terms governing your use of Wearmix.',
+  alternates: { canonical: '/terms' },
 };
 
 const SECTIONS: { heading: string; paragraphs: string[]; bullets?: string[] }[] = [

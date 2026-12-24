@@ -86,8 +86,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Rate every suggestion, even quickly: likes and dislikes train your personal style profile.',
       'Save the winners to your outfit history so good looks are one tap away next time.',
     ],
-    image: '/marketing/hero-wardrobe.svg',
-    imageAlt: 'A digital wardrobe beside a phone showing AI outfit suggestions',
+    image: '/features/web/ai-outfit-suggestions.jpg',
+    imageAlt: 'Neutral outfit flat lay with a cream knit sweater, beige tailored trousers, white sneakers, sunglasses and a brown handbag',
     faqs: [
       {
         question: 'Is the AI outfit generator free?',
@@ -158,8 +158,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Make sure everything is clean, fitted and photographable — check the full combination in preview.',
       'Have a backup look saved in WearMix so a last-minute change takes two minutes, not twenty.',
     ],
-    image: '/marketing/get-ready.svg',
-    imageAlt: 'Someone trying on a date outfit in front of a mirror',
+    image: '/wearmix-fashion-images/web/date-night-outfit.jpg',
+    imageAlt: 'Date night outfit flat lay with a black satin blouse, black tailored trousers, pointed heels, a handbag and gold jewellery',
     faqs: [
       {
         question: 'What shirt should a man wear on a date?',
@@ -228,8 +228,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Photograph every item you recreate with in WearMix, so the combination is saved and repeatable.',
       'Skip pins that require five new purchases. The best recreations use what you already have.',
     ],
-    image: '/marketing/outfit-planning.svg',
-    imageAlt: 'A flat lay of an outfit inspired by a saved Pinterest look',
+    image: '/features/web/pinterest-outfit-ideas.jpg',
+    imageAlt: 'Moodboard collage of outfit inspiration photos including a denim jacket, striped shirt, pleated skirt, sneakers and a shoulder bag',
     faqs: [
       {
         question: 'Can I recreate a Pinterest outfit without buying anything?',
@@ -297,8 +297,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Add only the pieces you genuinely wear; a lean digital wardrobe is easier to style from.',
       'Revisit analytics monthly to spot gaps before you shop for duplicates.',
     ],
-    image: '/marketing/hero-wardrobe.svg',
-    imageAlt: 'A wardrobe digitized into a phone app showing garment cards',
+    image: '/wearmix-fashion-images/web/digital-wardrobe-grid.jpg',
+    imageAlt: 'Organized wardrobe flat lay with folded shirts, sweaters, jackets, trousers, shoes and handbags arranged by category',
     faqs: [
       {
         question: 'What is a digital wardrobe app?',
@@ -365,8 +365,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Photograph garments on plain backgrounds so previews stay clean.',
       'Save confirmed combinations so "the good one" is never lost again.',
     ],
-    image: '/marketing/try-on.svg',
-    imageAlt: 'Wardrobe pieces combining into a previewed outfit on a phone',
+    image: '/features/web/virtual-try-on.jpg',
+    imageAlt: 'Individual wardrobe essentials on a white background: cream knit sweater, white shirt, denim jacket, beige trousers, sneakers, handbag, sunglasses and a gold watch',
     faqs: [
       {
         question: 'What is virtual try-on in WearMix?',
@@ -433,8 +433,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Schedule the outfit you least want to wear early — future you will thank you.',
       'Review last week’s history before planning: repeats are a feature, not a failure.',
     ],
-    image: '/marketing/outfit-planning.svg',
-    imageAlt: 'A week of outfits laid out flat, planned in advance',
+    image: '/features/web/outfit-planner.jpg',
+    imageAlt: 'Four planned outfits laid out in panels: a casual hoodie look, an office blazer look, a lilac evening dress and a relaxed shirt outfit',
     faqs: [
       {
         question: 'What is an outfit planner app?',
@@ -450,6 +450,75 @@ export const FEATURE_PAGES: FeaturePage[] = [
         question: 'Can I plan outfits for events and trips?',
         answer:
           'Yes. Build combinations for specific occasions — weddings, workweeks, holidays — and reuse them whenever a similar event comes up.',
+      },
+    ],
+    priority: 0.85,
+  },
+  {
+    slug: 'casual-outfit-ideas',
+    navLabel: 'Casual outfit ideas',
+    eyebrow: 'Outfit ideas',
+    h1: 'Casual outfit ideas that still look put-together',
+    metaTitle: 'Casual Outfit Ideas for Men & Women — Everyday Looks | WearMix',
+    metaDescription:
+      'Casual outfit ideas built from clothes you own: knit-and-jeans combinations, relaxed shirt outfits and comfortable everyday looks that still look intentional.',
+    keywords: [
+      'casual outfit ideas',
+      'casual outfits for women',
+      'casual outfits for men',
+      'everyday outfit ideas',
+      'comfortable casual outfits',
+      'weekend outfit ideas',
+      'relaxed outfit ideas',
+    ],
+    summary:
+      'Comfortable everyday combinations — knits with jeans, relaxed shirts and sneakers — that still look intentional.',
+    intro: [
+      'Casual does not have to mean careless. The best everyday outfits are simple formulas repeated well: a knit with clean jeans, a relaxed shirt over tailored trousers, sneakers that match everything.',
+      'WearMix digitizes your casual pieces and previews the combinations, so your default rotation feels fresh without buying a new default wardrobe.',
+    ],
+    highlights: [
+      {
+        title: 'Knit-and-jeans, upgraded',
+        body: 'A cream knit, straight jeans and clean sneakers is a uniform that works — preview it with a bag, cap or sunglasses to finish the read.',
+      },
+      {
+        title: 'Relaxed shirt outfits',
+        body: 'An overshirt or camp shirt over a tee and chinos covers errands-to-lunch without effort. WearMix pairs your exact pieces.',
+      },
+      {
+        title: 'Comfort you can plan',
+        body: 'Save three casual looks you trust and rotate them deliberately instead of defaulting to whatever is on the chair.',
+      },
+      {
+        title: 'Weekend to weekday crossover',
+        body: 'Pieces that work on Saturday often work on casual Friday too — WearMix surfaces those combinations.',
+      },
+    ],
+    tipsTitle: 'Casual outfit habits',
+    tips: [
+      'Keep sneakers clean and trousers pressed lightly — small details carry casual outfits.',
+      'Stick to a relaxed palette (cream, denim, olive, beige) so everything combines easily.',
+      'Preview the full look including bag and shoes before you leave.',
+      'Save your best casual combination in WearMix and reuse it without thinking.',
+    ],
+    image: '/features/web/casual-outfit-ideas.jpg',
+    imageAlt: 'Casual outfit flat lay with a cream knit sweater, blue jeans, white sneakers, a cap, sunglasses and a small shoulder bag',
+    faqs: [
+      {
+        question: 'What are easy casual outfit ideas?',
+        answer:
+          'A knit sweater with jeans and sneakers, a relaxed shirt over a tee with chinos, or a simple dress with a denim jacket all work. WearMix builds these formulas from your own clothes.',
+      },
+      {
+        question: 'How do I look put-together in casual clothes?',
+        answer:
+          'Fit and finish matter more than formality: clean shoes, a tidy hem and one considered accessory turn basics into a deliberate outfit. Previewing the combination first helps.',
+      },
+      {
+        question: 'Can WearMix plan my everyday outfits?',
+        answer:
+          'Yes. Digitize your casual pieces, save combinations you like, and plan the week so getting dressed takes minutes.',
       },
     ],
     priority: 0.85,
@@ -502,8 +571,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Photograph work pieces you forget you own — they become usable again once digitized.',
       'Rate office looks honestly; WearMix will learn your workplace-appropriate winners.',
     ],
-    image: '/marketing/outfit-planning.svg',
-    imageAlt: 'A planned office outfit with shirt, trousers, jacket and loafers',
+    image: '/features/web/office-outfit-ideas.jpg',
+    imageAlt: 'Office outfit flat lay with a camel blazer, white shirt, dark trousers and brown leather loafers',
     faqs: [
       {
         question: 'What can I wear to the office with clothes I already have?',
@@ -570,8 +639,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Comfort matters: you will be standing, eating and dancing for hours.',
       'Preview the complete look, including jewellery-scale pieces you own, before deciding.',
     ],
-    image: '/marketing/get-ready.svg',
-    imageAlt: 'An elegant outfit being tried on before a wedding',
+    image: '/wearmix-fashion-images/web/inspiration-wedding.jpg',
+    imageAlt: 'Wedding guest outfit with a blush embroidered drape, embellished clutch, ornate earrings and embellished flat shoes',
     faqs: [
       {
         question: 'Can I wear something from my own wardrobe to a wedding?',
@@ -639,8 +708,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Preview the whole combination; socks and shoes included in spirit if not in frame.',
       'Save five go-to looks in WearMix and rotate them confidently.',
     ],
-    image: '/marketing/outfit-planning.svg',
-    imageAlt: 'A planned men’s outfit with shirt, trousers, jacket and loafers',
+    image: '/features/web/mens-outfit-ideas.jpg',
+    imageAlt: 'Men’s outfit flat lay with a camel blazer, white shirt, dark trousers, leather loafers, belt and watch',
     faqs: [
       {
         question: 'How do I build better outfits with clothes I already own?',
@@ -709,8 +778,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
       'Photograph new purchases into WearMix immediately, while pairing ideas are fresh.',
       'Rate looks you love; your future suggestions will lean into what works on you.',
     ],
-    image: '/marketing/get-ready.svg',
-    imageAlt: 'Trying on outfit combinations in front of a mirror',
+    image: '/wearmix-fashion-images/web/homepage-hero.jpg',
+    imageAlt: 'Neutral wardrobe essentials flat lay with a cream sweater, white shirt, denim jacket, beige trousers, sneakers, handbag and sunglasses',
     faqs: [
       {
         question: 'How can I get outfit ideas from my own wardrobe?',

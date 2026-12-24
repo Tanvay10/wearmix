@@ -32,6 +32,19 @@
 - Wedding guest outfit ideas: https://wearmix.vercel.app/features/wedding-guest-outfit-ideas
 - Men's outfit ideas: https://wearmix.vercel.app/features/mens-outfit-ideas
 - Women's outfit ideas: https://wearmix.vercel.app/features/womens-outfit-ideas
+- Casual outfit ideas for everyday wear: https://wearmix.vercel.app/features/casual-outfit-ideas
+
+## Style guides
+
+- Style guide library: https://wearmix.vercel.app/style-guides
+- How to build a digital wardrobe: https://wearmix.vercel.app/style-guides/how-to-build-a-digital-wardrobe
+- How to organize your wardrobe: https://wearmix.vercel.app/style-guides/how-to-organize-your-wardrobe
+- Create more outfits from clothes you own: https://wearmix.vercel.app/style-guides/create-more-outfits-from-clothes-you-own
+- How to build a capsule wardrobe: https://wearmix.vercel.app/style-guides/how-to-build-a-capsule-wardrobe
+- What to wear on a first date: https://wearmix.vercel.app/style-guides/what-to-wear-on-a-first-date
+- How to plan weekly outfits: https://wearmix.vercel.app/style-guides/how-to-plan-weekly-outfits
+- How to match shirt and trouser colours: https://wearmix.vercel.app/style-guides/how-to-match-shirt-and-trouser-colours
+- Recreate Pinterest outfits with your own clothes: https://wearmix.vercel.app/style-guides/how-to-recreate-pinterest-outfits
 
 ## Common questions
 

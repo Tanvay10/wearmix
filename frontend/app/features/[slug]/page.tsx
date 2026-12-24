@@ -137,7 +137,7 @@ export default function FeaturePage({ params }: PageProps) {
             <h1 className="page-title max-w-xl text-4xl sm:text-5xl">{page.h1}</h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">{page.intro[0]}</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href="/login" className={buttonVariants({ size: 'lg' })}>
+              <Link href="/signup" className={buttonVariants({ size: 'lg' })}>
                 Turn your wardrobe digital
                 <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Link>

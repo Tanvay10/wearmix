@@ -6,6 +6,7 @@ import { BrandLogo } from '@/components/brand-logo';
 export const metadata: Metadata = {
   title: 'Privacy Policy — Wearmix',
   description: 'How Wearmix handles your personal data.',
+  alternates: { canonical: '/privacy' },
 };
 
 const SECTIONS: { heading: string; paragraphs: string[]; bullets?: string[] }[] = [
