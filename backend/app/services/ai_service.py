@@ -1208,6 +1208,21 @@ class AIService:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
+        if self.settings.ai_provider == "gemini":
+            # The endpoint loop below only speaks to OpenAI-compatible APIs;
+            # Gemini goes through the shared fallback path (budget, circuit
+            # breaker, caching, native Gemini adapter).
+            content, error, _ = await self._call_with_fallback(
+                messages, "text_generation", use_vision_model=False, max_tokens=token_budget
+            )
+            if content is None:
+                raise error or AIUnusableResponseError("AI returned nothing usable")
+            if return_metadata:
+                return TextGenerationResult(
+                    content=content, model=self.settings.ai_text_model, endpoint="gemini"
+                )
+            return content
+
         last_error = None
 
         for endpoint in self._endpoints:
