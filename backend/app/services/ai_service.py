@@ -360,7 +360,7 @@ class AIService:
         """
         self.settings = get_settings()
         self.user_id = user_id
-        if not self.settings.ai_enabled and self.settings.garment_detector_provider != "rfdetr":
+        if not self.settings.ai_enabled and self.settings.garment_detector_provider not in ("rfdetr", "local"):
             raise AIDisabledError("Internal AI is disabled; defer to an external agent.")
         self.timeout = self.settings.ai_timeout
         self.api_key = self.settings.ai_api_key

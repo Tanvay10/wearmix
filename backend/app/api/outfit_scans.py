@@ -185,7 +185,7 @@ async def analyze_outfit(
     detection job. Poll GET /wardrobe/analyze/{job_id} for progress.
     """
     settings = get_settings()
-    if settings.garment_detector_provider != "rfdetr" and not settings.effective_ai_vision_enabled:
+    if settings.garment_detector_provider not in ("rfdetr", "local") and not settings.effective_ai_vision_enabled:
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "AI_VISION_DISABLED",
