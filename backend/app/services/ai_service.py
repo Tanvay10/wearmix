@@ -360,6 +360,9 @@ class AIService:
         """
         self.settings = get_settings()
         self.user_id = user_id
+        # Local detectors (rfdetr/SCHP) return without any AI call, so the
+        # usage snapshot must not depend on a call having happened.
+        self._last_usage_tokens: tuple[int, int] | None = None
         if not self.settings.ai_enabled and self.settings.garment_detector_provider not in ("rfdetr", "local"):
             raise AIDisabledError("Internal AI is disabled; defer to an external agent.")
         self.timeout = self.settings.ai_timeout
