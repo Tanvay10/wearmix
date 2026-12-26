@@ -176,6 +176,12 @@
     "shoes": "신발",
     "noGarment": "선택된 옷이 없습니다",
     "aiPreview": "AI 미리보기",
-    "finishingTouches": "마무리 아이템"
+    "finishingTouches": "마무리 아이템",
+    "aiStylist": "AI 스타일리스트",
+    "outerwear": "아웃웨어",
+    "accessories": "액세서리",
+    "removeItem": "제거",
+    "previewFlatlay": "플랫레이 미리보기 생성",
+    "generatedPreview": "플랫레이 미리보기"
   }
 }

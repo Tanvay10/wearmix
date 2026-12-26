@@ -176,6 +176,12 @@
     "shoes": "靴",
     "noGarment": "アイテムが選択されていません",
     "aiPreview": "AIプレビュー",
-    "finishingTouches": "仕上げのアイテム"
+    "finishingTouches": "仕上げのアイテム",
+    "aiStylist": "AIスタイリスト",
+    "outerwear": "アウター",
+    "accessories": "アクセサリー",
+    "removeItem": "削除",
+    "previewFlatlay": "フラットレイプレビューを生成",
+    "generatedPreview": "フラットレイプレビュー"
   }
 }

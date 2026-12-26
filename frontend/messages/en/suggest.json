@@ -176,6 +176,12 @@
     "shoes": "Shoes",
     "noGarment": "No garment selected",
     "aiPreview": "AI preview",
-    "finishingTouches": "Finishing touches"
+    "finishingTouches": "Finishing touches",
+    "aiStylist": "AI Stylist",
+    "outerwear": "Outerwear",
+    "accessories": "Accessories",
+    "removeItem": "Remove",
+    "previewFlatlay": "Generate flat-lay preview",
+    "generatedPreview": "Flat-lay preview"
   }
 }

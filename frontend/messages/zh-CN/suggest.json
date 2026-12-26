@@ -176,6 +176,12 @@
     "shoes": "鞋子",
     "noGarment": "未选择单品",
     "aiPreview": "AI 预览",
-    "finishingTouches": "点缀单品"
+    "finishingTouches": "点缀单品",
+    "aiStylist": "AI 造型师",
+    "outerwear": "外套",
+    "accessories": "配饰",
+    "removeItem": "移除",
+    "previewFlatlay": "生成平铺预览",
+    "generatedPreview": "平铺预览"
   }
 }

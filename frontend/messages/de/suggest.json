@@ -176,6 +176,12 @@
     "shoes": "Schuhe",
     "noGarment": "Kein Kleidungsstück ausgewählt",
     "aiPreview": "KI-Vorschau",
-    "finishingTouches": "Letzte Details"
+    "finishingTouches": "Letzte Details",
+    "aiStylist": "KI-Stylistin",
+    "outerwear": "Oberbekleidung",
+    "accessories": "Accessoires",
+    "removeItem": "Entfernen",
+    "previewFlatlay": "Flat-Lay-Vorschau erstellen",
+    "generatedPreview": "Flat-Lay-Vorschau"
   }
 }

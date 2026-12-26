@@ -176,6 +176,12 @@
     "shoes": "Chaussures",
     "noGarment": "Aucun vêtement sélectionné",
     "aiPreview": "Aperçu IA",
-    "finishingTouches": "Touches finales"
+    "finishingTouches": "Touches finales",
+    "aiStylist": "Styliste IA",
+    "outerwear": "Manteaux et vestes",
+    "accessories": "Accessoires",
+    "removeItem": "Retirer",
+    "previewFlatlay": "Générer l’aperçu à plat",
+    "generatedPreview": "Aperçu à plat"
   }
 }

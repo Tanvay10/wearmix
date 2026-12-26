@@ -1,17 +1,16 @@
-"""AI outfit-on-avatar preview generation.
+"""AI outfit flat-lay preview generation.
 
-Explicit user action only: the selected avatar reference and the selected
-wardrobe garments' cutout images go to the Meta Muse image provider, which
-renders the person wearing them. Original wardrobe images are read-only
-references and are never overwritten; every attempt (including failures) is
-recorded in ``outfit_preview_generations`` with its cost estimate.
+Explicit user action only: the selected wardrobe garments' cutout images go
+to the Meta Muse image provider, which arranges them as a clean ecommerce
+flat lay (no people). Original images are read-only references and are never
+overwritten; every attempt (including failures) is recorded in
+``outfit_preview_generations`` with its cost estimate.
 """
 
 import asyncio
 import hashlib
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -36,9 +35,6 @@ from app.services.product_image_generation import (
 )
 
 logger = logging.getLogger(__name__)
-
-_AVATAR_DIR = Path(__file__).resolve().parents[1] / "assets" / "avatars"
-
 
 class ItemsNotFoundError(LookupError):
     """One or more requested garments do not belong to the user (or are gone)."""
@@ -90,7 +86,6 @@ async def generate_outfit_preview(
     *,
     user: User,
     item_ids: list[UUID],
-    avatar_gender: str,
     outfit_id: UUID | None = None,
 ) -> OutfitPreviewGeneration:
     settings = get_settings()
@@ -117,19 +112,11 @@ async def generate_outfit_preview(
         raise ItemsNotFoundError("One or more garments were not found in your wardrobe")
     items = [by_id[item_id] for item_id in unique_ids]
 
-    avatar_path = _AVATAR_DIR / f"{avatar_gender}.png"
-    try:
-        avatar_bytes = await asyncio.to_thread(avatar_path.read_bytes)
-    except OSError as exc:  # pragma: no cover - asset ships with the backend
-        raise ProductImageError("product_image_disabled", "Avatar reference is unavailable") from exc
-
     garment_images: list[tuple[bytes, str | None]] = []
     for item in items:
         garment_images.append((await _load_reference_bytes(item), item.type))
 
     digest = hashlib.sha256()
-    digest.update(avatar_bytes)
-    digest.update(avatar_gender.encode())
     digest.update(OUTFIT_PREVIEW_PROMPT_VERSION.encode())
     digest.update(provider.cache_model.encode())
     for ref_bytes, _ in garment_images:
@@ -169,7 +156,7 @@ async def generate_outfit_preview(
     generation = OutfitPreviewGeneration(
         user_id=user.id,
         outfit_id=outfit_id,
-        avatar_gender=avatar_gender,
+        avatar_gender="flatlay",
         item_ids=[str(item_id) for item_id in unique_ids],
         status="processing",
         source_hash=source_hash,
@@ -215,10 +202,8 @@ async def generate_outfit_preview(
 
     try:
         rendered = await provider.generate_outfit_preview(
-            avatar_bytes,
             garment_images,
             user_id=user.id,
-            gender=avatar_gender,
         )
     except ProductImageError as exc:
         actual = 0.0 if exc.code == "product_image_content_policy" else None

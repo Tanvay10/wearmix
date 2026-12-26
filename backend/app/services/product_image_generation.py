@@ -40,7 +40,7 @@ AI_PROMPT_VERSION = "meta-edit-v3"
 PHOTOGRAPHY_STYLE = "ghost_mannequin"
 REFERENCE_MAX_SIDE = 1024
 PRODUCT_IMAGE_SIZE = "1024x1024"
-OUTFIT_PREVIEW_PROMPT_VERSION = "outfit-v1"
+OUTFIT_PREVIEW_PROMPT_VERSION = "flatlay-v1"
 
 # Written for an image-editing model: one garment image in, one clean product
 # photo out. It must preserve the design (no invented logos, no restyling) and
@@ -285,42 +285,39 @@ class MetaMuseImageProvider:
 
     async def generate_outfit_preview(
         self,
-        avatar_bytes: bytes,
         garment_images: list[tuple[bytes, str | None]],
         *,
         user_id: UUID,
-        gender: str,
     ) -> ProductImageResult:
-        """Dress the reference avatar in the referenced garments.
+        """Arrange wardrobe garments as a clean ecommerce flat lay.
 
-        The first reference image is the avatar figure; each following image
-        is one wardrobe garment (preferably its cutout). The prompt pins the
-        garments' colours, patterns and designs — a preview that restyles a
-        garment is worse than no preview.
+        Each reference image is one wardrobe garment (preferably its cutout).
+        The prompt pins the garments' colours, patterns and designs — a
+        preview that restyles a garment is worse than no preview. No people,
+        bodies or mannequins are ever rendered.
         """
         if not self.api_key:
             raise ProductImageError(
                 "product_image_disabled", "The Meta image provider is not configured"
             )
-        avatar_prepared, in_w, in_h = _prepare_reference(avatar_bytes)
-        images = [
-            {"image_url": "data:image/png;base64," + base64.b64encode(avatar_prepared).decode("ascii")}
-        ]
+        images = []
+        in_w = in_h = 0
         garment_types: list[str] = []
         for ref_bytes, garment_type in garment_images:
-            prepared, _, _ = _prepare_reference(ref_bytes)
+            prepared, iw, ih = _prepare_reference(ref_bytes)
+            in_w = in_w or iw
+            in_h = in_h or ih
             images.append(
                 {"image_url": "data:image/png;base64," + base64.b64encode(prepared).decode("ascii")}
             )
             garment_types.append(garment_type or "garment")
         prompt = (
-            "Place the garments from the following reference images onto the person in the "
-            "first reference image. Full-body front view on a plain light-grey studio "
-            "background, natural proportions and relaxed standing pose. Preserve each "
-            "garment's exact colours, patterns, fabric and design. Do not change, add or "
-            "remove garments, and do not restyle them. The result must look like a "
-            "realistic fashion photograph of the same person wearing exactly these clothes."
-            f" The person is a {gender}. Garments to wear, in order: {', '.join(garment_types)}."
+            "Arrange the garments from the reference images as a premium ecommerce flat lay "
+            "on a clean light background with soft shadows. Lay each garment neatly, "
+            "separated and fully visible, styled together as one outfit. No people, no "
+            "body, no mannequin. Preserve each garment's exact colours, patterns, fabric "
+            "and design. Do not change, add or remove garments."
+            f" Garments, in order: {', '.join(garment_types)}."
         )
         payload = {
             "model": self.model,

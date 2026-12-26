@@ -1318,7 +1318,7 @@ async def create_studio_outfit(
 
 class AvatarPreviewRequest(BaseModel):
     item_ids: list[UUID] = Field(min_length=1, max_length=6)
-    avatar_gender: Literal["male", "female"]
+    avatar_gender: Literal["male", "female"] | None = None  # deprecated, ignored: previews are flat-lays
     outfit_id: UUID | None = None
 
 
@@ -1360,7 +1360,6 @@ async def create_avatar_preview(
             db,
             user=current_user,
             item_ids=request.item_ids,
-            avatar_gender=request.avatar_gender,
             outfit_id=request.outfit_id,
         )
     except ItemsNotFoundError:

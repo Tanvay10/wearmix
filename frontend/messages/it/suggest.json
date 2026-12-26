@@ -176,6 +176,12 @@
     "shoes": "Scarpe",
     "noGarment": "Nessun capo selezionato",
     "aiPreview": "Anteprima IA",
-    "finishingTouches": "Tocchi finali"
+    "finishingTouches": "Tocchi finali",
+    "aiStylist": "Stilista AI",
+    "outerwear": "Cappotti",
+    "accessories": "Accessori",
+    "removeItem": "Rimuovi",
+    "previewFlatlay": "Genera anteprima flat-lay",
+    "generatedPreview": "Anteprima flat-lay"
   }
 }
