@@ -178,7 +178,7 @@ async def detect_garments_job(ctx: dict, item_id: str, user_id: str) -> dict:
                     else:
                         code = getattr(e, "code", None) or "GARMENT_DETECTION_FAILED"
                         logger.error(
-                            "Garment detection failed for item %s: %s", item_id, code
+                            "Garment detection failed for item %s: %s", item_id, code, exc_info=True
                         )
                         payload = {
                             "status": "error",

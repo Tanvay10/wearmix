@@ -152,6 +152,9 @@ services:
       <<: *backend-env
     volumes:
       - uploads_data:/data/uploads
+      # Local (SCHP) garment detection runs on this queue and loads the same
+      # parser model as extraction; without the shared volume it cannot start.
+      - rembg_models:/opt/rembg/models
     tmpfs:
       - /tmp:size=512m,mode=1777
     dns:
