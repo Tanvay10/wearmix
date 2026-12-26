@@ -30,32 +30,6 @@ function displayUrl(item: OutfitItem | Item): string | undefined {
   return (item as Item).product_photo_url || item.thumbnail_url || item.image_url || undefined;
 }
 
-/** Source image for layering a garment onto the avatar: the AI product
- *  photo first (studio render), then the transparent cutout, then the
- *  wardrobe thumbnail. Non-cutout sources are multiply-blended so their
- *  light backgrounds disappear over the avatar. */
-function avatarGarmentSource(item: OutfitItem): { src: string; cutout: boolean } | undefined {
-  if (item.product_photo_url) return { src: item.product_photo_url, cutout: false };
-  if (item.cutout_url) return { src: item.cutout_url, cutout: true };
-  const src = item.thumbnail_url || item.image_url;
-  return src ? { src, cutout: false } : undefined;
-}
-
-function ComposedGarment({ item, className }: { item?: OutfitItem; className: string }) {
-  const source = item ? avatarGarmentSource(item) : undefined;
-  if (!source) return null;
-  return (
-    <Image
-      src={source.src}
-      alt=""
-      width={240}
-      height={240}
-      aria-hidden
-      className={cn('pointer-events-none absolute object-contain', !source.cutout && 'mix-blend-multiply', className)}
-    />
-  );
-}
-
 function garmentCaption(item: OutfitItem): string {
   if (item.reason) return item.reason;
   const color = item.primary_color ? `${item.primary_color} ` : '';
@@ -162,7 +136,6 @@ export function VisualOutfitResults({
   const describeError = useDescribeError();
   const [displayed, setDisplayed] = useState<OutfitItem[]>(outfit.items);
   const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [showComposed, setShowComposed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const { data: wardrobeData } = useItems({ status: 'ready', is_archived: false }, 1, 60);
@@ -210,9 +183,6 @@ export function VisualOutfitResults({
     const [next] = alternativesFor(slot);
     if (next) swapInSlot(slot, next);
   };
-
-  // Preview is a local composition of garment cutouts over the avatar —
-  // no generation call, no cost, nothing is uploaded or overwritten.
 
   const handleSave = async () => {
     if (!dirty) {
@@ -299,25 +269,7 @@ export function VisualOutfitResults({
               }}
             >
               <FashionAvatar gender={gender} className="h-full w-full p-5" />
-              {showComposed && (
-                <>
-                  <ComposedGarment item={bySlot.top[0]} className="left-[17%] top-[20%] h-[33%] w-[66%]" />
-                  <ComposedGarment item={bySlot.bottom[0]} className="left-[21%] top-[50%] h-[38%] w-[58%]" />
-                  <ComposedGarment item={bySlot.shoes[0]} className="bottom-[5%] left-[26%] h-[9%] w-[48%]" />
-                </>
-              )}
             </div>
-            <Button
-              type="button"
-              size="lg"
-              className="mt-4 w-full gap-2"
-              aria-pressed={showComposed}
-              onClick={() => setShowComposed((value) => !value)}
-              disabled={displayedIds.length === 0}
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {t('visualOutfit.previewOnAvatar')}
-            </Button>
           </div>
 
           {/* Bottom slot */}
