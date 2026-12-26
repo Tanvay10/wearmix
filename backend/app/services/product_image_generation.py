@@ -40,6 +40,7 @@ AI_PROMPT_VERSION = "meta-edit-v3"
 PHOTOGRAPHY_STYLE = "ghost_mannequin"
 REFERENCE_MAX_SIDE = 1024
 PRODUCT_IMAGE_SIZE = "1024x1024"
+OUTFIT_PREVIEW_PROMPT_VERSION = "outfit-v1"
 
 # Written for an image-editing model: one garment image in, one clean product
 # photo out. It must preserve the design (no invented logos, no restyling) and
@@ -242,6 +243,105 @@ class MetaMuseImageProvider:
             )
             # Meta bills only images it generated and returned, so a policy
             # rejection costs nothing - the caller settles it at zero.
+            provider_code = None
+            try:
+                body = exc.response.json()
+                if isinstance(body, dict):
+                    error = body.get("error")
+                    provider_code = body.get("code") or (
+                        error.get("code") if isinstance(error, dict) else None
+                    )
+            except Exception:  # noqa: BLE001 - body is only a hint
+                provider_code = None
+            code = (
+                "product_image_content_policy"
+                if provider_code == "content_policy_violation"
+                else "product_image_provider_error"
+            )
+            raise ProductImageError(
+                code,
+                f"The image provider rejected the request ({exc.response.status_code})",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise ProductImageError(
+                "product_image_unreachable", "The image provider could not be reached"
+            ) from exc
+        try:
+            image_b64 = response.json()["data"][0]["b64_json"]
+            image_bytes = base64.b64decode(image_b64)
+            with Image.open(BytesIO(image_bytes)) as out:
+                width, height = out.size
+        except (KeyError, IndexError, TypeError, ValueError, UnidentifiedImageError) as exc:
+            raise ProductImageError(
+                "product_image_bad_response", "The image provider returned no usable image"
+            ) from exc
+        return ProductImageResult(
+            image_bytes=image_bytes,
+            width=width,
+            height=height,
+            input_width=in_w,
+            input_height=in_h,
+        )
+
+    async def generate_outfit_preview(
+        self,
+        avatar_bytes: bytes,
+        garment_images: list[tuple[bytes, str | None]],
+        *,
+        user_id: UUID,
+        gender: str,
+    ) -> ProductImageResult:
+        """Dress the reference avatar in the referenced garments.
+
+        The first reference image is the avatar figure; each following image
+        is one wardrobe garment (preferably its cutout). The prompt pins the
+        garments' colours, patterns and designs — a preview that restyles a
+        garment is worse than no preview.
+        """
+        if not self.api_key:
+            raise ProductImageError(
+                "product_image_disabled", "The Meta image provider is not configured"
+            )
+        avatar_prepared, in_w, in_h = _prepare_reference(avatar_bytes)
+        images = [
+            {"image_url": "data:image/png;base64," + base64.b64encode(avatar_prepared).decode("ascii")}
+        ]
+        garment_types: list[str] = []
+        for ref_bytes, garment_type in garment_images:
+            prepared, _, _ = _prepare_reference(ref_bytes)
+            images.append(
+                {"image_url": "data:image/png;base64," + base64.b64encode(prepared).decode("ascii")}
+            )
+            garment_types.append(garment_type or "garment")
+        prompt = (
+            "Place the garments from the following reference images onto the person in the "
+            "first reference image. Full-body front view on a plain light-grey studio "
+            "background, natural proportions and relaxed standing pose. Preserve each "
+            "garment's exact colours, patterns, fabric and design. Do not change, add or "
+            "remove garments, and do not restyle them. The result must look like a "
+            "realistic fashion photograph of the same person wearing exactly these clothes."
+            f" The person is a {gender}. Garments to wear, in order: {', '.join(garment_types)}."
+        )
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "images": images,
+            "size": PRODUCT_IMAGE_SIZE,
+            "output_format": "png",
+            "safety_identifier": hashlib.sha256(str(user_id).encode()).hexdigest()[:32],
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.base_url}/images/edits",
+                    json=payload,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+                response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Meta outfit preview rejected the request: HTTP %s", exc.response.status_code
+            )
             provider_code = None
             try:
                 body = exc.response.json()

@@ -158,5 +158,24 @@
       "fit": "Coupe"
     },
     "changeEverything": "Changer tout le look"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "Aperçu sur l’avatar",
+    "generatingPreview": "Génération de l’aperçu…",
+    "previewReady": "L'aperçu sur l'avatar est prêt",
+    "previewFailed": "Impossible de générer l’aperçu. Veuillez réessayer.",
+    "changeTop": "Changer le haut",
+    "changeBottom": "Changer le bas",
+    "changeShoes": "Changer les chaussures",
+    "saveOutfit": "Enregistrer la tenue",
+    "outfitSaved": "Tenue enregistrée",
+    "male": "Homme",
+    "female": "Femme",
+    "top": "Haut",
+    "bottom": "Bas",
+    "shoes": "Chaussures",
+    "noGarment": "Aucun vêtement sélectionné",
+    "aiPreview": "Aperçu IA",
+    "finishingTouches": "Touches finales"
   }
 }

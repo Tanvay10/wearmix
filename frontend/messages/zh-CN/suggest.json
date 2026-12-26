@@ -158,5 +158,24 @@
       "fit": "版型"
     },
     "changeEverything": "更换整套造型"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "在头像上预览",
+    "generatingPreview": "正在生成预览…",
+    "previewReady": "头像预览已生成",
+    "previewFailed": "无法生成预览。请重试。",
+    "changeTop": "更换上衣",
+    "changeBottom": "更换下装",
+    "changeShoes": "更换鞋子",
+    "saveOutfit": "保存搭配",
+    "outfitSaved": "搭配已保存",
+    "male": "男士",
+    "female": "女士",
+    "top": "上衣",
+    "bottom": "下装",
+    "shoes": "鞋子",
+    "noGarment": "未选择单品",
+    "aiPreview": "AI 预览",
+    "finishingTouches": "点缀单品"
   }
 }

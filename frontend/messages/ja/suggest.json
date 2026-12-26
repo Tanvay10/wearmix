@@ -158,5 +158,24 @@
       "fit": "フィット感"
     },
     "changeEverything": "全体を変更"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "アバターでプレビュー",
+    "generatingPreview": "プレビューを生成中…",
+    "previewReady": "アバタープレビューができました",
+    "previewFailed": "プレビューを生成できませんでした。もう一度お試しください。",
+    "changeTop": "トップスを変更",
+    "changeBottom": "ボトムスを変更",
+    "changeShoes": "靴を変更",
+    "saveOutfit": "コーディネートを保存",
+    "outfitSaved": "コーディネートを保存しました",
+    "male": "メンズ",
+    "female": "レディース",
+    "top": "トップス",
+    "bottom": "ボトムス",
+    "shoes": "靴",
+    "noGarment": "アイテムが選択されていません",
+    "aiPreview": "AIプレビュー",
+    "finishingTouches": "仕上げのアイテム"
   }
 }

@@ -158,5 +158,24 @@
       "fit": "Vestibilità"
     },
     "changeEverything": "Cambia tutto il look"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "Anteprima sull’avatar",
+    "generatingPreview": "Generazione anteprima…",
+    "previewReady": "Anteprima avatar pronta",
+    "previewFailed": "Impossibile generare l’anteprima. Riprova.",
+    "changeTop": "Cambia top",
+    "changeBottom": "Cambia parte inferiore",
+    "changeShoes": "Cambia scarpe",
+    "saveOutfit": "Salva outfit",
+    "outfitSaved": "Outfit salvato",
+    "male": "Uomo",
+    "female": "Donna",
+    "top": "Top",
+    "bottom": "Parte inferiore",
+    "shoes": "Scarpe",
+    "noGarment": "Nessun capo selezionato",
+    "aiPreview": "Anteprima IA",
+    "finishingTouches": "Tocchi finali"
   }
 }

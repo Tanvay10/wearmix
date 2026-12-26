@@ -53,6 +53,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ItemPicker } from '@/components/shared/item-picker';
+import { VisualOutfitResults } from '@/components/visual-outfit-results';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
@@ -582,38 +583,14 @@ function OutfitResultsView({
         </div>
       )}
 
-        {/* The single matching outfit */}
-        <div className="space-y-6">
-          <OutfitCard
-            outfit={currentOutfit}
-            baseItemId={baseItemId}
-            temperatureUnit={temperatureUnit}
-            t={t}
-            badgeLabel={undefined}
-            onAccept={() => onAccept(currentOutfit)}
-            onReject={() => onReject(currentOutfit)}
-            showActions={false}
-            lockedItemIds={lockedItemIds}
-            onToggleLock={onToggleLock}
-            onChangeItem={(item) => onChangeItem(currentOutfit, item)}
-            tContext={tContext}
-          />
-
-          {/* Action buttons */}
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" size="lg" onClick={onTryAnother} className="gap-2">
-              <RefreshCw className="h-4 w-4" />
-              {t('tryAnother')}
-            </Button>
-            <Button size="lg" onClick={() => onAccept(currentOutfit)} className="gap-2">
-              <ThumbsUp className="h-4 w-4" />
-              {t('loveIt')}
-            </Button>
-            <Button variant="ghost" size="lg" onClick={() => onReject(currentOutfit)} className="px-3" aria-label={t('dismissOutfit')}>
-              <ThumbsDown className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        {/* The single matching outfit — visual results with avatar preview */}
+        <VisualOutfitResults
+          key={currentOutfit.id}
+          outfit={currentOutfit}
+          onTryAnother={onTryAnother}
+          onAccept={onAccept}
+          onReject={onReject}
+        />
     </div>
   );
 }

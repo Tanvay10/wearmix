@@ -48,6 +48,8 @@ from app.services.outfit_service import (
     parse_enum_csv,
     worn_outfit_clause,
 )
+from app.services.outfit_preview import ItemsNotFoundError, generate_outfit_preview
+from app.services.product_image_generation import ProductImageError
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -131,6 +133,7 @@ class OutfitItemResponse(BaseModel):
     image_path: str | None = None
     thumbnail_path: str | None = None
     layer_type: str | None = None
+    reason: str | None = None
     position: int
 
     @computed_field
@@ -375,6 +378,20 @@ async def fetch_wore_instead_items_map(
     return wore_instead_map
 
 
+def _garment_reason(item: ClothingItem, outfit_item: OutfitItem, outfit: Outfit) -> str:
+    """Factual one-line caption for why this garment is in the outfit."""
+    color = (item.primary_color or "").strip()
+    label = (item.subtype or item.type or "").replace("-", " ").strip()
+    name = " ".join(part for part in [color.title() if color else "", label.title() if label else ""] if part).strip()
+    if not name:
+        name = "Garment"
+    occasion = (outfit.occasion or "").replace("-", " ").strip()
+    reason = f"{name} selected for {occasion}" if occasion else name
+    if outfit_item.layer_type:
+        reason += f" as {outfit_item.layer_type.replace('_', ' ')}"
+    return reason
+
+
 def outfit_to_response(
     outfit: Outfit,
     wore_instead_items_map: dict[str, list[WoreInsteadItem]] | None = None,
@@ -394,6 +411,7 @@ def outfit_to_response(
                 image_path=item.image_path,
                 thumbnail_path=item.thumbnail_path,
                 layer_type=outfit_item.layer_type,
+                reason=_garment_reason(item, outfit_item, outfit),
                 position=outfit_item.position,
             )
         )
@@ -1282,6 +1300,84 @@ async def create_studio_outfit(
 
     full = await service.get_full_outfit(outfit.id)
     return outfit_to_response(full)
+
+
+class AvatarPreviewRequest(BaseModel):
+    item_ids: list[UUID] = Field(min_length=1, max_length=6)
+    avatar_gender: Literal["male", "female"]
+    outfit_id: UUID | None = None
+
+
+class AvatarPreviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    status: str
+    avatar_gender: str
+    item_ids: list[str]
+    generated_image_path: str | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    created_at: datetime
+
+    @computed_field
+    @property
+    def image_url(self) -> str | None:
+        return sign_optional(self.generated_image_path)
+
+
+@router.post("/avatar-preview", response_model=AvatarPreviewResponse, status_code=status.HTTP_201_CREATED)
+async def create_avatar_preview(
+    request: AvatarPreviewRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> AvatarPreviewResponse:
+    """Generate an outfit-on-avatar preview from the selected garments.
+
+    Explicit user action only. The avatar reference and garment cutouts are
+    sent to the configured Meta image provider; originals are never modified.
+    Every attempt is recorded with its cost estimate and outcome.
+    """
+    await rate_limit_by_user(
+        str(current_user.id), "outfit_avatar_preview", max_requests=10, window_seconds=60
+    )
+    try:
+        generation = await generate_outfit_preview(
+            db,
+            user=current_user,
+            item_ids=request.item_ids,
+            avatar_gender=request.avatar_gender,
+            outfit_id=request.outfit_id,
+        )
+    except ItemsNotFoundError:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "ITEMS_NOT_FOUND",
+            "One or more garments were not found in your wardrobe",
+        ) from None
+    except ProductImageError as exc:
+        if exc.code == "product_image_disabled":
+            raise CodedHTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "PRODUCT_IMAGE_DISABLED",
+                str(exc),
+            ) from exc
+        if exc.code in (
+            "product_image_monthly_limit",
+            "product_image_global_limit",
+            "ai_budget_exceeded",
+        ):
+            raise CodedHTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                exc.code.upper(),
+                str(exc),
+            ) from exc
+        raise CodedHTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "OUTFIT_PREVIEW_FAILED",
+            str(exc),
+        ) from exc
+    return AvatarPreviewResponse.model_validate(generation)
 
 
 @router.post("/{outfit_id}/wore-instead", response_model=OutfitResponse)

@@ -158,5 +158,24 @@
       "fit": "핏"
     },
     "changeEverything": "전체 스타일 변경"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "아바타로 미리보기",
+    "generatingPreview": "미리보기 생성 중…",
+    "previewReady": "아바타 미리보기가 준비되었습니다",
+    "previewFailed": "미리보기를 생성할 수 없습니다. 다시 시도해 주세요.",
+    "changeTop": "상의 변경",
+    "changeBottom": "하의 변경",
+    "changeShoes": "신발 변경",
+    "saveOutfit": "코디 저장",
+    "outfitSaved": "코디가 저장되었습니다",
+    "male": "남성",
+    "female": "여성",
+    "top": "상의",
+    "bottom": "하의",
+    "shoes": "신발",
+    "noGarment": "선택된 옷이 없습니다",
+    "aiPreview": "AI 미리보기",
+    "finishingTouches": "마무리 아이템"
   }
 }

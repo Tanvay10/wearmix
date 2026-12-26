@@ -158,5 +158,24 @@
       "fit": "Fit"
     },
     "changeEverything": "Change entire look"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "Preview on avatar",
+    "generatingPreview": "Generating preview…",
+    "previewReady": "Avatar preview is ready",
+    "previewFailed": "Could not generate the preview. Please try again.",
+    "changeTop": "Change top",
+    "changeBottom": "Change bottom",
+    "changeShoes": "Change shoes",
+    "saveOutfit": "Save outfit",
+    "outfitSaved": "Outfit saved",
+    "male": "Male",
+    "female": "Female",
+    "top": "Top",
+    "bottom": "Bottom",
+    "shoes": "Shoes",
+    "noGarment": "No garment selected",
+    "aiPreview": "AI preview",
+    "finishingTouches": "Finishing touches"
   }
 }

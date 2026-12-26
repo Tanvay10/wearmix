@@ -158,5 +158,24 @@
       "fit": "Passform"
     },
     "changeEverything": "Gesamten Look ändern"
+  },
+  "visualOutfit": {
+    "previewOnAvatar": "Avatar-Vorschau",
+    "generatingPreview": "Vorschau wird erstellt…",
+    "previewReady": "Avatar-Vorschau ist bereit",
+    "previewFailed": "Vorschau konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "changeTop": "Oberteil wechseln",
+    "changeBottom": "Hose wechseln",
+    "changeShoes": "Schuhe wechseln",
+    "saveOutfit": "Outfit speichern",
+    "outfitSaved": "Outfit gespeichert",
+    "male": "Mann",
+    "female": "Frau",
+    "top": "Oberteil",
+    "bottom": "Hose",
+    "shoes": "Schuhe",
+    "noGarment": "Kein Kleidungsstück ausgewählt",
+    "aiPreview": "KI-Vorschau",
+    "finishingTouches": "Letzte Details"
   }
 }
