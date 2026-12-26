@@ -30,11 +30,14 @@ function displayUrl(item: OutfitItem | Item): string | undefined {
   return (item as Item).product_photo_url || item.thumbnail_url || item.image_url || undefined;
 }
 
-/** Source image for layering a garment onto the avatar: transparent cutout
- *  when available, otherwise the product/original photo blended in. */
+/** Source image for layering a garment onto the avatar: the AI product
+ *  photo first (studio render), then the transparent cutout, then the
+ *  wardrobe thumbnail. Non-cutout sources are multiply-blended so their
+ *  light backgrounds disappear over the avatar. */
 function avatarGarmentSource(item: OutfitItem): { src: string; cutout: boolean } | undefined {
+  if (item.product_photo_url) return { src: item.product_photo_url, cutout: false };
   if (item.cutout_url) return { src: item.cutout_url, cutout: true };
-  const src = item.product_photo_url || item.thumbnail_url || item.image_url;
+  const src = item.thumbnail_url || item.image_url;
   return src ? { src, cutout: false } : undefined;
 }
 
@@ -298,9 +301,9 @@ export function VisualOutfitResults({
               <FashionAvatar gender={gender} className="h-full w-full p-5" />
               {showComposed && (
                 <>
-                  <ComposedGarment item={bySlot.top[0]} className="left-[21%] top-[21%] h-[31%] w-[58%]" />
-                  <ComposedGarment item={bySlot.bottom[0]} className="left-[24%] top-[50%] h-[37%] w-[52%]" />
-                  <ComposedGarment item={bySlot.shoes[0]} className="bottom-[5%] left-[28%] h-[9%] w-[44%]" />
+                  <ComposedGarment item={bySlot.top[0]} className="left-[17%] top-[20%] h-[33%] w-[66%]" />
+                  <ComposedGarment item={bySlot.bottom[0]} className="left-[21%] top-[50%] h-[38%] w-[58%]" />
+                  <ComposedGarment item={bySlot.shoes[0]} className="bottom-[5%] left-[26%] h-[9%] w-[48%]" />
                 </>
               )}
             </div>
