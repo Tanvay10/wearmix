@@ -182,6 +182,9 @@
     "accessories": "액세서리",
     "removeItem": "제거",
     "previewFlatlay": "플랫레이 미리보기 생성",
-    "generatedPreview": "플랫레이 미리보기"
+    "generatedPreview": "플랫레이 미리보기",
+    "garmentCarousel": "코디 아이템",
+    "moreLooks": "추천 룩 더보기",
+    "lookCount": "룩 {count}개"
   }
 }

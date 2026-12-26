@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { AdProcessingController } from '@/components/ads/AdProcessingController';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,6 +22,8 @@ import {
   Thermometer,
   Droplets,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Navigation,
   Wind,
@@ -525,6 +527,8 @@ function OutfitResultsView({
   lockedItemIds,
   onToggleLock,
   onChangeItem,
+  activeIndex,
+  onActiveIndexChange,
 }: {
   outfits: Outfit[];
   occasion: string;
@@ -539,11 +543,20 @@ function OutfitResultsView({
   lockedItemIds: string[];
   onToggleLock: (itemId: string) => void;
   onChangeItem: (outfit: Outfit, item: OutfitItem) => void;
+  activeIndex: number;
+  onActiveIndexChange: (index: number) => void;
 }) {
   const locale = useLocale();
   const conditionLabel = useWeatherConditionLabel();
   const occasionLabel = useOccasionLabel();
-  const currentOutfit = outfits[0];
+  const currentOutfit = outfits[activeIndex] ?? outfits[0];
+  const looksRailRef = useRef<HTMLDivElement>(null);
+  const scrollLooks = (dir: 1 | -1) => {
+    const rail = looksRailRef.current;
+    if (!rail) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rail.scrollBy({ left: dir * rail.clientWidth * 0.75, behavior: reduced ? 'auto' : 'smooth' });
+  };
 
   return (
     <div className="space-y-6">
@@ -552,6 +565,9 @@ function OutfitResultsView({
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="text-sm px-3 py-1">
             {occasionLabel(occasion)}
+          </Badge>
+          <Badge variant="outline" className="text-sm px-3 py-1">
+            {t('visualOutfit.lookCount', { count: outfits.length })}
           </Badge>
           {currentOutfit?.scheduled_for && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -591,6 +607,67 @@ function OutfitResultsView({
           onAccept={onAccept}
           onReject={onReject}
         />
+
+        {outfits.length > 1 && (
+          <section aria-label={t('visualOutfit.moreLooks')} className="space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="eyebrow">{t('visualOutfit.moreLooks')}</h3>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="icon" onClick={() => scrollLooks(-1)} aria-label="Previous looks" className="h-9 w-9 rounded-full">
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button type="button" variant="outline" size="icon" onClick={() => scrollLooks(1)} aria-label="Next looks" className="h-9 w-9 rounded-full">
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            <div
+              ref={looksRailRef}
+              className="scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
+              style={{ touchAction: 'pan-y' }}
+            >
+              {outfits.map((look, index) => (
+                <button
+                  key={look.id}
+                  type="button"
+                  aria-pressed={index === activeIndex}
+                  onClick={() => onActiveIndexChange(index)}
+                  className={cn(
+                    'w-60 shrink-0 snap-start rounded-2xl border bg-card p-3 text-left shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md',
+                    index === activeIndex && 'ring-2 ring-primary/70 shadow-md',
+                  )}
+                >
+                  <span className="flex gap-2" aria-hidden="true">
+                    {look.items.slice(0, 3).map((item) => (
+                      <span key={item.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white">
+                        {(item.product_photo_url || item.cutout_url || item.thumbnail_url || item.image_url) && (
+                          <Image
+                            src={(item.product_photo_url || item.cutout_url || item.thumbnail_url || item.image_url)!}
+                            alt=""
+                            fill
+                            className="object-contain p-1.5"
+                            sizes="64px"
+                          />
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="mt-3 block line-clamp-2 text-sm font-medium leading-snug">
+                    {look.reasoning || t('yourOutfit')}
+                  </span>
+                  <span className="mt-1 block text-xs capitalize text-muted-foreground">
+                    {occasionLabel(look.occasion)}
+                  </span>
+                  {look.highlights?.[0] && (
+                    <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {look.highlights[0]}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
     </div>
   );
 }
@@ -1060,6 +1137,18 @@ function SuggestContent() {
                   )}
                 </Button>
               </div>
+
+              {isGenerating && (
+                <div className="mt-6 flex gap-4 overflow-hidden" aria-hidden="true">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="w-56 shrink-0">
+                      <div className="aspect-[4/5] animate-pulse rounded-2xl bg-muted" />
+                      <div className="mt-3 h-3 w-3/4 animate-pulse rounded bg-muted" />
+                      <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-muted" />
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1082,6 +1171,8 @@ function SuggestContent() {
             setFilterType(item.type);
             setIsSwapPickerOpen(true);
           }}
+          activeIndex={activeOptionIndex}
+          onActiveIndexChange={setActiveOptionIndex}
           t={t}
         />
       )}

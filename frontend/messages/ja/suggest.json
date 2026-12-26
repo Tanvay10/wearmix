@@ -182,6 +182,9 @@
     "accessories": "アクセサリー",
     "removeItem": "削除",
     "previewFlatlay": "フラットレイプレビューを生成",
-    "generatedPreview": "フラットレイプレビュー"
+    "generatedPreview": "フラットレイプレビュー",
+    "garmentCarousel": "アイテム",
+    "moreLooks": "おすすめのコーデをもっと見る",
+    "lookCount": "{count}コーデ"
   }
 }

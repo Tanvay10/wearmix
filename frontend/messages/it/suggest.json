@@ -182,6 +182,9 @@
     "accessories": "Accessori",
     "removeItem": "Rimuovi",
     "previewFlatlay": "Genera anteprima flat-lay",
-    "generatedPreview": "Anteprima flat-lay"
+    "generatedPreview": "Anteprima flat-lay",
+    "garmentCarousel": "Pezzi del look",
+    "moreLooks": "Altri look consigliati",
+    "lookCount": "{count, plural, one {# look} other {# look}}"
   }
 }

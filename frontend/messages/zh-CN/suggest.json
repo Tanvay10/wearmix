@@ -182,6 +182,9 @@
     "accessories": "配饰",
     "removeItem": "移除",
     "previewFlatlay": "生成平铺预览",
-    "generatedPreview": "平铺预览"
+    "generatedPreview": "平铺预览",
+    "garmentCarousel": "单品",
+    "moreLooks": "更多推荐搭配",
+    "lookCount": "{count} 套搭配"
   }
 }
