@@ -132,6 +132,8 @@ class OutfitItemResponse(BaseModel):
     colors: list[str] = []
     image_path: str | None = None
     thumbnail_path: str | None = None
+    cutout_image_path: str | None = None
+    product_photo_path: str | None = None
     layer_type: str | None = None
     reason: str | None = None
     position: int
@@ -145,6 +147,16 @@ class OutfitItemResponse(BaseModel):
     @property
     def thumbnail_url(self) -> str | None:
         return sign_optional(self.thumbnail_path)
+
+    @computed_field
+    @property
+    def cutout_url(self) -> str | None:
+        return sign_optional(self.cutout_image_path)
+
+    @computed_field
+    @property
+    def product_photo_url(self) -> str | None:
+        return sign_optional(self.product_photo_path)
 
 
 class WoreInsteadItem(BaseModel):
@@ -410,6 +422,8 @@ def outfit_to_response(
                 colors=item.colors or [],
                 image_path=item.image_path,
                 thumbnail_path=item.thumbnail_path,
+                cutout_image_path=item.cutout_image_path,
+                product_photo_path=item.product_photo_path,
                 layer_type=outfit_item.layer_type,
                 reason=_garment_reason(item, outfit_item, outfit),
                 position=outfit_item.position,

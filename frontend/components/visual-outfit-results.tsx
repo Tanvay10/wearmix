@@ -30,6 +30,29 @@ function displayUrl(item: OutfitItem | Item): string | undefined {
   return (item as Item).product_photo_url || item.thumbnail_url || item.image_url || undefined;
 }
 
+/** Source image for layering a garment onto the avatar: transparent cutout
+ *  when available, otherwise the product/original photo blended in. */
+function avatarGarmentSource(item: OutfitItem): { src: string; cutout: boolean } | undefined {
+  if (item.cutout_url) return { src: item.cutout_url, cutout: true };
+  const src = item.product_photo_url || item.thumbnail_url || item.image_url;
+  return src ? { src, cutout: false } : undefined;
+}
+
+function ComposedGarment({ item, className }: { item?: OutfitItem; className: string }) {
+  const source = item ? avatarGarmentSource(item) : undefined;
+  if (!source) return null;
+  return (
+    <Image
+      src={source.src}
+      alt=""
+      width={240}
+      height={240}
+      aria-hidden
+      className={cn('pointer-events-none absolute object-contain', !source.cutout && 'mix-blend-multiply', className)}
+    />
+  );
+}
+
 function garmentCaption(item: OutfitItem): string {
   if (item.reason) return item.reason;
   const color = item.primary_color ? `${item.primary_color} ` : '';
@@ -136,8 +159,7 @@ export function VisualOutfitResults({
   const describeError = useDescribeError();
   const [displayed, setDisplayed] = useState<OutfitItem[]>(outfit.items);
   const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [showComposed, setShowComposed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const { data: wardrobeData } = useItems({ status: 'ready', is_archived: false }, 1, 60);
@@ -171,13 +193,14 @@ export function VisualOutfitResults({
       thumbnail_path: candidate.thumbnail_path ?? null,
       image_url: candidate.image_url ?? null,
       thumbnail_url: displayUrl(candidate) ?? null,
+      cutout_url: candidate.cutout_url ?? null,
+      product_photo_url: candidate.product_photo_url ?? null,
       layer_type: current?.layer_type ?? null,
       position: current?.position ?? displayed.length,
     };
     setDisplayed((prev) =>
       current ? prev.map((item) => (item.id === current.id ? replacement : item)) : [...prev, replacement],
     );
-    setPreviewUrl(null);
   };
 
   const cycleSlot = (slot: Slot) => {
@@ -185,27 +208,8 @@ export function VisualOutfitResults({
     if (next) swapInSlot(slot, next);
   };
 
-  const handlePreview = async () => {
-    if (displayedIds.length === 0) return;
-    setPreviewLoading(true);
-    try {
-      const res = await api.post<{ image_url: string | null }>('/outfits/avatar-preview', {
-        item_ids: displayedIds,
-        avatar_gender: gender,
-        outfit_id: outfit.id,
-      });
-      if (res.image_url) {
-        setPreviewUrl(res.image_url);
-        toast.success(t('visualOutfit.previewReady'));
-      } else {
-        toast.error(t('visualOutfit.previewFailed'));
-      }
-    } catch (error) {
-      toast.error(describeError(error, t('visualOutfit.previewFailed')));
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
+  // Preview is a local composition of garment cutouts over the avatar —
+  // no generation call, no cost, nothing is uploaded or overwritten.
 
   const handleSave = async () => {
     if (!dirty) {
@@ -222,7 +226,7 @@ export function VisualOutfitResults({
       toast.success(t('visualOutfit.outfitSaved'));
       onAccept(created);
     } catch (error) {
-      toast.error(describeError(error, t('visualOutfit.previewFailed')));
+      toast.error(describeError(error, t('error')));
     } finally {
       setSaving(false);
     }
@@ -273,10 +277,7 @@ export function VisualOutfitResults({
                     key={value}
                     type="button"
                     aria-pressed={gender === value}
-                    onClick={() => {
-                      setGender(value);
-                      setPreviewUrl(null);
-                    }}
+                    onClick={() => setGender(value)}
                     className={cn(
                       'rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-300',
                       gender === value ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
@@ -294,31 +295,24 @@ export function VisualOutfitResults({
                   'radial-gradient(circle at 82% 12%, #ECE5F5 0%, transparent 52%), radial-gradient(circle at 8% 92%, #F4E2D8 0%, transparent 48%), linear-gradient(180deg, #FCF9F4, #F4ECDF)',
               }}
             >
-              {previewUrl ? (
-                <Image src={previewUrl} alt={t('visualOutfit.aiPreview')} fill className="object-cover" sizes="(max-width: 1024px) 80vw, 300px" />
-              ) : (
-                <FashionAvatar gender={gender} className="h-full w-full p-5" />
-              )}
-              {previewUrl && (
-                <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
-                  {t('visualOutfit.aiPreview')}
-                </span>
-              )}
-              {previewLoading && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 backdrop-blur-[2px]">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium text-[#24211F]">{t('visualOutfit.generatingPreview')}</p>
-                </div>
+              <FashionAvatar gender={gender} className="h-full w-full p-5" />
+              {showComposed && (
+                <>
+                  <ComposedGarment item={bySlot.top[0]} className="left-[21%] top-[21%] h-[31%] w-[58%]" />
+                  <ComposedGarment item={bySlot.bottom[0]} className="left-[24%] top-[50%] h-[37%] w-[52%]" />
+                  <ComposedGarment item={bySlot.shoes[0]} className="bottom-[5%] left-[28%] h-[9%] w-[44%]" />
+                </>
               )}
             </div>
             <Button
               type="button"
               size="lg"
               className="mt-4 w-full gap-2"
-              onClick={handlePreview}
-              disabled={previewLoading || displayedIds.length === 0}
+              aria-pressed={showComposed}
+              onClick={() => setShowComposed((value) => !value)}
+              disabled={displayedIds.length === 0}
             >
-              {previewLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
               {t('visualOutfit.previewOnAvatar')}
             </Button>
           </div>

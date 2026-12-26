@@ -295,6 +295,8 @@ export interface OutfitItem {
   thumbnail_path: string | null;
   image_url: string | null;
   thumbnail_url: string | null;
+  cutout_url?: string | null;
+  product_photo_url?: string | null;
   layer_type: string | null;
   reason?: string | null;
   position: number;
