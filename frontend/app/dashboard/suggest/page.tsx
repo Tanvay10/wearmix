@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { AdProcessingController } from '@/components/ads/AdProcessingController';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -23,6 +23,7 @@ import {
   Droplets,
   ChevronDown,
   MapPin,
+  Navigation,
   Wind,
   Cloudy,
   CloudSun,
@@ -60,6 +61,16 @@ import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, OutfitItem, SuggestRequest } from '@/lib/types';
 import { useWeather } from '@/lib/hooks/use-weather';
+import { useUpdateUserProfile } from '@/lib/hooks/use-user';
+import { queryKeys } from '@/lib/hooks/query-keys';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import {
+  LOCATION_NAME_MAX_LENGTH,
+  formatReverseGeocodedLocation,
+  geolocationFailureKey,
+  resolveTimezoneForCoordinates,
+} from '@/lib/location';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { cn, formatShortDate } from '@/lib/utils';
 import { TempUnit, formatTemp, displayValue, toF, toCelsius } from '@/lib/temperature';
@@ -118,6 +129,69 @@ interface WeatherOverride {
 
 function WeatherCard({ weather, isLoading, temperatureUnit, t }: { weather?: CurrentWeather; isLoading: boolean; temperatureUnit: TempUnit; t: Translator }) {
   const conditionLabel = useWeatherConditionLabel();
+  const tSettings = useTranslations('settings');
+  const describeError = useDescribeError();
+  const updateUserProfile = useUpdateUserProfile({ toastsOwnErrors: true });
+  const queryClient = useQueryClient();
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [autoAttempted, setAutoAttempted] = useState(false);
+
+  // Detect from the browser (same flow as Settings): coords → timezone →
+  // reverse-geocoded city name → saved to the profile so weather just works.
+  const handleUseMyLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setLocationError(tSettings('location.errors.geolocationUnsupported'));
+      return;
+    }
+    setDetectingLocation(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        try {
+          const timezone = await resolveTimezoneForCoordinates(lat, lon);
+          let locationName: string | undefined;
+          try {
+            const response = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
+            );
+            if (response.ok) {
+              locationName = formatReverseGeocodedLocation(await response.json());
+            }
+          } catch {
+            // Coordinates alone are enough for weather-based suggestions.
+          }
+          await updateUserProfile.mutateAsync({
+            location_lat: lat,
+            location_lon: lon,
+            location_name: locationName?.slice(0, LOCATION_NAME_MAX_LENGTH),
+            timezone,
+          });
+          await queryClient.invalidateQueries({ queryKey: queryKeys.weather });
+          toast.success(tSettings('location.saved'));
+        } catch (error) {
+          setLocationError(describeError(error, tSettings('location.errors.saveFailed')));
+        } finally {
+          setDetectingLocation(false);
+        }
+      },
+      (error) => {
+        setLocationError(tSettings(`location.errors.${geolocationFailureKey(error.code)}`));
+        setDetectingLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }, [describeError, queryClient, tSettings, updateUserProfile]);
+
+  // No saved location yet: try the browser once automatically.
+  useEffect(() => {
+    if (!isLoading && !weather && !autoAttempted) {
+      setAutoAttempted(true);
+      handleUseMyLocation();
+    }
+  }, [isLoading, weather, autoAttempted, handleUseMyLocation]);
   if (isLoading) {
     return (
       <Card className="overflow-hidden rounded-2xl border-border/60 bg-card/80 shadow-sm">
@@ -147,6 +221,25 @@ function WeatherCard({ weather, isLoading, temperatureUnit, t }: { weather?: Cur
               <p className="text-sm text-muted-foreground">
                 {t('location.setDescription')}
               </p>
+              <Button
+                type="button"
+                size="sm"
+                className="mt-3"
+                onClick={handleUseMyLocation}
+                disabled={detectingLocation}
+              >
+                {detectingLocation ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
+                )}
+                {tSettings('location.useMyLocation')}
+              </Button>
+              {locationError && (
+                <p className="mt-2 text-sm text-destructive" role="alert">
+                  {locationError}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>
