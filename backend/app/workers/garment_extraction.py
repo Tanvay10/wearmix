@@ -288,10 +288,14 @@ async def extract_garment_cutout_job(
         except Exception:  # noqa: BLE001 - catalogue render is best-effort
             logger.warning("catalogue render skipped item_id=%s", item_id)
         # A paid render from a hopeless mask is money for a wrong image.
-        hopeless = method == "crop_fallback" or bool(
+        hopeless = result.method == "crop_fallback" or bool(
             {"tiny_fragment", "mostly_transparent"} & set(result.warnings)
         )
         if not hopeless:
+            src_w, src_h = source.size
+            crop = source.crop(
+                (int(left * src_w), int(top * src_h), int((left + width) * src_w), int((top + height) * src_h))
+            )
             ai_photo_path = await _generate_ai_product_photo(
                 ctx, owner, item_id, result.cutout, garment_type, context_image=crop
             )

@@ -310,8 +310,9 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const isAnalyzing = reanalyzeItem.isPending || item.status === 'processing';
   const processingLabel = item.status === 'processing' ? tagProcessingLabel(item) : null;
 
-  // Use signed URL from backend for better quality in detail view
-  const imageUrl = item.image_url || item.image_path;
+  // The activated AI product photo is the wardrobe display image; the
+  // original upload is only a fallback (and the source for re-analysis).
+  const imageUrl = item.product_photo_url || item.image_url || item.image_path;
   const colorInfo = clothingColors.find((c) => c.value === item.primary_color);
   const typeInfo = clothingTypes.find((type) => type.value === item.type);
   const displayTitle = itemTitle(
@@ -535,9 +536,13 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
                 {(() => {
                   const allImages = [
-                    { url: imageUrl, id: 'primary' },
+                    { url: imageUrl, id: item.product_photo_url ? 'product-photo' : 'primary' },
                     ...(item.overlay_url ? [{ url: item.overlay_url, id: 'mask-overlay' }] : []),
-                    ...(item.additional_images || []).map((img) => ({ url: img.image_url, id: img.id })),
+                    // With an activated AI photo, the original upload is removed
+                    // from the gallery instead of being shown alongside it.
+                    ...(item.additional_images || [])
+                      .filter((img) => !item.product_photo_url || img.image_url !== item.image_url)
+                      .map((img) => ({ url: img.image_url, id: img.id })),
                   ];
                   const currentImage = allImages[activeImageIndex] || allImages[0];
                   return (

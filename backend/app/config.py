@@ -140,8 +140,8 @@ class Settings(BaseSettings):
     openclip_checkpoint_path: str | None = None
     openclip_weights_license_confirmed: bool = False
     # Local pose model for composite try-on placement (empty = bundled default).
-    outfit_recommendation_mode: Literal["local", "gemini"] = "local"
-    pairing_recommendation_mode: Literal["local", "gemini"] = "local"
+    outfit_recommendation_mode: Literal["local", "gemini"] = "gemini"
+    pairing_recommendation_mode: Literal["local", "gemini"] = "gemini"
     ai_vision_model: str = Field(default="gemini-3.5-flash-lite")
     ai_text_model: str = Field(default="gemini-3.5-flash-lite")
     ai_vision_max_side: int = Field(default=448, ge=256, le=1024)
