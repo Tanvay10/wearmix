@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 
 import { InspirationRail } from '@/components/inspiration-rail';
-import { HeroOutfitMixer } from '@/components/hero-outfit-mixer';
 import { MarketingFooter } from '@/components/marketing-footer';
 import { MarketingHeader } from '@/components/marketing-header';
 import { buttonVariants } from '@/components/ui/button';
@@ -290,7 +289,49 @@ export default function Home() {
               </ul>
             </div>
 
-            <HeroOutfitMixer />
+            <div className="relative animate-fade-up [animation-delay:120ms]">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border bg-card shadow-xl lg:aspect-[4/5] xl:aspect-[4/3]">
+                <Image
+                  src="/wearmix-fashion-images/web/homepage-hero.jpg"
+                  alt="Neutral clothing flat lay with a cream sweater, white shirt, denim jacket, beige trousers, sneakers, a handbag, sunglasses and a watch"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 620px"
+                  className="carousel-image object-cover object-right"
+                />
+              </div>
+
+              <div className="absolute -left-3 bottom-10 hidden w-40 -rotate-3 sm:block lg:-left-8" aria-hidden="true">
+                <div className="garment-float overflow-hidden rounded-2xl border bg-white p-2 shadow-xl">
+                  <Image
+                    src="/wearmix-fashion-images/web/date-night-outfit.jpg"
+                    alt=""
+                    width={320}
+                    height={180}
+                    className="h-auto w-full rounded-lg object-cover"
+                  />
+                  <p className="px-1 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">Date night, from your closet</p>
+                </div>
+              </div>
+
+              <div className="absolute -right-2 top-8 hidden w-36 rotate-3 sm:block lg:-right-5" aria-hidden="true">
+                <div className="garment-float overflow-hidden rounded-2xl border bg-white p-2 shadow-xl" style={{ animationDelay: '0.8s' }}>
+                  <Image
+                    src="/wearmix-fashion-images/web/digital-wardrobe-grid.jpg"
+                    alt=""
+                    width={320}
+                    height={180}
+                    className="h-auto w-full rounded-lg object-cover"
+                  />
+                  <p className="px-1 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">Every piece, organized</p>
+                </div>
+              </div>
+
+              <div className="absolute -bottom-5 right-6 hidden animate-float-soft items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium shadow-md sm:flex">
+                <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                AI outfit suggestions
+              </div>
+            </div>
           </div>
         </section>
 
