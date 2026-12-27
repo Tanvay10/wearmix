@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -13,23 +13,23 @@ interface GarmentAsset {
   alt: string;
 }
 
-const WHITE_SHIRT: GarmentAsset = {
-  id: 'white-shirt',
-  label: 'White shirt',
-  src: '/hero-mixer/white-shirt.jpg',
-  alt: 'White button-down shirt',
-};
 const CREAM_SWEATER: GarmentAsset = {
   id: 'cream-sweater',
   label: 'Cream sweater',
-  src: '/hero-mixer/cream-sweater.jpg',
+  src: '/hero/cream-sweater.jpg',
   alt: 'Cream knit sweater',
 };
-const DENIM_JACKET: GarmentAsset = {
-  id: 'denim-jacket',
-  label: 'Denim jacket',
-  src: '/hero-mixer/denim-jacket.jpg',
-  alt: 'Blue denim jacket',
+const BLUE_SHIRT: GarmentAsset = {
+  id: 'blue-shirt',
+  label: 'Blue shirt',
+  src: '/hero/blue-shirt.jpg',
+  alt: 'Light blue button-down shirt',
+};
+const CHARCOAL_SWEATSHIRT: GarmentAsset = {
+  id: 'charcoal-sweatshirt',
+  label: 'Charcoal sweatshirt',
+  src: '/hero/charcoal-sweatshirt.jpg',
+  alt: 'Charcoal sweatshirt',
 };
 const BEIGE_TROUSERS: GarmentAsset = {
   id: 'beige-trousers',
@@ -40,26 +40,20 @@ const BEIGE_TROUSERS: GarmentAsset = {
 const BLACK_TROUSERS: GarmentAsset = {
   id: 'black-trousers',
   label: 'Black trousers',
-  src: '/hero-mixer/black-trousers.jpg',
-  alt: 'Black tailored trousers',
+  src: '/hero/black-trousers.jpg',
+  alt: 'Black wide-leg trousers',
 };
-const JEANS: GarmentAsset = {
-  id: 'jeans',
-  label: 'Jeans',
-  src: '/hero-mixer/jeans.jpg',
-  alt: 'Folded blue jeans',
-};
-const WHITE_SNEAKERS: GarmentAsset = {
-  id: 'white-sneakers',
-  label: 'White sneakers',
-  src: '/hero-mixer/white-sneakers.jpg',
-  alt: 'White sneakers',
+const DARK_JEANS: GarmentAsset = {
+  id: 'dark-jeans',
+  label: 'Dark jeans',
+  src: '/hero/dark-jeans.jpg',
+  alt: 'Dark blue jeans',
 };
 const BLACK_BOOTS: GarmentAsset = {
   id: 'black-boots',
   label: 'Black boots',
-  src: '/hero-mixer/black-boots.jpg',
-  alt: 'Black leather boots',
+  src: '/hero/black-boots.jpg',
+  alt: 'Black Chelsea boots',
 };
 
 interface Combination {
@@ -70,11 +64,11 @@ interface Combination {
 
 /** Curated sequence: each step keeps at least one garment and changes one or two. */
 const COMBINATIONS: Combination[] = [
-  { top: WHITE_SHIRT, bottom: BEIGE_TROUSERS, shoes: WHITE_SNEAKERS },
-  { top: WHITE_SHIRT, bottom: BLACK_TROUSERS, shoes: WHITE_SNEAKERS },
   { top: CREAM_SWEATER, bottom: BLACK_TROUSERS, shoes: BLACK_BOOTS },
-  { top: CREAM_SWEATER, bottom: JEANS, shoes: BLACK_BOOTS },
-  { top: DENIM_JACKET, bottom: JEANS, shoes: WHITE_SNEAKERS },
+  { top: CREAM_SWEATER, bottom: BEIGE_TROUSERS, shoes: BLACK_BOOTS },
+  { top: BLUE_SHIRT, bottom: BEIGE_TROUSERS, shoes: BLACK_BOOTS },
+  { top: BLUE_SHIRT, bottom: DARK_JEANS, shoes: BLACK_BOOTS },
+  { top: CHARCOAL_SWEATSHIRT, bottom: DARK_JEANS, shoes: BLACK_BOOTS },
 ];
 
 type Slot = keyof Combination;
@@ -140,7 +134,7 @@ function SlotZone({
 
 export function HeroOutfitMixer() {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(true);
   const [hoverPaused, setHoverPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -148,12 +142,13 @@ export function HeroOutfitMixer() {
   const combo = COMBINATIONS[index];
   const previous = COMBINATIONS[(index - 1 + COMBINATIONS.length) % COMBINATIONS.length];
   const changedSlots = (Object.keys(combo) as Slot[]).filter((slot) => combo[slot].id !== previous[slot].id);
-  const paused = !playing || !inView || hoverPaused;
+  const paused = reducedMotion || !inView || hoverPaused;
 
-  // Respect reduced motion: start paused, the user can press play manually.
+  // Respect reduced motion: stay on the first combination (manual
+  // prev/next and progress segments still work).
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPlaying(false);
+      setReducedMotion(true);
     }
   }, []);
 
@@ -179,7 +174,6 @@ export function HeroOutfitMixer() {
 
   const goTo = useCallback((next: number) => {
     setIndex(((next % COMBINATIONS.length) + COMBINATIONS.length) % COMBINATIONS.length);
-    setPlaying(false);
   }, []);
 
   return (
@@ -265,15 +259,6 @@ export function HeroOutfitMixer() {
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-card shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setPlaying((value) => !value)}
-          aria-label={playing ? 'Pause animation' : 'Play animation'}
-          aria-pressed={!playing}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-card shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
     </div>
