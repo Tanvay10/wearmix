@@ -39,7 +39,7 @@ export function MarketingHeader() {
           <Link href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             Sign in
           </Link>
-          <Link href="/signup" className={buttonVariants({ size: 'sm' })}>
+          <Link href="/signup" className={buttonVariants({ size: 'sm', className: 'hidden sm:inline-flex' })}>
             Get started
           </Link>
           <button

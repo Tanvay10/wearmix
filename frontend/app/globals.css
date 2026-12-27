@@ -276,7 +276,7 @@
 
 /* Hero mixer: "New combination" label that fades in, holds, then fades out. */
 .combo-label {
-  animation: combo-label 3.5s ease both;
+  animation: combo-label 3s ease both;
 }
 
 @keyframes combo-label {

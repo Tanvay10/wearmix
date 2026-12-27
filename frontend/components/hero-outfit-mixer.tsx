@@ -73,7 +73,7 @@ const COMBINATIONS: Combination[] = [
 
 type Slot = keyof Combination;
 
-const HOLD_MS = 3500;
+const HOLD_MS = 3000;
 
 /**
  * One garment zone. The incoming garment slides/fades into the exact same
@@ -179,7 +179,7 @@ export function HeroOutfitMixer() {
   return (
     <div
       ref={rootRef}
-      className="animate-fade-up [animation-delay:120ms]"
+      className="animate-fade-up min-w-0 [animation-delay:120ms]"
       onMouseEnter={() => setHoverPaused(true)}
       onMouseLeave={() => setHoverPaused(false)}
       onFocus={() => setHoverPaused(true)}
@@ -188,7 +188,7 @@ export function HeroOutfitMixer() {
       }}
     >
       <div
-        className="relative grid aspect-[4/5] grid-rows-[1.05fr_1.15fr_0.45fr] gap-[4%] overflow-hidden rounded-[2rem] border border-[#E5D9C9] px-[9%] py-[7%] shadow-xl sm:aspect-[4/3] lg:aspect-[5/6]"
+        className="relative grid aspect-[4/5] grid-rows-[1.15fr_1.35fr_0.5fr] gap-[3%] overflow-hidden rounded-[2rem] border border-[#E5D9C9] px-[10%] py-[6%] shadow-xl"
         style={{
           background:
             'radial-gradient(circle at 82% 12%, #ECE5F5 0%, transparent 52%), radial-gradient(circle at 8% 92%, #F4E2D8 0%, transparent 48%), linear-gradient(180deg, #FCF9F4, #F4ECDF)',
@@ -205,16 +205,16 @@ export function HeroOutfitMixer() {
           New combination
         </span>
 
-        <SlotZone asset={combo.top} changed={changedSlots.includes('top')} className="w-[62%] justify-self-center" />
+        <SlotZone asset={combo.top} changed={changedSlots.includes('top')} className="w-[76%] justify-self-center" />
         <SlotZone asset={combo.bottom} changed={changedSlots.includes('bottom')} className="w-[54%] justify-self-center" />
-        <SlotZone asset={combo.shoes} changed={changedSlots.includes('shoes')} className="w-[36%] justify-self-center" />
+        <SlotZone asset={combo.shoes} changed={changedSlots.includes('shoes')} className="w-[42%] justify-self-center" />
       </div>
 
       <p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">
         {combo.top.label} · {combo.bottom.label} · {combo.shoes.label}
       </p>
 
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => goTo(index - 1)}
@@ -223,33 +223,6 @@ export function HeroOutfitMixer() {
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-
-        <div className="flex flex-1 items-center gap-1.5" role="tablist" aria-label="Outfit combinations">
-          {COMBINATIONS.map((candidate, i) => (
-            <button
-              key={i}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              aria-label={`Combination ${i + 1}: ${candidate.top.label} with ${candidate.bottom.label}`}
-              onClick={() => goTo(i)}
-              className="h-4 flex-1 overflow-hidden rounded-full bg-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {i === index ? (
-                <span
-                  key={index}
-                  className="carousel-progress block h-full w-full origin-left rounded-full bg-primary"
-                  style={{
-                    animationDuration: `${HOLD_MS}ms`,
-                    animationPlayState: paused ? 'paused' : 'running',
-                  }}
-                />
-              ) : (
-                <span className="block h-full w-full rounded-full transition-colors hover:bg-muted-foreground/40" />
-              )}
-            </button>
-          ))}
-        </div>
 
         <button
           type="button"

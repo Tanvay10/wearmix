@@ -253,7 +253,7 @@ export default function Home() {
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-2 lg:pb-20 lg:pt-20">
-            <div className="animate-fade-up">
+            <div className="min-w-0 animate-fade-up">
               <p className="eyebrow mb-5 flex items-center gap-3">
                 <span className="inline-block h-px w-8 bg-primary" aria-hidden="true" />
                 AI digital wardrobe
