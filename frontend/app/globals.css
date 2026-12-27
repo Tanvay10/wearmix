@@ -274,6 +274,27 @@
   }
 }
 
+/* Hero mixer: "New combination" label that fades in, holds, then fades out. */
+.combo-label {
+  animation: combo-label 3.5s ease both;
+}
+
+@keyframes combo-label {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
 /* Slide photography settles in gently (reduced-motion rule above neutralises it). */
 .carousel-image {
   animation: image-settle 2.4s ease-out both;
