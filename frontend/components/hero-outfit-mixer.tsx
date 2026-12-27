@@ -16,43 +16,43 @@ interface GarmentAsset {
 const CREAM_SWEATER: GarmentAsset = {
   id: 'cream-sweater',
   label: 'Cream sweater',
-  src: '/hero/cream-sweater.jpg',
+  src: '/hero/cream-sweater.png',
   alt: 'Cream knit sweater',
 };
 const BLUE_SHIRT: GarmentAsset = {
   id: 'blue-shirt',
   label: 'Blue shirt',
-  src: '/hero/blue-shirt.jpg',
+  src: '/hero/blue-shirt.png',
   alt: 'Light blue button-down shirt',
 };
 const CHARCOAL_SWEATSHIRT: GarmentAsset = {
   id: 'charcoal-sweatshirt',
   label: 'Charcoal sweatshirt',
-  src: '/hero/charcoal-sweatshirt.jpg',
+  src: '/hero/charcoal-sweatshirt.png',
   alt: 'Charcoal sweatshirt',
 };
 const BEIGE_TROUSERS: GarmentAsset = {
   id: 'beige-trousers',
   label: 'Beige trousers',
-  src: '/hero-mixer/beige-trousers.jpg',
+  src: '/hero/beige-trousers.png',
   alt: 'Beige pleated trousers',
 };
 const BLACK_TROUSERS: GarmentAsset = {
   id: 'black-trousers',
   label: 'Black trousers',
-  src: '/hero/black-trousers.jpg',
+  src: '/hero/black-trousers.png',
   alt: 'Black wide-leg trousers',
 };
 const DARK_JEANS: GarmentAsset = {
   id: 'dark-jeans',
   label: 'Dark jeans',
-  src: '/hero/dark-jeans.jpg',
+  src: '/hero/dark-jeans.png',
   alt: 'Dark blue jeans',
 };
 const BLACK_BOOTS: GarmentAsset = {
   id: 'black-boots',
   label: 'Black boots',
-  src: '/hero/black-boots.jpg',
+  src: '/hero/black-boots.png',
   alt: 'Black Chelsea boots',
 };
 
@@ -96,36 +96,36 @@ function SlotZone({
     if (asset.id === rendered.id) return;
     setExiting(rendered);
     setRendered(asset);
-    const timer = window.setTimeout(() => setExiting(null), 550);
+    const timer = window.setTimeout(() => setExiting(null), 460);
     return () => window.clearTimeout(timer);
   }, [asset, rendered]);
 
   return (
-    <div className={`absolute ${className}`}>
+    <div className={cn('relative h-full', className)}>
       {exiting && (
         <Image
           src={exiting.src}
           alt=""
           fill
           sizes="(max-width: 640px) 60vw, 340px"
-          className="object-contain drop-shadow-xl transition-all duration-500 -translate-x-4 scale-95 opacity-0"
+          className="object-contain drop-shadow-[0_18px_24px_rgba(60,45,30,0.18)] transition-all duration-[450ms] -translate-x-4 scale-95 opacity-0"
           aria-hidden
         />
       )}
       <div
         key={asset.id}
         className={cn(
-          'garment-piece h-full w-full',
+          'garment-piece relative h-full w-full',
           changed && '[filter:drop-shadow(0_0_20px_rgba(143,123,184,0.55))]',
         )}
-        style={{ '--dx': '26px', '--dy': '14px' } as CSSProperties}
+        style={{ '--dx': '18px', '--dy': '10px', animationDuration: '450ms' } as CSSProperties}
       >
         <Image
           src={asset.src}
           alt={asset.alt}
           fill
           sizes="(max-width: 640px) 60vw, 340px"
-          className="object-contain drop-shadow-xl"
+          className="object-contain drop-shadow-[0_18px_24px_rgba(60,45,30,0.18)]"
         />
       </div>
     </div>
@@ -188,7 +188,7 @@ export function HeroOutfitMixer() {
       }}
     >
       <div
-        className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-[#E5D9C9] shadow-xl sm:aspect-[4/3] lg:aspect-[5/6]"
+        className="relative grid aspect-[4/5] grid-rows-[1.05fr_1.15fr_0.45fr] gap-[4%] overflow-hidden rounded-[2rem] border border-[#E5D9C9] px-[9%] py-[7%] shadow-xl sm:aspect-[4/3] lg:aspect-[5/6]"
         style={{
           background:
             'radial-gradient(circle at 82% 12%, #ECE5F5 0%, transparent 52%), radial-gradient(circle at 8% 92%, #F4E2D8 0%, transparent 48%), linear-gradient(180deg, #FCF9F4, #F4ECDF)',
@@ -196,7 +196,6 @@ export function HeroOutfitMixer() {
         role="region"
         aria-label="Outfit combinations"
       >
-        <div className="absolute left-1/2 top-[5%] h-[90%] w-[62%] -translate-x-1/2 rounded-t-full border border-[#E9DFCF] bg-white/35" aria-hidden="true" />
 
         <span
           key={index}
@@ -206,9 +205,9 @@ export function HeroOutfitMixer() {
           New combination
         </span>
 
-        <SlotZone asset={combo.top} changed={changedSlots.includes('top')} className="left-[16%] top-[6%] h-[38%] w-[68%]" />
-        <SlotZone asset={combo.bottom} changed={changedSlots.includes('bottom')} className="left-[22%] top-[45%] h-[35%] w-[56%]" />
-        <SlotZone asset={combo.shoes} changed={changedSlots.includes('shoes')} className="bottom-[5%] left-[27%] h-[13%] w-[46%]" />
+        <SlotZone asset={combo.top} changed={changedSlots.includes('top')} className="w-[62%] justify-self-center" />
+        <SlotZone asset={combo.bottom} changed={changedSlots.includes('bottom')} className="w-[54%] justify-self-center" />
+        <SlotZone asset={combo.shoes} changed={changedSlots.includes('shoes')} className="w-[36%] justify-self-center" />
       </div>
 
       <p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">
