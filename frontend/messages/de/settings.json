@@ -157,6 +157,7 @@
     "aiUses": "Verbleibende KI-Analysen: {remaining} von {allowance}",
     "unlimited": "KI-Analysen: unbegrenzt (freigeschaltet)",
     "share": "Link teilen",
-    "shareText": "Sortiere deine Garderobe mit Wearmix und bekomme Outfit-Ideen aus deinen eigenen Kleidungsstücken. Mach mit: {link}"
+    "copyMessage": "Nachricht kopieren",
+    "shareText": "Hey! Mit Wearmix organisiere ich meinen Kleiderschrank und bekomme Outfit-Ideen aus meinen eigenen Klamotten. Mach mit über diesen Link – wir beide erhalten einen zusätzlichen kostenlosen Scan: {link}"
   }
 }

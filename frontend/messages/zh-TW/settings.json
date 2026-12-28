@@ -157,6 +157,7 @@
     "aiUses": "剩餘 AI 分析次數：{allowance} 中的 {remaining}",
     "unlimited": "AI 分析次數：無限（已解鎖）",
     "share": "分享連結",
-    "shareText": "用 Wearmix 整理衣櫥，從自己的衣服裡獲得穿搭靈感。一起加入吧：{link}"
+    "copyMessage": "複製邀請訊息",
+    "shareText": "嗨！我用 Wearmix 整理衣櫥，還能用自己的衣服獲得穿搭靈感。透過這個連結加入，我們倆都能多一次免費掃描：{link}"
   }
 }

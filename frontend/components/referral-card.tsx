@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Copy, Share2, Users } from 'lucide-react';
-import { toast } from 'sonner';
+import { Users } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { InviteShareControls } from '@/components/invite-share-controls';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,7 +19,6 @@ const STATUS_CLASS: Record<string, string> = {
 export function ReferralCard() {
   const t = useTranslations('dashboard');
   const { data: stats, isLoading } = useReferralStats();
-  const [copied, setCopied] = useState(false);
 
   if (isLoading) {
     return (
@@ -36,30 +33,6 @@ export function ReferralCard() {
   }
 
   if (!stats) return null;
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(stats.link);
-      setCopied(true);
-      toast.success(t('referral.copied'));
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(t('referral.copyFailed'));
-    }
-  };
-
-  const shareLink = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t('referral.title'), url: stats.link });
-        return;
-      } catch {
-        // User dismissed the share sheet; fall through silently.
-        return;
-      }
-    }
-    void copyLink();
-  };
 
   const progress = Math.min(100, Math.round((stats.successful_this_month / stats.monthly_limit) * 100));
   // Pending = attributed friends who have not triggered the reward yet: signed up
@@ -76,16 +49,9 @@ export function ReferralCard() {
         <p className="text-sm text-muted-foreground">{t('referral.subtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <Input readOnly value={stats.link} onFocus={(event) => event.target.select()} aria-label={t('referral.yourLink')} className="min-w-0 flex-1" />
-          <Button type="button" variant="outline" size="sm" onClick={copyLink} className="gap-1.5">
-            {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-            {copied ? t('referral.copied') : t('referral.copyLink')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={shareLink} className="gap-1.5">
-            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('referral.share')}
-          </Button>
+        <div className="space-y-2">
+          <Input readOnly value={stats.link} onFocus={(event) => event.target.select()} aria-label={t('referral.yourLink')} />
+          <InviteShareControls link={stats.link} />
         </div>
 
         <div>

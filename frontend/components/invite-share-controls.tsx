@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Mail, MessageCircle, Send, Share2 } from 'lucide-react';
+import { Check, Copy, Mail, MessageCircle, MessageSquare, Send, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -10,24 +10,27 @@ import { Button } from '@/components/ui/button';
 /**
  * "Share link" control for the referral link: expands to per-app share
  * targets (WhatsApp, Telegram, X, Facebook, Email, SMS) plus copy-link.
+ * Every channel is prefilled with a friendly invite message that includes the link.
  * Native share sheet is used first when the device offers it.
  */
 export function InviteShareControls({ link }: { link: string }) {
   const t = useTranslations('settings.referral');
   const tc = useTranslations('common');
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'link' | 'message' | null>(null);
 
   const shareText = t('shareText', { link });
+  const shareMessage = shareText.replace(link, '').trim();
   const encodedText = encodeURIComponent(shareText);
+  const encodedMessage = encodeURIComponent(shareMessage);
   const encodedLink = encodeURIComponent(link);
 
-  const copyLink = async () => {
+  const copy = async (value: string, kind: 'link' | 'message') => {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
+      await navigator.clipboard.writeText(value);
+      setCopied(kind);
       toast.success(t('copied'));
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(null), 2000);
     } catch {
       toast.error(tc('copyFailed'));
     }
@@ -36,9 +39,9 @@ export function InviteShareControls({ link }: { link: string }) {
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
-        // The message already contains the link: passing `url` as well makes
-        // most share targets show it twice (or drop the message entirely).
-        await navigator.share({ title: 'Wearmix', text: shareText });
+        // Pass the message and URL separately so share targets (WhatsApp, iMessage,
+        // Telegram...) attach the link without showing it twice.
+        await navigator.share({ title: 'Wearmix', text: shareMessage, url: link });
         return;
       } catch {
         // User dismissed the sheet or it is unavailable — fall through to options.
@@ -55,19 +58,17 @@ export function InviteShareControls({ link }: { link: string }) {
     },
     {
       name: 'Telegram',
-      // text only: the message already carries the link, and Telegram's url
-      // parameter would append it a second time.
-      href: `https://t.me/share/url?text=${encodedText}`,
+      href: `https://t.me/share/url?url=${encodedLink}&text=${encodedMessage}`,
       Icon: Send,
     },
     {
       name: 'X',
-      href: `https://twitter.com/intent/tweet?text=${encodedText}`,
+      href: `https://twitter.com/intent/tweet?text=${encodedMessage}&url=${encodedLink}`,
       Icon: Share2,
     },
     {
       name: 'Facebook',
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedLink}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedLink}&quote=${encodedMessage}`,
       Icon: Share2,
     },
     {
@@ -92,12 +93,14 @@ export function InviteShareControls({ link }: { link: string }) {
         <Button
           type="button"
           variant="outline"
-          onClick={copyLink}
+          onClick={() => copy(link, 'link')}
           disabled={!link}
           className="shrink-0 gap-2"
         >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          <span className="hidden sm:inline">{copied ? t('copied') : t('copy')}</span>
+          {copied === 'link' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <span className="hidden sm:inline">
+            {copied === 'link' ? t('copied') : t('copy')}
+          </span>
         </Button>
       </div>
 
@@ -115,6 +118,18 @@ export function InviteShareControls({ link }: { link: string }) {
               {name}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={() => copy(shareText, 'message')}
+            className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-border/70 bg-background px-2 py-2 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-accent"
+          >
+            {copied === 'message' ? (
+              <Check className="h-5 w-5 text-primary" />
+            ) : (
+              <MessageSquare className="h-5 w-5 text-primary" />
+            )}
+            {t('copyMessage')}
+          </button>
         </div>
       )}
     </div>

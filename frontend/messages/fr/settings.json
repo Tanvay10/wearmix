@@ -157,6 +157,7 @@
     "aiUses": "Analyses IA restantes : {remaining} sur {allowance}",
     "unlimited": "Analyses IA : illimitées (débloquées)",
     "share": "Partager le lien",
-    "shareText": "Organise ta garde-robe avec Wearmix et reçois des idées de tenues à partir de tes propres vêtements. Rejoins-moi : {link}"
+    "copyMessage": "Copier le message",
+    "shareText": "Salut ! J'organise ma garde-robe avec Wearmix et je reçois des idées de tenues à partir de mes propres vêtements. Rejoins-moi avec ce lien et nous aurons chacun un scan gratuit en plus : {link}"
   }
 }

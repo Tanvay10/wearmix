@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +11,12 @@ import { API_BASE_PATH } from '@/lib/api';
 import { safeCallbackUrl } from '@/lib/callback-url';
 import { type ErrorTranslator, translateCode } from '@/lib/errors';
 import { useAuthConfig } from '@/lib/hooks/use-auth-config';
+import {
+  clearReferralCode,
+  readReferralCode,
+  rememberReferralCode,
+  sanitizeReferralCode,
+} from '@/lib/referral-code';
 
 const inputClass =
   'w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -35,22 +41,23 @@ function SignupContent() {
   const [inviteCode, setInviteCode] = useState(
     () => searchParams.get('code') ?? searchParams.get('invite') ?? '',
   );
-  const [referralCode] = useState(() => {
-    const fromUrl = searchParams.get('ref');
-    if (fromUrl) {
-      try {
-        sessionStorage.setItem('wearmix:ref', fromUrl);
-      } catch {
-        // Storage may be unavailable; the URL value still applies this visit.
-      }
-      return fromUrl;
+  // Referral links land with ?ref=CODE (WhatsApp, Telegram, email, etc.).
+  // Middleware also restores it from a cookie after login redirects, so the
+  // code is shown on the signup form and sent with registration.
+  const [referralCode, setReferralCode] = useState(() =>
+    sanitizeReferralCode(searchParams.get('ref')),
+  );
+  const [referralApplied, setReferralApplied] = useState(false);
+
+  useEffect(() => {
+    const fromUrl = sanitizeReferralCode(searchParams.get('ref'));
+    const code = fromUrl || readReferralCode();
+    if (code) {
+      setReferralCode(code);
+      setReferralApplied(true);
+      rememberReferralCode(code);
     }
-    try {
-      return sessionStorage.getItem('wearmix:ref') ?? '';
-    } catch {
-      return '';
-    }
-  });
+  }, [searchParams]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -113,6 +120,7 @@ function SignupContent() {
       // Account created but unverified: the backend emailed a verification
       // link. Sign-in stays blocked until it is redeemed, so show the
       // check-your-inbox state instead of signing in here.
+      clearReferralCode();
       setSent(true);
     } catch {
       setError(t('signupFailed'));
@@ -213,6 +221,37 @@ function SignupContent() {
             className={inputClass}
           />
         </div>
+        {referralCode && (
+          <div className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="referralCode" className="block text-sm font-medium">
+                {t('referralCode')}
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setReferralCode('');
+                  setReferralApplied(false);
+                  clearReferralCode();
+                }}
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+              >
+                {t('removeReferralCode')}
+              </button>
+            </div>
+            <input
+              id="referralCode"
+              type="text"
+              value={referralCode}
+              onChange={(e) => setReferralCode(sanitizeReferralCode(e.target.value))}
+              className={inputClass}
+              autoComplete="off"
+            />
+            {referralApplied && (
+              <p className="text-xs text-muted-foreground">{t('referralCodeApplied')}</p>
+            )}
+          </div>
+        )}
         {betaEnabled && (
           <div className="space-y-2">
             <label htmlFor="inviteCode" className="block text-sm font-medium">

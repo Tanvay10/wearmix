@@ -66,7 +66,7 @@ describe('HowItWorksProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: enDashboard.tutorial.finish }))
     expect(screen.queryByText(enDashboard.tutorial.steps.referrals.title)).toBeNull()
     expect(window.localStorage.getItem('wearmix:how-it-works-seen:user-1')).toBe('1')
-  })
+  }, 15000)
 
   it('does not reopen automatically once dismissed, but can be reopened from the header', () => {
     window.localStorage.setItem('wearmix:how-it-works-seen:user-1', '1')

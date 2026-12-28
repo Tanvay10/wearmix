@@ -157,6 +157,7 @@
     "aiUses": "남은 AI 분석: {allowance} 중 {remaining}",
     "unlimited": "AI 분석: 무제한 (잠금 해제됨)",
     "share": "링크 공유",
-    "shareText": "Wearmix로 옷장을 정리하고 내 옷으로 코디 아이디어를 받아보세요. 함께하기: {link}"
+    "copyMessage": "메시지 복사",
+    "shareText": "안녕! Wearmix로 옷장을 정리하고 내 옷으로 코디 아이디어를 받고 있어. 이 링크로 함께 가입하면 우리 둘 다 무료 스캔 1회를 더 받아: {link}"
   }
 }
