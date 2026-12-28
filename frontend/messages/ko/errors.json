@@ -162,5 +162,7 @@
   "VERIFICATION_TOKEN_EXPIRED": "이 인증 링크가 만료되었습니다. 새 링크를 요청하세요.",
   "AI_USAGE_LIMIT_REACHED": "AI 사용 한도에 도달했습니다. 친구에게 초대해 AI 분석을 더 받으세요.",
   "INVALID_RESET_TOKEN": "이 재설정 링크는 유효하지 않습니다.",
-  "RESET_TOKEN_EXPIRED": "이 재설정 링크가 만료되었습니다. 새 링크를 요청하세요."
+  "RESET_TOKEN_EXPIRED": "이 재설정 링크가 만료되었습니다. 새 링크를 요청하세요.",
+  "SCAN_ALLOWANCE_EXHAUSTED": "이번 주 스캔 횟수를 모두 사용했습니다. 친구를 초대하면 스캔 1회를 받을 수 있어요.",
+  "WARDROBE_TOO_SMALL": "거의 다 왔어요! 옷을 더 추가하면 AI 스타일리스트가 열립니다."
 }

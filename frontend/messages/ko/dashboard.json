@@ -108,5 +108,129 @@
     "title": "아웃핏 스캔",
     "description": "입고 있는 옷 사진을 올리면 — 의류가 자동으로 추출되어 저장됩니다.",
     "cta": "지금 스캔"
+  },
+  "scanCredit": {
+    "title": "아웃핏 스캔",
+    "freeAllowance": "무료 이용권",
+    "referralCredits": "추천 크레딧",
+    "nextFreeNow": "지금 이용 가능",
+    "nextFreeIn": "{hours}시간 {minutes}분 후 이용 가능",
+    "noCredits": "주간 스캔을 모두 사용했습니다. 친구를 초대해 추가 스캔을 받으세요.",
+    "scanNow": "아웃핏 스캔하기",
+    "weeklyScans": "주간 무료 스캔",
+    "weeklyRemaining": "{total}회 중 {remaining}회 남음",
+    "resetsSoon": "주간 스캔이 곧 초기화됩니다.",
+    "resetsInDays": "다음 초기화까지 {days}일 {hours}시간",
+    "resetsInHours": "다음 초기화까지 {hours}시간 {minutes}분",
+    "resetsInMinutes": "다음 초기화까지 {minutes}분",
+    "refreshed": "주간 스캔이 초기화되었습니다. 새 스캔 {total}회를 사용할 수 있습니다."
+  },
+  "referral": {
+    "title": "스타일은 함께 나눌 때 더 좋습니다.",
+    "subtitle": "친구를 초대하면 두 분 모두 무료 아웃핏 스캔을 받습니다.",
+    "yourLink": "내 추천 링크",
+    "copyLink": "링크 복사",
+    "copied": "복사됨",
+    "copyFailed": "복사 실패",
+    "share": "공유",
+    "successfulThisMonth": "이번 달 {count}/{limit}",
+    "totalEarned": "스캔 {count}개 획득",
+    "noReferrals": "아직 추천이 없습니다. 링크를 공유해 시작하세요.",
+    "statusInvited": "초대됨",
+    "statusJoined": "가입 완료",
+    "statusRewarded": "보상 지급됨",
+    "inviteCta": "친구 초대",
+    "pendingCount": "{count}건 대기 중"
+  },
+  "growth": {
+    "todayTitle": "오늘의 코디 제안",
+    "todayDesc": "이미 가진 옷으로 오늘의 룩을 제안합니다.",
+    "todayCta": "오늘의 룩 보기",
+    "occasionsTitle": "상황별",
+    "recentlyAdded": "최근 추가한 아이템",
+    "noItemsYet": "아직 없습니다. 첫 아이템을 추가해 보세요.",
+    "wardrobeProgress": "워드로브 완성도"
+  },
+  "beforeYouBuy": {
+    "badge": "곧 출시",
+    "heading": "구매 전 시착",
+    "heroHeadline": "온라인에서 마음에 들었다면? 사기 전에 입어 보세요.",
+    "heroDescription": "구매 전에 옷이 나에게 어떻게 보일지 확인하세요. Wearmix가 AI 가상 피팅을 쇼핑에 가져옵니다.",
+    "stepsTitle": "이용 방법",
+    "step1Title": "아이템 찾기",
+    "step1Desc": "온라인 스토어의 상품 이미지나 스크린샷을 업로드하세요.",
+    "step2Title": "내 사진 선택",
+    "step2Desc": "가상 피팅용 개인 사진을 선택하세요.",
+    "step3Title": "AI 가상 피팅",
+    "step3Desc": "선택한 아이템이 내게 어떻게 보일지 미리 봅니다.",
+    "step4Title": "즐겨찾기 저장",
+    "step4Desc": "아이템을 위시리스트에 저장하고 구매 전에 다시 확인하세요.",
+    "notifyMe": "출시 알림 받기",
+    "registered": "목록에 등록되었습니다",
+    "registerFailed": "등록에 실패했습니다. 다시 시도해 주세요.",
+    "scopeTitle": "정식 출시 예정 기능",
+    "scope1": "상품 이미지 업로드",
+    "scope2": "개인 사진 선택",
+    "scope3": "Gemini 가상 피팅",
+    "scope4": "원본 상품과 AI 미리보기 비교",
+    "scope5": "위시리스트 및 저장 아이템",
+    "scope6": "원본 상품 링크 유지",
+    "scope7": "상품 탐색 및 가격 비교 (향후)"
+  },
+  "wardrobeProgress": {
+    "title": "옷장을 채워 보세요",
+    "subtitle": "12점을 추가하면 AI 아웃핏 추천을 사용할 수 있습니다",
+    "itemsAdded": "{count} / {required}점 추가됨",
+    "almostThere": "거의 다 했습니다! 옷을 더 추가하여 AI 스타일리스트를 잠금 해제하세요.",
+    "remaining": "{count}점이 더 필요합니다",
+    "addClothes": "옷 추가",
+    "scanOutfit": "아웃핏 스캔",
+    "unlocked": "AI 아웃핏 추천 사용 가능! 옷장 준비가 완료되었습니다."
+  },
+  "tutorial": {
+    "eyebrow": "Wearmix 이용 방법",
+    "stepOf": "{total}단계 중 {current}단계",
+    "skip": "건너뛰기",
+    "back": "뒤로",
+    "next": "다음",
+    "finish": "시작하기",
+    "steps": {
+      "wardrobe": {
+        "title": "내 옷장 채우기",
+        "description": "이미 가진 옷을 직접 추가하거나 코디 사진을 스캔해 등록할 수 있어요.",
+        "points": {
+          "manual": "수동 추가는 횟수 제한이 없고 스캔 횟수를 사용하지 않습니다.",
+          "approved": "저장하고 승인한 옷만 집계되며 중복은 제외됩니다.",
+          "unlock": "유효한 옷 {required}개를 모으면 AI 코디 추천이 열립니다."
+        }
+      },
+      "scans": {
+        "title": "코디 사진 스캔하기",
+        "description": "사진 한 장을 올리고 인식된 옷을 하나씩 확인한 뒤 저장하세요.",
+        "points": {
+          "onePhoto": "인식된 옷이 몇 개든 업로드한 사진 한 장이 스캔 1회입니다.",
+          "weekly": "가입일부터 7일마다 무료 스캔 {weekly}회가 제공되며 남은 횟수는 만료됩니다.",
+          "safe": "스캔이 실패하면 크레딧을 전혀 차감하지 않습니다."
+        }
+      },
+      "suggestions": {
+        "title": "내 옷으로 코디 추천받기",
+        "description": "옷장이 준비되면 AI 스타일리스트가 상황에 맞는 룩을 조합해 드려요.",
+        "points": {
+          "options": "한 번에 최대 두 가지 엄선된 코디안을 받아보세요.",
+          "ownClothes": "모든 추천은 저장한 내 옷만 사용합니다.",
+          "weather": "날씨와 취향에 맞춰 추천됩니다."
+        }
+      },
+      "referrals": {
+        "title": "친구를 초대해 스캔 받기",
+        "description": "개인 링크를 공유하면 친구가 가입하고 첫 스캔을 마쳤을 때 둘 다 보너스 스캔을 받아요.",
+        "points": {
+          "both": "친구가 이메일 인증과 첫 스캔을 완료하면 둘 각각 스캔 1회가 지급됩니다.",
+          "cap": "초대 보상은 달력 기준 월 최대 {limit}회까지 지급됩니다.",
+          "keep": "초대로 얻은 스캔은 주간 무료 분량이 초기화되어도 사라지지 않습니다."
+        }
+      }
+    }
   }
 }

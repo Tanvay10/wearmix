@@ -162,5 +162,7 @@
   "VERIFICATION_TOKEN_EXPIRED": "Dieser Bestätigungslink ist abgelaufen. Fordere einen neuen an.",
   "AI_USAGE_LIMIT_REACHED": "KI-Nutzungslimit erreicht. Lade einen Freund zu Wearmix ein, um mehr KI-Analysen zu erhalten.",
   "INVALID_RESET_TOKEN": "Dieser Link zum Zurücksetzen ist ungültig.",
-  "RESET_TOKEN_EXPIRED": "Dieser Link zum Zurücksetzen ist abgelaufen. Fordere einen neuen an."
+  "RESET_TOKEN_EXPIRED": "Dieser Link zum Zurücksetzen ist abgelaufen. Fordere einen neuen an.",
+  "SCAN_ALLOWANCE_EXHAUSTED": "Deine wöchentlichen Scans sind aufgebraucht. Lade eine Freundin ein, um einen Extra-Scan zu erhalten.",
+  "WARDROBE_TOO_SMALL": "Fast geschafft! Füge mehr Kleidung hinzu, um deinen KI-Stylisten freizuschalten."
 }

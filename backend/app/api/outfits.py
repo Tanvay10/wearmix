@@ -50,6 +50,7 @@ from app.services.outfit_service import (
 )
 from app.services.outfit_preview import ItemsNotFoundError, generate_outfit_preview
 from app.services.product_image_generation import ProductImageError
+from app.services.scan_credits import WARDROBE_MIN_ITEMS, count_valid_wardrobe_items
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -499,6 +500,21 @@ def outfit_to_response(
     )
 
 
+async def _ensure_wardrobe_unlocked(db: DbSession, user: User) -> None:
+    count = await count_valid_wardrobe_items(db, user.id)
+    if count < WARDROBE_MIN_ITEMS:
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "WARDROBE_TOO_SMALL",
+            f"Add {WARDROBE_MIN_ITEMS - count} more wardrobe items to unlock AI outfit suggestions",
+            {
+                "wardrobe_count": count,
+                "required": WARDROBE_MIN_ITEMS,
+                "remaining": WARDROBE_MIN_ITEMS - count,
+            },
+        )
+
+
 @router.post("/suggest", response_model=OutfitResponse)
 async def suggest_outfit(
     request: SuggestRequest,
@@ -506,6 +522,7 @@ async def suggest_outfit(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
     await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
+    await _ensure_wardrobe_unlocked(db, current_user)
     weather_override = request.weather_override.to_weather() if request.weather_override else None
 
     service = RecommendationService(db)
@@ -550,6 +567,7 @@ async def suggest_outfit_options(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> list[OutfitResponse]:
     await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
+    await _ensure_wardrobe_unlocked(db, current_user)
     weather_override = request.weather_override.to_weather() if request.weather_override else None
 
     service = RecommendationService(db)
@@ -564,10 +582,10 @@ async def suggest_outfit_options(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
-            # Three suggestions by default (the prompt asks for exactly 3
+            # Two looks by default (the prompt asks for exactly 2
             # looks; local mode generates them without paid calls).
-            count=3,
-            single_outfit=False,
+            count=1 if request.change_entire_look else 2,
+            single_outfit=bool(request.change_entire_look),
             mood=request.mood,
             destination=request.destination,
             style_preference=request.style_preference,

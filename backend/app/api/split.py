@@ -18,6 +18,12 @@ from app.schemas.item import ItemCreate
 from app.services.ai_service import AIDisabledError, AIService, require_internal_ai
 from app.schemas.item import ItemTags
 from app.services.image_service import ImageService
+from app.services.scan_credits import (
+    ScanAllowanceExhausted,
+    consume_scan_credit,
+    ensure_scan_available,
+    process_referral_scan_reward,
+)
 from app.services.storage_cleanup import discard_or_record
 from app.services.item_service import ItemService
 from app.utils.auth import get_current_user
@@ -96,6 +102,22 @@ def _image_not_found() -> CodedHTTPException:
     return CodedHTTPException(status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found")
 
 
+def _allowance_http_error(exc: ScanAllowanceExhausted) -> CodedHTTPException:
+    return CodedHTTPException(
+        status.HTTP_403_FORBIDDEN,
+        exc.code,
+        str(exc),
+        {"next_free_at": exc.next_free_at.isoformat() if exc.next_free_at else None},
+    )
+
+
+async def _ensure_scan_allowance(db, user: User) -> None:
+    try:
+        await ensure_scan_available(db, user)
+    except ScanAllowanceExhausted as exc:
+        raise _allowance_http_error(exc) from exc
+
+
 @router.post("/{item_id}/detect-garments", response_model=DetectGarmentsResponse)
 async def detect_garments(
     item_id: UUID,
@@ -111,6 +133,7 @@ async def detect_garments(
             raise CodedHTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE, "AI_VISION_DISABLED", "AI vision is disabled"
             ) from e
+    await _ensure_scan_allowance(db, current_user)
     await rate_limit_by_user(current_user.id, "detect-garments", max_requests=10, window_seconds=60)
 
     image_service = ImageService()
@@ -198,6 +221,7 @@ async def start_detect_garments(
             raise CodedHTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE, "AI_VISION_DISABLED", "AI vision is disabled"
             ) from e
+    await _ensure_scan_allowance(db, current_user)
     await rate_limit_by_user(current_user.id, "detect-garments", max_requests=10, window_seconds=60)
     if not ImageService().exists(item.image_path):
         raise _image_not_found()
@@ -367,6 +391,11 @@ async def split_item(
             item.image_review_required = True
             item.processing_kind = ProcessingKind.garment_extraction
             created.append(item)
+        try:
+            await consume_scan_credit(db, current_user.id, reference_id=source.id)
+        except ScanAllowanceExhausted as exc:
+            raise _allowance_http_error(exc) from exc
+        await process_referral_scan_reward(db, current_user)
         await item_service.archive(source, SPLIT_ARCHIVE_REASON)
         await db.commit()
     except Exception:

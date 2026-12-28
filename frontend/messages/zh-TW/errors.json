@@ -162,5 +162,7 @@
   "VERIFICATION_TOKEN_EXPIRED": "此驗證連結已過期。請重新申請。",
   "AI_USAGE_LIMIT_REACHED": "AI 使用次數已達上限。邀請朋友加入 Wearmix 可獲得更多 AI 分析次數。",
   "INVALID_RESET_TOKEN": "此重設連結無效。",
-  "RESET_TOKEN_EXPIRED": "此重設連結已過期。請重新申請。"
+  "RESET_TOKEN_EXPIRED": "此重設連結已過期。請重新申請。",
+  "SCAN_ALLOWANCE_EXHAUSTED": "本週掃描次數已用完。邀請好友可獲得一次額外掃描。",
+  "WARDROBE_TOO_SMALL": "就快完成了！再新增更多衣物即可解鎖 AI 造型師。"
 }

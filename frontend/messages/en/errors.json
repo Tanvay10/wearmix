@@ -162,5 +162,7 @@
   "VERIFICATION_TOKEN_EXPIRED": "This verification link has expired. Request a new one.",
   "AI_USAGE_LIMIT_REACHED": "AI usage limit reached. Invite a friend to Wearmix to get more AI analyses.",
   "INVALID_RESET_TOKEN": "This password reset link is invalid.",
-  "RESET_TOKEN_EXPIRED": "This password reset link has expired. Request a new one."
+  "RESET_TOKEN_EXPIRED": "This password reset link has expired. Request a new one.",
+  "SCAN_ALLOWANCE_EXHAUSTED": "Your weekly scans are used up. Invite a friend to earn an extra scan.",
+  "WARDROBE_TOO_SMALL": "You're almost there! Add more clothes to unlock your AI stylist."
 }

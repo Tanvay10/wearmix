@@ -108,5 +108,129 @@
     "title": "Scan Outfit",
     "description": "Upload a photo of what you're wearing — garments are extracted and saved automatically.",
     "cta": "Scan now"
+  },
+  "scanCredit": {
+    "title": "Outfit scans",
+    "freeAllowance": "Free allowance",
+    "weeklyScans": "Weekly free scans",
+    "weeklyRemaining": "{remaining} of {total} left",
+    "referralCredits": "Referral credits",
+    "nextFreeNow": "Available now",
+    "nextFreeIn": "Available in {hours}h {minutes}m",
+    "resetsSoon": "Your weekly scans reset any moment now.",
+    "resetsInDays": "Next reset in {days}d {hours}h",
+    "resetsInHours": "Next reset in {hours}h {minutes}m",
+    "resetsInMinutes": "Next reset in {minutes}m",
+    "refreshed": "Your weekly scans refreshed — {total} new scans are available.",
+    "noCredits": "Your weekly scans are used up. Invite a friend to earn an extra scan.",
+    "scanNow": "Scan an outfit"
+  },
+  "referral": {
+    "title": "Good style is better shared.",
+    "subtitle": "Invite a friend. Both get a free outfit scan.",
+    "yourLink": "Your referral link",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "share": "Share",
+    "inviteCta": "Invite a friend",
+    "successfulThisMonth": "{count}/{limit} this month",
+    "totalEarned": "{count} scans earned",
+    "pendingCount": "{count} pending",
+    "noReferrals": "No referrals yet. Share your link to get started.",
+    "statusInvited": "Invited",
+    "statusJoined": "Joined",
+    "statusRewarded": "Reward credited"
+  },
+  "growth": {
+    "todayTitle": "Today's outfit suggestion",
+    "todayDesc": "Get a look for today built from clothes you already own.",
+    "todayCta": "Get today's look",
+    "occasionsTitle": "Occasions",
+    "recentlyAdded": "Recently added",
+    "noItemsYet": "Nothing here yet — add your first garment to get started.",
+    "wardrobeProgress": "Wardrobe profile"
+  },
+  "wardrobeProgress": {
+    "title": "Build your wardrobe",
+    "subtitle": "Add 12 items to unlock AI outfit suggestions",
+    "itemsAdded": "{count} / {required} items added",
+    "almostThere": "You're almost there! Add more clothes to unlock your AI stylist.",
+    "remaining": "{count} more items needed",
+    "addClothes": "Add clothes",
+    "scanOutfit": "Scan outfit",
+    "unlocked": "AI outfit suggestions unlocked! Your wardrobe is ready."
+  },
+  "beforeYouBuy": {
+    "badge": "Coming Soon",
+    "heading": "Before You Buy",
+    "heroHeadline": "Love it online? Try it before you buy it.",
+    "heroDescription": "See how clothing could look on you before making a purchase. Wearmix is bringing AI-powered virtual try-on to your shopping experience.",
+    "stepsTitle": "How it will work",
+    "step1Title": "Find an item",
+    "step1Desc": "Upload a clothing product image or a screenshot from an online store.",
+    "step2Title": "Choose your photo",
+    "step2Desc": "Select a personal photo for the virtual try-on.",
+    "step3Title": "AI virtual try-on",
+    "step3Desc": "Preview how the selected item could look on you.",
+    "step4Title": "Save your favourite",
+    "step4Desc": "Add the item to your wishlist and revisit it before purchasing.",
+    "notifyMe": "Notify me when available",
+    "registered": "You're on the list",
+    "registerFailed": "Could not register your interest. Please try again.",
+    "scopeTitle": "Coming in the full release",
+    "scope1": "Product image upload",
+    "scope2": "Personal photo selection",
+    "scope3": "Gemini-powered virtual try-on",
+    "scope4": "Original product versus AI preview comparison",
+    "scope5": "Wishlist and saved items",
+    "scope6": "Original product link retention",
+    "scope7": "Future product discovery and price comparisons"
+  },
+  "tutorial": {
+    "eyebrow": "How Wearmix works",
+    "stepOf": "Step {current} of {total}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Let's go",
+    "steps": {
+      "wardrobe": {
+        "title": "Build your wardrobe",
+        "description": "Add the clothes you already own — manually or by scanning an outfit photo.",
+        "points": {
+          "manual": "Manual additions are unlimited and never use a scan.",
+          "approved": "Only saved, approved items count — duplicates are ignored.",
+          "unlock": "Reach {required} valid items to unlock AI outfit suggestions."
+        }
+      },
+      "scans": {
+        "title": "Scan an outfit photo",
+        "description": "Upload one photo and review each extracted garment before saving it.",
+        "points": {
+          "onePhoto": "One uploaded photo equals one scan, however many garments we find.",
+          "weekly": "Your free allowance is {weekly} scans every 7 days from signup; unused scans expire.",
+          "safe": "A failed scan never consumes a credit."
+        }
+      },
+      "suggestions": {
+        "title": "Get outfits made from your closet",
+        "description": "Once your wardrobe is ready, let the AI stylist put looks together for any occasion.",
+        "points": {
+          "options": "Get up to two curated outfit options at a time.",
+          "ownClothes": "Every suggestion uses only clothes you have saved.",
+          "weather": "Tailored to the weather and your style preferences."
+        }
+      },
+      "referrals": {
+        "title": "Invite friends, earn extra scans",
+        "description": "Share your personal link — when a friend joins and completes their first scan, you both get a bonus scan.",
+        "points": {
+          "both": "You both receive one extra scan after your friend verifies their email and scans an outfit.",
+          "cap": "Earn up to {limit} inviter rewards per calendar month.",
+          "keep": "Referral scans never expire, even when your weekly allowance resets."
+        }
+      }
+    }
   }
 }

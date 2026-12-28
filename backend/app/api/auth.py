@@ -35,6 +35,7 @@ from app.services.ai_quota import (
     get_or_create_referral_code,
     quota_status,
 )
+from app.services.scan_credits import referral_stats
 from app.services.beta import consume_invitation_for_new_user
 from app.services.email_verification import (
     issue_verification_token,
@@ -210,6 +211,7 @@ async def get_referral_status(
 ) -> dict:
     code = await get_or_create_referral_code(db, current_user)
     status = await quota_status(db, current_user)
+    scan_stats = await referral_stats(db, current_user)
     return {
         "code": code,
         "link": settings.app_link(f"/signup?ref={code}"),
@@ -218,6 +220,11 @@ async def get_referral_status(
         "ai_uses_allowance": status.allowance,
         "ai_uses_remaining": status.remaining,
         "unlimited": status.unlimited,
+        "successful_this_month": scan_stats["successful_this_month"],
+        "monthly_limit": scan_stats["monthly_limit"],
+        "total_scans_earned": scan_stats["total_scans_earned"],
+        "referral_balance": scan_stats["referral_balance"],
+        "history": scan_stats["history"],
     }
 
 

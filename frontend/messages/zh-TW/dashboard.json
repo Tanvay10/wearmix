@@ -108,5 +108,129 @@
     "title": "掃描穿搭",
     "description": "上傳你穿著的照片 — 衣物將自動擷取並儲存。",
     "cta": "立即掃描"
+  },
+  "scanCredit": {
+    "title": "穿搭掃描",
+    "freeAllowance": "免費額度",
+    "referralCredits": "推薦額度",
+    "nextFreeNow": "現在可用",
+    "nextFreeIn": "{hours} 小時 {minutes} 分鐘後可用",
+    "noCredits": "本週的掃描次数已用完。邀請好友即可獲得額外掃描。",
+    "scanNow": "掃描穿搭",
+    "weeklyScans": "每週免費掃描",
+    "weeklyRemaining": "剩餘 {remaining} / {total} 次",
+    "resetsSoon": "每週掃描即將重置。",
+    "resetsInDays": "下次重置：{days} 天 {hours} 小時後",
+    "resetsInHours": "下次重置：{hours} 小時 {minutes} 分鐘後",
+    "resetsInMinutes": "下次重置：{minutes} 分鐘後",
+    "refreshed": "每週掃描已刷新——{total} 次新掃描可用。"
+  },
+  "referral": {
+    "title": "好品味，值得分享。",
+    "subtitle": "邀請朋友，雙方各得一次免費穿搭掃描。",
+    "yourLink": "我的推薦連結",
+    "copyLink": "複製連結",
+    "copied": "已複製",
+    "copyFailed": "複製失敗",
+    "share": "分享",
+    "successfulThisMonth": "本月 {count}/{limit}",
+    "totalEarned": "已賺取 {count} 次掃描",
+    "noReferrals": "尚無推薦。分享您的連結開始吧。",
+    "statusInvited": "已邀請",
+    "statusJoined": "已加入",
+    "statusRewarded": "獎勵已發放",
+    "inviteCta": "邀請好友",
+    "pendingCount": "{count} 人待加入"
+  },
+  "growth": {
+    "todayTitle": "今日穿搭建議",
+    "todayDesc": "用您已有的衣服搭配今日造型。",
+    "todayCta": "查看今日搭配",
+    "occasionsTitle": "場合",
+    "recentlyAdded": "最近新增",
+    "noItemsYet": "尚無內容 — 新增您的第一件衣服開始吧。",
+    "wardrobeProgress": "衣櫥完善度"
+  },
+  "beforeYouBuy": {
+    "badge": "即將推出",
+    "heading": "購買前試穿",
+    "heroHeadline": "線上看中了？買之前先試一試。",
+    "heroDescription": "在購買前查看衣服穿在自己身上的樣子。Wearmix 將 AI 虛擬試穿帶入購物體驗。",
+    "stepsTitle": "使用方式",
+    "step1Title": "找到商品",
+    "step1Desc": "上傳服裝商品圖片或線上商店截圖。",
+    "step2Title": "選擇照片",
+    "step2Desc": "選擇一張個人照片用於虛擬試穿。",
+    "step3Title": "AI 虛擬試穿",
+    "step3Desc": "預覽所選商品穿在自己身上的效果。",
+    "step4Title": "儲存收藏",
+    "step4Desc": "將商品加入心願單，購買前再看。",
+    "notifyMe": "上線時通知我",
+    "registered": "已加入名單",
+    "registerFailed": "登記失敗。請重試。",
+    "scopeTitle": "正式版功能",
+    "scope1": "商品圖片上傳",
+    "scope2": "選擇個人照片",
+    "scope3": "Gemini 虛擬試穿",
+    "scope4": "原商品與 AI 預覽對比",
+    "scope5": "心願單與收藏",
+    "scope6": "保留原始商品連結",
+    "scope7": "商品探索與比價（未來）"
+  },
+  "wardrobeProgress": {
+    "title": "打造你的衣櫥",
+    "subtitle": "添加 12 件單品，解鎖 AI 穿搭建議",
+    "itemsAdded": "已添加 {count} / {required} 件",
+    "almostThere": "快完成了！再添加一些衣物，解鎖你的 AI 造型師。",
+    "remaining": "還需添加 {count} 件",
+    "addClothes": "添加衣物",
+    "scanOutfit": "掃描穿搭",
+    "unlocked": "AI 穿搭建議已解鎖！你的衣櫥已準備就緒。"
+  },
+  "tutorial": {
+    "eyebrow": "Wearmix 使用指南",
+    "stepOf": "第 {current} 步，共 {total} 步",
+    "skip": "略過",
+    "back": "上一步",
+    "next": "下一步",
+    "finish": "開始使用",
+    "steps": {
+      "wardrobe": {
+        "title": "建立你的衣櫥",
+        "description": "手動新增已有衣物，或掃描穿搭照片來登錄。",
+        "points": {
+          "manual": "手動新增次數不限，且不會消耗掃描次數。",
+          "approved": "僅保存並確認的衣物計入，重複圖片不會重複計算。",
+          "unlock": "集滿 {required} 件有效衣物即可解鎖 AI 穿搭建議。"
+        }
+      },
+      "scans": {
+        "title": "掃描一張穿搭照片",
+        "description": "上傳一張照片，逐一確認辨識出的衣物後再儲存。",
+        "points": {
+          "onePhoto": "無論辨識出多少件衣物，上傳一張照片只算一次掃描。",
+          "weekly": "自註冊起每 7 天獲得 {weekly} 次免費掃描，未使用次數會過期。",
+          "safe": "掃描失敗不扣除任何額度。"
+        }
+      },
+      "suggestions": {
+        "title": "用衣櫥裡的衣服搭配造型",
+        "description": "衣櫥準備好後，AI 造型師會依場合為你組合穿搭。",
+        "points": {
+          "options": "每次最多提供兩套精選穿搭方案。",
+          "ownClothes": "所有建議僅使用你已儲存的衣物。",
+          "weather": "結合天氣與你的風格偏好量身推薦。"
+        }
+      },
+      "referrals": {
+        "title": "邀請好友，賺取額外掃描",
+        "description": "分享專屬連結，好友註冊並完成首次掃描後，雙方都會獲得一次額外掃描。",
+        "points": {
+          "both": "好友完成電子郵件驗證與首次穿搭掃描後，你們各得一次額外掃描。",
+          "cap": "每個自然月最多獲得 {limit} 次邀請獎勵。",
+          "keep": "邀請獲得的掃描永不過期，即使每週免費額度重置也不會消失。"
+        }
+      }
+    }
   }
 }

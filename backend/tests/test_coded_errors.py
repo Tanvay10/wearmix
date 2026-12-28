@@ -191,6 +191,11 @@ async def _item_without_image(db_session, user, **overrides) -> ClothingItem:
     return item
 
 
+async def _seed_valid_items(db_session, user, count=12):
+    for _ in range(count):
+        await _item_without_image(db_session, user)
+
+
 class TestItemServiceErrors:
     def test_pixel_limit_carries_megapixels_and_limit(self):
         error = ImageTooLargeError(600_000, 100_000)
@@ -484,7 +489,8 @@ class TestOutfitEndpointErrors:
         assert response.json()["error_code"] == "STUDIO_UNAVAILABLE"
 
     @pytest.mark.asyncio
-    async def test_suggest_without_enough_items_is_coded(self, client: AsyncClient, auth_headers):
+    async def test_suggest_without_enough_items_is_coded(self, client: AsyncClient, auth_headers, db_session, test_user):
+        await _seed_valid_items(db_session, test_user)
         with patch.object(
             RecommendationService,
             "generate_recommendation",
@@ -500,8 +506,9 @@ class TestOutfitEndpointErrors:
 
     @pytest.mark.asyncio
     async def test_suggest_with_unset_location_keeps_the_service_code(
-        self, client: AsyncClient, auth_headers
+        self, client: AsyncClient, auth_headers, db_session, test_user
     ):
+        await _seed_valid_items(db_session, test_user)
         with patch.object(
             RecommendationService,
             "generate_recommendation",
@@ -515,7 +522,8 @@ class TestOutfitEndpointErrors:
         assert response.json()["error_code"] == "LOCATION_NOT_SET"
 
     @pytest.mark.asyncio
-    async def test_suggest_with_a_failing_ai_is_coded(self, client: AsyncClient, auth_headers):
+    async def test_suggest_with_a_failing_ai_is_coded(self, client: AsyncClient, auth_headers, db_session, test_user):
+        await _seed_valid_items(db_session, test_user)
         with patch.object(
             RecommendationService,
             "generate_recommendation",
@@ -530,8 +538,9 @@ class TestOutfitEndpointErrors:
 
     @pytest.mark.asyncio
     async def test_plain_value_error_falls_back_to_invalid_input(
-        self, client: AsyncClient, auth_headers
+        self, client: AsyncClient, auth_headers, db_session, test_user
     ):
+        await _seed_valid_items(db_session, test_user)
         with patch.object(
             RecommendationService,
             "generate_recommendation",

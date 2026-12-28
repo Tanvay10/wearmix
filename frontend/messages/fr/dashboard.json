@@ -108,5 +108,129 @@
     "title": "Scanner une tenue",
     "description": "Téléchargez une photo de ce que vous portez — les vêtements sont extraits et enregistrés automatiquement.",
     "cta": "Scanner"
+  },
+  "scanCredit": {
+    "title": "Scans de tenue",
+    "freeAllowance": "Quota gratuit",
+    "referralCredits": "Crédits de parrainage",
+    "nextFreeNow": "Disponible maintenant",
+    "nextFreeIn": "Disponible dans {hours} h {minutes} min",
+    "noCredits": "Vos scans hebdomadaires sont épuisés. Invitez un ami pour gagner un scan supplémentaire.",
+    "scanNow": "Scanner une tenue",
+    "weeklyScans": "Scans gratuits hebdomadaires",
+    "weeklyRemaining": "{remaining} sur {total} restants",
+    "resetsSoon": "Vos scans hebdomadaires seront bientôt réinitialisés.",
+    "resetsInDays": "Réinitialisation dans {days} j {hours} h",
+    "resetsInHours": "Réinitialisation dans {hours} h {minutes} min",
+    "resetsInMinutes": "Réinitialisation dans {minutes} min",
+    "refreshed": "Vos scans hebdomadaires ont été réactualisés — {total} nouveaux scans sont disponibles."
+  },
+  "referral": {
+    "title": "Le style se partage mieux.",
+    "subtitle": "Invitez un ami. Vous recevez tous deux un scan de tenue gratuit.",
+    "yourLink": "Votre lien de parrainage",
+    "copyLink": "Copier le lien",
+    "copied": "Copié",
+    "copyFailed": "Échec de la copie",
+    "share": "Partager",
+    "successfulThisMonth": "{count}/{limit} ce mois-ci",
+    "totalEarned": "{count} scans gagnés",
+    "noReferrals": "Aucun parrainage pour le moment. Partagez votre lien pour commencer.",
+    "statusInvited": "Invité",
+    "statusJoined": "Inscrit",
+    "statusRewarded": "Récompense créditée",
+    "inviteCta": "Inviter un ami",
+    "pendingCount": "{count} en attente"
+  },
+  "growth": {
+    "todayTitle": "Suggestion de tenue du jour",
+    "todayDesc": "Un look pour aujourd’hui, à partir de vêtements que vous possédez déjà.",
+    "todayCta": "Voir le look du jour",
+    "occasionsTitle": "Occasions",
+    "recentlyAdded": "Ajoutés récemment",
+    "noItemsYet": "Rien ici pour le moment — ajoutez votre premier vêtement.",
+    "wardrobeProgress": "Profil de garde-robe"
+  },
+  "beforeYouBuy": {
+    "badge": "Bientôt disponible",
+    "heading": "Avant d’acheter",
+    "heroHeadline": "Coup de cœur en ligne ? Essayez-le avant d’acheter.",
+    "heroDescription": "Voyez comment un vêtement pourrait vous aller avant de l’acheter. Wearmix apporte l’essayage virtuel par IA à votre shopping.",
+    "stepsTitle": "Comment ça marchera",
+    "step1Title": "Trouvez un article",
+    "step1Desc": "Importez une image produit ou une capture d’écran d’une boutique en ligne.",
+    "step2Title": "Choisissez votre photo",
+    "step2Desc": "Sélectionnez une photo personnelle pour l’essayage virtuel.",
+    "step3Title": "Essayage virtuel IA",
+    "step3Desc": "Prévisualisez l’article sur vous.",
+    "step4Title": "Enregistrez votre favori",
+    "step4Desc": "Ajoutez l’article à votre liste de souhaits et revoyez-le avant l’achat.",
+    "notifyMe": "Me prévenir quand disponible",
+    "registered": "Vous êtes sur la liste",
+    "registerFailed": "Impossible d'enregistrer votre intérêt. Veuillez réessayer.",
+    "scopeTitle": "Dans la version complète",
+    "scope1": "Import d’image produit",
+    "scope2": "Sélection de votre photo",
+    "scope3": "Essayage virtuel Gemini",
+    "scope4": "Comparaison produit original vs aperçu IA",
+    "scope5": "Liste de souhaits et favoris",
+    "scope6": "Conservation du lien produit",
+    "scope7": "Découverte de produits et comparaison de prix (à venir)"
+  },
+  "wardrobeProgress": {
+    "title": "Construisez votre garde-robe",
+    "subtitle": "Ajoutez 12 articles pour débloquer les suggestions de tenues IA",
+    "itemsAdded": "{count} / {required} articles ajoutés",
+    "almostThere": "Vous y êtes presque ! Ajoutez plus de vêtements pour débloquer votre styliste IA.",
+    "remaining": "Encore {count} articles nécessaires",
+    "addClothes": "Ajouter des vêtements",
+    "scanOutfit": "Scanner une tenue",
+    "unlocked": "Suggestions de tenues IA débloquées ! Votre garde-robe est prête."
+  },
+  "tutorial": {
+    "eyebrow": "Comment fonctionne Wearmix",
+    "stepOf": "Étape {current} sur {total}",
+    "skip": "Passer",
+    "back": "Retour",
+    "next": "Suivant",
+    "finish": "C’est parti",
+    "steps": {
+      "wardrobe": {
+        "title": "Construisez votre garde-robe",
+        "description": "Ajoutez les vêtements que vous possédez déjà, manuellement ou en scannant une photo de tenue.",
+        "points": {
+          "manual": "Les ajouts manuels sont illimités et ne consomment aucun scan.",
+          "approved": "Seuls les articles enregistrés et validés comptent — les doublons sont ignorés.",
+          "unlock": "Atteignez {required} articles valides pour débloquer les suggestions IA."
+        }
+      },
+      "scans": {
+        "title": "Scannez une photo de tenue",
+        "description": "Téléversez une photo et vérifiez chaque vêtement détecté avant de l’enregistrer.",
+        "points": {
+          "onePhoto": "Une photo téléversée équivaut à un scan, quel que soit le nombre de vêtements détectés.",
+          "weekly": "Votre allowance gratuite est de {weekly} scans tous les 7 jours dès l’inscription ; les scans non utilisés expirent.",
+          "safe": "Un scan échoué ne consomme aucun crédit."
+        }
+      },
+      "suggestions": {
+        "title": "Des tenues faites avec votre dressing",
+        "description": "Une fois votre garde-robe prête, le styliste IA compose des looks pour chaque occasion.",
+        "points": {
+          "options": "Obtenez jusqu’à deux options de tenue sélectionnées à la fois.",
+          "ownClothes": "Chaque suggestion utilise uniquement vos vêtements enregistrés.",
+          "weather": "Adaptées à la météo et à vos préférences de style."
+        }
+      },
+      "referrals": {
+        "title": "Invitez des amis, gagnez des scans",
+        "description": "Partagez votre lien personnel — lorsqu’un ami s’inscrit et termine son premier scan, vous recevez tous les deux un scan bonus.",
+        "points": {
+          "both": "Vous recevez chacun un scan supplémentaire après la vérification de l’e-mail et le premier scan de votre ami.",
+          "cap": "Gagnez jusqu’à {limit} récompenses de parrainage par mois calendaire.",
+          "keep": "Les scans de parrainage n’expirent jamais, même au renouvellement de votre allowance hebdomadaire."
+        }
+      }
+    }
   }
 }

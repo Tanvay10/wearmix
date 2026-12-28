@@ -18,6 +18,7 @@ from app.models.item_embedding import ItemEmbedding
 from app.models.cloudinary_asset import CloudinaryAsset
 from app.models.storage_cleanup import StorageCleanupJob
 from app.models.product_photo import ProductImageGeneration
+from app.models.scan_credit import FeatureInterest, ScanCreditLedger
 from app.models.outfit_preview import OutfitPreviewGeneration
 from app.models.outfit_scan import OutfitScan
 from app.models.beta import BetaCapacity, BetaFeedback, BetaInvitation, BetaUsageEvent
@@ -61,4 +62,6 @@ __all__ = [
     "PasswordResetToken",
     "ProductImageGeneration",
     "OutfitPreviewGeneration",
+    "ScanCreditLedger",
+    "FeatureInterest",
 ]

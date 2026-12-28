@@ -27,6 +27,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
+    _ensure_role_diversity,
     get_season,
     rain_likely,
     rank_by_fit,
@@ -377,18 +378,12 @@ class RecommendationService:
             if item.formality:
                 parts.append(item.formality)
 
-            if item.style:
-                parts.append(f"style: {', '.join(item.style)}")
-
-            if item.season:
-                parts.append(f"season: {', '.join(item.season)}")
-
             fit = item.tags.get("fit") if item.tags else None
             if fit:
                 parts.append(f"{fit} fit")
 
             if item.name:
-                parts.insert(0, f'"{item.name}"')
+                parts.insert(0, f'"{item.name[:30]}"')
 
             # Recency annotation
             if item.last_worn_at:
@@ -401,7 +396,7 @@ class RecommendationService:
             # Pair annotation
             partners = good_pairs.get(item.id, [])
             if partners:
-                pair_nums = sorted([id_to_number[p] for p in partners if p in id_to_number])[:3]
+                pair_nums = sorted([id_to_number[p] for p in partners if p in id_to_number])[:2]
                 if pair_nums:
                     refs = ", ".join(f"[{n}]" for n in pair_nums)
                     parts.append(f"{PAIRS_WELL_WITH} {refs}")
@@ -1029,7 +1024,12 @@ class RecommendationService:
 
         # Format enriched prompt
         ai_service = AIService(endpoints=ai_endpoints, user_id=user.id)
-        items_text, number_map = self._format_items_for_prompt(scored, good_pairs, user_today)
+        # Send the AI a compact shortlist (16) with essential-role diversity
+        # preserved; the full scored list stays available for local filling.
+        prompt_items = _ensure_role_diversity(
+            scored, 16, mandatory_item_ids=set(include_items) if include_items else None
+        )[:16]
+        items_text, number_map = self._format_items_for_prompt(prompt_items, good_pairs, user_today)
         mandatory_items_section = self._format_mandatory_items_section(include_items, number_map)
 
         worn_combinations = await self._get_recently_worn_outfit_combinations(user, days=7)
@@ -1066,7 +1066,7 @@ class RecommendationService:
         # A one-look request should not pay for three generated options.
         if single_outfit:
             prompt = re.sub(
-                r"Respond with valid JSON containing exactly 3.*$",
+                r"Respond with valid JSON containing exactly \d+.*$",
                 SINGLE_OUTFIT_FORMAT,
                 prompt,
                 flags=re.DOTALL,
@@ -1092,7 +1092,7 @@ class RecommendationService:
 
         try:
             result = await ai_service.generate_text(
-                prompt, return_metadata=True, max_tokens=800
+                prompt, return_metadata=True, max_tokens=550
             )
             logger.info(
                 f"AI recommendation generated (model: {result.model}, endpoint: {result.endpoint})"

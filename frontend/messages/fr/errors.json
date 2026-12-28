@@ -162,5 +162,7 @@
   "VERIFICATION_TOKEN_EXPIRED": "Ce lien de vérification a expiré. Demandez-en un nouveau.",
   "AI_USAGE_LIMIT_REACHED": "Limite d'utilisation de l'IA atteinte. Invitez un ami à Wearmix pour obtenir plus d'analyses IA.",
   "INVALID_RESET_TOKEN": "Ce lien de réinitialisation est invalide.",
-  "RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau."
+  "RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau.",
+  "SCAN_ALLOWANCE_EXHAUSTED": "Vos scans hebdomadaires sont épuisés. Invitez un ami pour gagner un scan supplémentaire.",
+  "WARDROBE_TOO_SMALL": "Vous y êtes presque ! Ajoutez plus de vêtements pour débloquer votre styliste IA."
 }

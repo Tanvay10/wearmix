@@ -23,6 +23,7 @@ from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit_scan import OutfitScan
 from app.models.user import User
 from app.services.image_service import ImageService
+from app.services.scan_credits import ScanAllowanceExhausted, ensure_scan_available
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.schemas.item import ItemResponse
@@ -191,6 +192,15 @@ async def analyze_outfit(
             "AI_VISION_DISABLED",
             "AI vision is disabled",
         )
+    try:
+        await ensure_scan_available(db, current_user)
+    except ScanAllowanceExhausted as exc:
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            exc.code,
+            str(exc),
+            {"next_free_at": exc.next_free_at.isoformat() if exc.next_free_at else None},
+        ) from exc
     source_item, scan = await _create_scan_source(db, current_user, file)
 
     from app.workers.settings import get_redis_settings as _redis_settings

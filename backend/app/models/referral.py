@@ -28,6 +28,12 @@ class Referral(Base):
         nullable=False,
         unique=True,
     )
+    # Scan-referral reward lifecycle (separate from the AI-use credit granted
+    # on verification above): set once the referred user's first successful
+    # scan has been processed. inviter_reward_granted is False only when the
+    # 7-per-month IST cap had already been reached for the inviter.
+    scan_reward_processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    inviter_reward_granted: Mapped[bool | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

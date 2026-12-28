@@ -108,5 +108,129 @@
     "title": "Outfit scannen",
     "description": "Lade ein Foto von dem hoch, was du trägst — Kleidungsstücke werden automatisch extrahiert und gespeichert.",
     "cta": "Jetzt scannen"
+  },
+  "scanCredit": {
+    "title": "Outfit-Scans",
+    "freeAllowance": "Kostenloses Kontingent",
+    "referralCredits": "Empfehlungsguthaben",
+    "nextFreeNow": "Jetzt verfügbar",
+    "nextFreeIn": "Verfügbar in {hours} Std. {minutes} Min.",
+    "noCredits": "Deine wöchentlichen Scans sind aufgebraucht. Lade eine*n Freund*in ein, um einen extra Scan zu erhalten.",
+    "scanNow": "Outfit scannen",
+    "weeklyScans": "Wöchentliche Gratis-Scans",
+    "weeklyRemaining": "{remaining} von {total} übrig",
+    "resetsSoon": "Deine wöchentlichen Scans werden jeden Moment zurückgesetzt.",
+    "resetsInDays": "Nächstes Reset in {days} T. {hours} Std.",
+    "resetsInHours": "Nächstes Reset in {hours} Std. {minutes} Min.",
+    "resetsInMinutes": "Nächstes Reset in {minutes} Min.",
+    "refreshed": "Deine wöchentlichen Scans wurden aufgefrischt — {total} neue Scans stehen bereit."
+  },
+  "referral": {
+    "title": "Guter Stil wird besser geteilt.",
+    "subtitle": "Lade einen Freund ein. Ihr bekommt beide einen kostenlosen Outfit-Scan.",
+    "yourLink": "Dein Empfehlungslink",
+    "copyLink": "Link kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "share": "Teilen",
+    "successfulThisMonth": "{count}/{limit} diesen Monat",
+    "totalEarned": "{count} Scans verdient",
+    "noReferrals": "Noch keine Empfehlungen. Teile deinen Link, um zu starten.",
+    "statusInvited": "Eingeladen",
+    "statusJoined": "Beigetreten",
+    "statusRewarded": "Belohnung gutgeschrieben",
+    "inviteCta": "Freund*in einladen",
+    "pendingCount": "{count} ausstehend"
+  },
+  "growth": {
+    "todayTitle": "Heutige Outfit-Empfehlung",
+    "todayDesc": "Ein Look für heute, aus Kleidern, die du schon besitzt.",
+    "todayCta": "Heutigen Look ansehen",
+    "occasionsTitle": "Anlässe",
+    "recentlyAdded": "Zuletzt hinzugefügt",
+    "noItemsYet": "Noch nichts hier — füge dein erstes Kleidungsstück hinzu.",
+    "wardrobeProgress": "Garderobenprofil"
+  },
+  "beforeYouBuy": {
+    "badge": "Demnächst",
+    "heading": "Vor dem Kauf",
+    "heroHeadline": "Online gefunden? Probiere es vor dem Kauf an.",
+    "heroDescription": "Sieh, wie Kleidung an dir aussehen könnte, bevor du kaufst. Wearmix bringt KI-gestützte virtuelle Anprobe ins Shopping-Erlebnis.",
+    "stepsTitle": "So wird es funktionieren",
+    "step1Title": "Artikel finden",
+    "step1Desc": "Lade ein Produktbild oder einen Screenshot aus einem Onlineshop hoch.",
+    "step2Title": "Wähle dein Foto",
+    "step2Desc": "Wähle ein persönliches Foto für die virtuelle Anprobe.",
+    "step3Title": "KI-Virtual-Try-On",
+    "step3Desc": "Vorschau, wie der Artikel an dir aussehen könnte.",
+    "step4Title": "Favorit speichern",
+    "step4Desc": "Füge den Artikel zur Wunschliste hinzu und sieh ihn vor dem Kauf wieder an.",
+    "notifyMe": "Benachrichtigen, wenn verfügbar",
+    "registered": "Du bist auf der Liste",
+    "registerFailed": "Interesse konnte nicht registriert werden. Bitte erneut versuchen.",
+    "scopeTitle": "Kommt in der Vollversion",
+    "scope1": "Produktbild-Upload",
+    "scope2": "Auswahl des eigenen Fotos",
+    "scope3": "Gemini-gestützte virtuelle Anprobe",
+    "scope4": "Vergleich Originalprodukt vs. KI-Vorschau",
+    "scope5": "Wunschliste und gespeicherte Artikel",
+    "scope6": "Original-Produktlink speichern",
+    "scope7": "Produktentdeckung und Preisvergleich (zukünftig)"
+  },
+  "wardrobeProgress": {
+    "title": "Baue deinen Kleiderschrank auf",
+    "subtitle": "Füge 12 Teile hinzu, um KI-Outfit-Vorschläge freizuschalten",
+    "itemsAdded": "{count} / {required} Teile hinzugefügt",
+    "almostThere": "Du bist fast da! Füge mehr Kleidung hinzu, um deinen KI-Stylisten freizuschalten.",
+    "remaining": "Noch {count} Teile benötigt",
+    "addClothes": "Kleidung hinzufügen",
+    "scanOutfit": "Outfit scannen",
+    "unlocked": "KI-Outfit-Vorschläge freigeschaltet! Dein Kleiderschrank ist bereit."
+  },
+  "tutorial": {
+    "eyebrow": "So funktioniert Wearmix",
+    "stepOf": "Schritt {current} von {total}",
+    "skip": "Überspringen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "finish": "Los geht’s",
+    "steps": {
+      "wardrobe": {
+        "title": "Baue deinen Kleiderschrank auf",
+        "description": "Füge deine vorhandene Kleidung manuell hinzu oder scanne ein Outfit-Foto.",
+        "points": {
+          "manual": "Manuelle Einträge sind unbegrenzt und verbrauchen keinen Scan.",
+          "approved": "Nur gespeicherte, bestätigte Teile zählen — Duplikate werden ignoriert.",
+          "unlock": "Erreiche {required} gültige Teile, um KI-Outfit-Vorschläge freizuschalten."
+        }
+      },
+      "scans": {
+        "title": "Scanne ein Outfit-Foto",
+        "description": "Lade ein Foto hoch und prüfe jedes erkannte Kleidungsstück, bevor du es speicherst.",
+        "points": {
+          "onePhoto": "Ein hochgeladenes Foto entspricht einem Scan, unabhängig von der Anzahl der erkannten Teile.",
+          "weekly": "Dein kostenloses Kontingent sind {weekly} Scans alle 7 Tage ab Registrierung; ungenutzte Scans verfallen.",
+          "safe": "Ein fehlgeschlagener Scan verbraucht kein Guthaben."
+        }
+      },
+      "suggestions": {
+        "title": "Outfits aus deinem Kleiderschrank",
+        "description": "Sobald dein Kleiderschrank bereit ist, stellt der KI-Stylist Looks für jeden Anlass zusammen.",
+        "points": {
+          "options": "Erhalte bis zu zwei kuratierte Outfit-Optionen gleichzeitig.",
+          "ownClothes": "Jeder Vorschlag verwendet ausschließlich deine gespeicherten Kleidungsstücke.",
+          "weather": "Angepasst an Wetter und deine Stilvorlieben."
+        }
+      },
+      "referrals": {
+        "title": "Freunde einladen, Extra-Scans verdienen",
+        "description": "Teile deinen persönlichen Link — wenn ein Freund beitritt und seinen ersten Scan abschließt, erhalten beide einen Bonus-Scan.",
+        "points": {
+          "both": "Ihr erhaltet beide einen zusätzlichen Scan, sobald dein Freund die E-Mail bestätigt und ein Outfit scannt.",
+          "cap": "Verdiene bis zu {limit} Einlade-Prämien pro Kalendermonat.",
+          "keep": "Empfohlene Scans verfallen nicht, auch wenn dein Wochenkontingent zurückgesetzt wird."
+        }
+      }
+    }
   }
 }

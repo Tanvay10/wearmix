@@ -10,6 +10,7 @@ from arq import Retry
 from httpx import AsyncClient
 
 from app.config import Settings
+from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import (
     AIDisabledError,
     AIService,
@@ -344,7 +345,17 @@ async def test_worker_startup_skips_ai_when_disabled(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_suggest_returns_503_when_text_disabled(client, auth_headers, monkeypatch):
+async def _seed_valid_items(db_session, user_id, count=12):
+    for _ in range(count):
+        db_session.add(
+            ClothingItem(user_id=user_id, type="shirt", image_path="x.jpg", status=ItemStatus.ready)
+        )
+    await db_session.commit()
+
+
+async def test_suggest_returns_503_when_text_disabled(client, test_user, auth_headers, monkeypatch, db_session):
+    await _seed_valid_items(db_session, test_user.id)
+
     async def _raise(self, *args, **kwargs):
         raise AIDisabledError("text disabled")
 

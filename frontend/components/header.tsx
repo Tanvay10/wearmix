@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Moon, Sun, LogOut } from 'lucide-react';
+import { Moon, Sun, LogOut, HelpCircle } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { signOut } from 'next-auth/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/hooks/use-auth';
 import { useTranslations } from 'next-intl';
 import { BrandLogo } from '@/components/brand-logo';
 import { LocaleSwitcher } from '@/components/locale-switcher';
+import { useTutorial } from '@/components/how-it-works-modal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ import {
 export function Header() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { open: openTutorial } = useTutorial();
   const t = useTranslations('nav');
 
   const toggleTheme = () => {
@@ -51,6 +53,16 @@ export function Header() {
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1" />
         <div className="flex items-center gap-x-1 sm:gap-x-3 lg:gap-x-6">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={openTutorial}
+            aria-label={t('howItWorks')}
+            title={t('howItWorks')}
+          >
+            <HelpCircle className="h-5 w-5" />
+          </Button>
+
           <Button
             variant="ghost"
             size="icon"

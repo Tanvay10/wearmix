@@ -108,5 +108,129 @@
     "title": "Scansiona outfit",
     "description": "Carica una foto di ciò che indossi — i capi vengono estratti e salvati automaticamente.",
     "cta": "Scansiona ora"
+  },
+  "scanCredit": {
+    "title": "Scansioni outfit",
+    "freeAllowance": "Quota gratuita",
+    "referralCredits": "Crediti referral",
+    "nextFreeNow": "Disponibile ora",
+    "nextFreeIn": "Disponibile tra {hours} h {minutes} min",
+    "noCredits": "Le tue scansioni settimanali sono esaurite. Invita un amico per guadagnare una scansione extra.",
+    "scanNow": "Scansiona un outfit",
+    "weeklyScans": "Scansioni gratuite settimanali",
+    "weeklyRemaining": "{remaining} di {total} rimaste",
+    "resetsSoon": "Le tue scansioni settimanali verranno ripristinate a breve.",
+    "resetsInDays": "Ripristino tra {days} g {hours} h",
+    "resetsInHours": "Ripristino tra {hours} h {minutes} min",
+    "resetsInMinutes": "Ripristino tra {minutes} min",
+    "refreshed": "Le tue scansioni settimanali sono state aggiornate — {total} nuove scansioni sono disponibili."
+  },
+  "referral": {
+    "title": "Lo stile si condivide meglio.",
+    "subtitle": "Invita un amico. Riceverete entrambi una scansione outfit gratuita.",
+    "yourLink": "Il tuo link di invito",
+    "copyLink": "Copia link",
+    "copied": "Copiato",
+    "copyFailed": "Copia non riuscita",
+    "share": "Condividi",
+    "successfulThisMonth": "{count}/{limit} questo mese",
+    "totalEarned": "{count} scansioni guadagnate",
+    "noReferrals": "Nessun invito ancora. Condividi il tuo link per iniziare.",
+    "statusInvited": "Invitato",
+    "statusJoined": "Iscritto",
+    "statusRewarded": "Premio accreditato",
+    "inviteCta": "Invita un amico",
+    "pendingCount": "{count} in attesa"
+  },
+  "growth": {
+    "todayTitle": "Outfit suggerito di oggi",
+    "todayDesc": "Un look per oggi creato dai vestiti che hai già.",
+    "todayCta": "Vedi il look di oggi",
+    "occasionsTitle": "Occasioni",
+    "recentlyAdded": "Aggiunti di recente",
+    "noItemsYet": "Niente qui — aggiungi il tuo primo capo per iniziare.",
+    "wardrobeProgress": "Profilo guardaroba"
+  },
+  "beforeYouBuy": {
+    "badge": "In arrivo",
+    "heading": "Prima di acquistare",
+    "heroHeadline": "Ti piace online? Provalo prima di acquistarlo.",
+    "heroDescription": "Vedi come un capo potrebbe starti prima di acquistarlo. Wearmix porta la prova virtuale AI nel tuo shopping.",
+    "stepsTitle": "Come funzionerà",
+    "step1Title": "Trova un capo",
+    "step1Desc": "Carica un’immagine del prodotto o uno screenshot da uno store online.",
+    "step2Title": "Scegli la tua foto",
+    "step2Desc": "Seleziona una foto personale per la prova virtuale.",
+    "step3Title": "Prova virtuale AI",
+    "step3Desc": "Anteprima di come il capo potrebbe starti.",
+    "step4Title": "Salva il preferito",
+    "step4Desc": "Aggiungi l’articolo alla wishlist e rivedilo prima dell’acquisto.",
+    "notifyMe": "Avvisami quando disponibile",
+    "registered": "Sei in lista",
+    "registerFailed": "Impossibile registrare il tuo interesse. Riprova.",
+    "scopeTitle": "Nella versione completa",
+    "scope1": "Caricamento immagine prodotto",
+    "scope2": "Selezione foto personale",
+    "scope3": "Prova virtuale Gemini",
+    "scope4": "Confronto prodotto originale vs anteprima AI",
+    "scope5": "Wishlist e preferiti",
+    "scope6": "Link prodotto originale conservato",
+    "scope7": "Scoperta prodotti e confronto prezzi (futuro)"
+  },
+  "wardrobeProgress": {
+    "title": "Costruisci il tuo guardaroba",
+    "subtitle": "Aggiungi 12 articoli per sbloccare i suggerimenti di outfit IA",
+    "itemsAdded": "{count} / {required} articoli aggiunti",
+    "almostThere": "Ci sei quasi! Aggiungi più vestiti per sbloccare il tuo stylist IA.",
+    "remaining": "Ancora {count} articoli necessari",
+    "addClothes": "Aggiungi vestiti",
+    "scanOutfit": "Scansiona un outfit",
+    "unlocked": "Suggerimenti di outfit IA sbloccati! Il tuo guardaroba è pronto."
+  },
+  "tutorial": {
+    "eyebrow": "Come funziona Wearmix",
+    "stepOf": "Passo {current} di {total}",
+    "skip": "Salta",
+    "back": "Indietro",
+    "next": "Avanti",
+    "finish": "Iniziamo",
+    "steps": {
+      "wardrobe": {
+        "title": "Costruisci il tuo guardaroba",
+        "description": "Aggiungi i capi che già possiedi, manualmente o scansionando una foto di un outfit.",
+        "points": {
+          "manual": "Le aggiunte manuali sono illimitate e non consumano scansioni.",
+          "approved": "Contano solo i capi salvati e approvati — i duplicati vengono ignorati.",
+          "unlock": "Raggiungi {required} capi validi per sbloccare i suggerimenti outfit IA."
+        }
+      },
+      "scans": {
+        "title": "Scansiona una foto di outfit",
+        "description": "Carica una foto e rivedi ogni capo rilevato prima di salvarlo.",
+        "points": {
+          "onePhoto": "Una foto caricata equivale a una scansione, indipendentemente dal numero di capi trovati.",
+          "weekly": "Hai {weekly} scansioni gratuite ogni 7 giorni dalla registrazione; quelle non usate scadono.",
+          "safe": "Una scansione non riuscita non consuma crediti."
+        }
+      },
+      "suggestions": {
+        "title": "Outfit creati dal tuo guardaroba",
+        "description": "Quando il guardaroba è pronto, lo stilista IA crea look per ogni occasione.",
+        "points": {
+          "options": "Ricevi fino a due opzioni di outfit selezionate alla volta.",
+          "ownClothes": "Ogni suggerimento usa solo i capi che hai salvato.",
+          "weather": "Adattati al meteo e alle tue preferenze di stile."
+        }
+      },
+      "referrals": {
+        "title": "Invita gli amici, ottieni scansioni extra",
+        "description": "Condividi il tuo link personale: quando un amico si iscrive e completa la prima scansione, entrambi ricevete una scansione bonus.",
+        "points": {
+          "both": "Entrambi ricevete una scansione extra dopo la verifica dell’email e la prima scansione del tuo amico.",
+          "cap": "Ottieni fino a {limit} premi invito per mese solare.",
+          "keep": "Le scansioni da invito non scadono, nemmeno al rinnovo del bonus settimanale."
+        }
+      }
+    }
   }
 }

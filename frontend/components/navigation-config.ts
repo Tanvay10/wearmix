@@ -8,6 +8,7 @@ import {
   ScanLine,
   Settings,
   Shirt,
+  ShoppingBag,
   Sparkles,
 } from 'lucide-react';
 
@@ -15,6 +16,7 @@ export interface DashboardNavigationItem {
   name: string;
   href: string;
   icon: LucideIcon;
+  badge?: string;
 }
 
 export interface DashboardNavigationGroup {
@@ -30,6 +32,7 @@ export function getDashboardNavigation(t: (key: string) => string): DashboardNav
         { name: t('dashboard'), href: '/dashboard', icon: Home },
         { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
         { name: t('scanOutfit'), href: '/dashboard/scan', icon: ScanLine },
+        { name: t('beforeYouBuy'), href: '/dashboard/before-you-buy', icon: ShoppingBag, badge: t('comingSoon') },
         { name: t('discover'), href: '/dashboard/discover', icon: Compass },
       ],
     },

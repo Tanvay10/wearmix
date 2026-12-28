@@ -462,6 +462,7 @@ class TestSuggestEndpointRuntime:
 
         db_session.add_all([item, outfit])
         await db_session.commit()
+        await _seed_valid_items(db_session, test_user.id)
 
         with patch(
             "app.api.outfits.RecommendationService.generate_recommendation",
@@ -482,12 +483,13 @@ class TestSuggestEndpointRuntime:
 
         assert response.status_code == 200
         data = response.json()
-        assert data["is_starter_suggestion"] is True
+        assert data["is_starter_suggestion"] is False  # 12+ seeded items pass the wardrobe gate
 
     @pytest.mark.asyncio
     async def test_suggest_without_occasion_falls_back_from_an_unlisted_default(
         self, client, test_user, auth_headers, db_session
     ):
+        await _seed_valid_items(db_session, test_user.id)
         db_session.add(UserPreference(user_id=test_user.id, default_occasion="banana"))
         outfit = Outfit(
             user_id=test_user.id,
@@ -528,6 +530,13 @@ def _make_item(**kwargs) -> ClothingItem:
     }
     defaults.update(kwargs)
     return ClothingItem(**defaults)
+
+
+async def _seed_valid_items(db_session, user_id, count=12):
+    """Wardrobe-gate fodder: ready, saved, valid items for suggest-endpoint tests."""
+    for _ in range(count):
+        db_session.add(_make_item(user_id=user_id, status=ItemStatus.ready))
+    await db_session.commit()
 
 
 class TestMultiOutfitParse:
@@ -784,6 +793,7 @@ class TestIncludeItems:
 
         db_session.add_all([item, outfit])
         await db_session.commit()
+        await _seed_valid_items(db_session, test_user.id)
 
         with patch(
             "app.api.outfits.RecommendationService.generate_recommendation",
@@ -833,7 +843,10 @@ class TestIncludeItems:
             )
 
     @pytest.mark.asyncio
-    async def test_suggest_options_endpoint_requests_one_look_to_reduce_ai_usage(self, client, auth_headers):
+    async def test_suggest_options_endpoint_requests_one_look_to_reduce_ai_usage(
+        self, client, test_user, auth_headers, db_session
+    ):
+        await _seed_valid_items(db_session, test_user.id)
         with patch.object(
             RecommendationService,
             "generate_recommendations",

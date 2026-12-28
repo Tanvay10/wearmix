@@ -65,6 +65,7 @@ import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, OutfitItem, SuggestRequest } from '@/lib/types';
 import { useWeather } from '@/lib/hooks/use-weather';
 import { useUpdateUserProfile } from '@/lib/hooks/use-user';
+import { useWardrobeProgress } from '@/lib/hooks/use-scan-credits';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -697,6 +698,7 @@ function SuggestContent() {
   const tCommon = useTranslations('common');
   const tTypes = useTranslations('constants.types');
   const tContext = useTranslations('suggest.stylistContext');
+  const tDashboard = useTranslations('dashboard');
   const describeError = useDescribeError();
   const searchParams = useSearchParams();
   const preselectedItemId = searchParams.get('item');
@@ -704,6 +706,10 @@ function SuggestContent() {
   const { data: session } = useSession();
   const { data: weather, isLoading: weatherLoading } = useWeather();
   const { data: prefs } = usePreferences();
+  // The backend rejects suggestions below 12 valid wardrobe items; mirror that
+  // gate here so locked users get an onboarding path instead of an error toast.
+  const { data: wardrobeProgress } = useWardrobeProgress();
+  const wardrobeLocked = wardrobeProgress != null && !wardrobeProgress.unlocked;
   const temperatureUnit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
   const [occasionInitialized, setOccasionInitialized] = useState(false);
@@ -941,7 +947,62 @@ function SuggestContent() {
         </Alert>
       )}
 
-      {outfits.length === 0 ? (
+      {wardrobeLocked && wardrobeProgress ? (
+        <Card className="overflow-hidden rounded-[1.75rem] border-border/50 shadow-sm">
+          <CardContent className="space-y-5 p-6 text-center sm:p-10">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+              <Lock className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="font-serif text-xl font-medium tracking-tight sm:text-2xl">
+                {tDashboard('wardrobeProgress.title')}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {tDashboard('wardrobeProgress.almostThere')}
+              </p>
+            </div>
+            <div className="mx-auto max-w-sm space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {tDashboard('wardrobeProgress.itemsAdded', {
+                    count: wardrobeProgress.valid_count,
+                    required: wardrobeProgress.required,
+                  })}
+                </span>
+                <span className="font-medium">
+                  {Math.min(100, Math.round((wardrobeProgress.valid_count / wardrobeProgress.required) * 100))}%
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-valuenow={wardrobeProgress.valid_count}
+                aria-valuemin={0}
+                aria-valuemax={wardrobeProgress.required}
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${Math.min(100, (wardrobeProgress.valid_count / wardrobeProgress.required) * 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {tDashboard('wardrobeProgress.remaining', { count: wardrobeProgress.remaining })}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button asChild className="gap-1.5">
+                <Link href="/dashboard/wardrobe">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {tDashboard('wardrobeProgress.addClothes')}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="gap-1.5">
+                <Link href="/dashboard/scan">{tDashboard('wardrobeProgress.scanOutfit')}</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : outfits.length === 0 ? (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,.65fr)] xl:items-start">
           {/* Weather context */}
           <div className="xl:order-2 xl:sticky xl:top-6">

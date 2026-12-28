@@ -47,6 +47,10 @@ import { useUserTimezone } from '@/lib/hooks/use-user';
 import { useAiUiEnabled, useScheduledOutfitsEnabled } from '@/lib/hooks/use-features';
 import { BetaFeedbackForm } from '@/components/beta-feedback-form';
 import { BetaInviteCard } from '@/components/beta-invite-card';
+import { GrowthStrip } from '@/components/growth-strip';
+import { ReferralCard } from '@/components/referral-card';
+import { ScanCreditCard } from '@/components/scan-credit-card';
+import { WardrobeProgressCard } from '@/components/wardrobe-progress-card';
 import { InviteFriendBanner } from '@/components/invite-friend-banner';
 
 function WeatherCard() {
@@ -638,6 +642,13 @@ export default function DashboardPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        <ScanCreditCard />
+        <WardrobeProgressCard />
+      </div>
+      <ReferralCard />
+      <GrowthStrip />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(250px,.65fr)] lg:items-stretch">
         <StyleHero />

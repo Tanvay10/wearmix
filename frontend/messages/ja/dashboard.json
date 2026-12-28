@@ -108,5 +108,129 @@
     "title": "コーデをスキャン",
     "description": "着ているものの写真をアップロード — 衣類が自動的に抽出されて保存されます。",
     "cta": "今すぐスキャン"
+  },
+  "scanCredit": {
+    "title": "アウトフィットスキャン",
+    "freeAllowance": "無料枠",
+    "referralCredits": "紹介クレジット",
+    "nextFreeNow": "今すぐ利用可能",
+    "nextFreeIn": "{hours}時間{minutes}分後に利用可能",
+    "noCredits": "今週のスキャンは使い切りました。友達を招待すると、追加スキャンを獲得できます。",
+    "scanNow": "コーデをスキャン",
+    "weeklyScans": "毎週の無料スキャン",
+    "weeklyRemaining": "残り {remaining} / {total} 回",
+    "resetsSoon": "毎週のスキャンはまもなくリセットされます。",
+    "resetsInDays": "次回リセットまで {days} 日 {hours} 時間",
+    "resetsInHours": "次回リセットまで {hours} 時間 {minutes} 分",
+    "resetsInMinutes": "次回リセットまで {minutes} 分",
+    "refreshed": "毎週のスキャンがリセットされました。新しいスキャンが {total} 回利用できます。"
+  },
+  "referral": {
+    "title": "おしゃれはシェアした方が楽しい。",
+    "subtitle": "友達を招待すると、両者に無料アウトフィットスキャンが付与されます。",
+    "yourLink": "あなたの紹介リンク",
+    "copyLink": "リンクをコピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーに失敗しました",
+    "share": "共有",
+    "successfulThisMonth": "今月 {count}/{limit}",
+    "totalEarned": "{count}スキャンを獲得",
+    "noReferrals": "まだ紹介がありません。リンクを共有して始めましょう。",
+    "statusInvited": "招待済み",
+    "statusJoined": "登録済み",
+    "statusRewarded": "報酬付与済み",
+    "inviteCta": "友達を招待",
+    "pendingCount": "{count} 件処理待ち"
+  },
+  "growth": {
+    "todayTitle": "今日のおすすめコーデ",
+    "todayDesc": "すでに持っている服から、今日に合うコーデを提案します。",
+    "todayCta": "今日のコーデを見る",
+    "occasionsTitle": "シーン",
+    "recentlyAdded": "最近追加したアイテム",
+    "noItemsYet": "まだ何もありません。最初のアイテムを追加しましょう。",
+    "wardrobeProgress": "ワードローブの充実度"
+  },
+  "beforeYouBuy": {
+    "badge": "近日公開",
+    "heading": "購入前に試す",
+    "heroHeadline": "オンラインで気に入った？買う前に試してみよう。",
+    "heroDescription": "購入前に、服が自分にどう似合うか確認できます。WearmixがAIバーチャル試着をお買い物に届けます。",
+    "stepsTitle": "仕組み",
+    "step1Title": "アイテムを見つける",
+    "step1Desc": "商品画像やオンラインストアのスクリーンショットをアップロードします。",
+    "step2Title": "写真を選ぶ",
+    "step2Desc": "バーチャル試着用に自分の写真を選びます。",
+    "step3Title": "AIバーチャル試着",
+    "step3Desc": "選んだアイテムが自分にどう見えるかプレビューします。",
+    "step4Title": "お気に入りを保存",
+    "step4Desc": "アイテムをウィッシュリストに保存し、購入前に見返せます。",
+    "notifyMe": "公開時に通知する",
+    "registered": "リストに登録しました",
+    "registerFailed": "登録できませんでした。もう一度お試しください。",
+    "scopeTitle": "正式版で提供予定",
+    "scope1": "商品画像のアップロード",
+    "scope2": "自分の写真の選択",
+    "scope3": "Geminiによるバーチャル試着",
+    "scope4": "原商品とAIプレビューの比較",
+    "scope5": "ウィッシュリストと保存済みアイテム",
+    "scope6": "元の商品リンクの保持",
+    "scope7": "商品発見と価格比較（将来予定）"
+  },
+  "wardrobeProgress": {
+    "title": "ワードローブを作ろう",
+    "subtitle": "12 点追加すると AI アウトフィット提案が利用できます",
+    "itemsAdded": "{count} / {required} 点追加済み",
+    "almostThere": "もう少しです！服を追加して AI スタイリストを解放しましょう。",
+    "remaining": "あと {count} 点必要です",
+    "addClothes": "服を追加",
+    "scanOutfit": "アウトフィットをスキャン",
+    "unlocked": "AI アウトフィット提案が利用可能になりました！ワードローブの準備ができました。"
+  },
+  "tutorial": {
+    "eyebrow": "Wearmix の使い方",
+    "stepOf": "ステップ {current} / {total}",
+    "skip": "スキップ",
+    "back": "戻る",
+    "next": "次へ",
+    "finish": "はじめる",
+    "steps": {
+      "wardrobe": {
+        "title": "ワードローブを作る",
+        "description": "手持ちの服を手動で追加するか、コーディネート写真をスキャンして登録できます。",
+        "points": {
+          "manual": "手動追加は回数無制限で、スキャン回数を消費しません。",
+          "approved": "保存して承認したアイテムのみが対象となり、重複は除外されます。",
+          "unlock": "有効なアイテムを {required} 点揃えると AI コーデ提案が解放されます。"
+        }
+      },
+      "scans": {
+        "title": "コーディネート写真をスキャン",
+        "description": "写真を1枚アップロードし、抽出された各アイテムを確認してから保存します。",
+        "points": {
+          "onePhoto": "検出される服の数に関係なく、アップロードした写真1枚がスキャン1回です。",
+          "weekly": "登録日から7日ごとに {weekly} 回の無料スキャンが付与され、未使用分は失効します。",
+          "safe": "スキャンが失敗しても回数は消費されません。"
+        }
+      },
+      "suggestions": {
+        "title": "自分の服でコーデを提案",
+        "description": "ワードローブが整ったら、AI スタイリストがシーンに合わせたコーデを組み立てます。",
+        "points": {
+          "options": "一度に最大2つの厳選コーデ案を提案します。",
+          "ownClothes": "提案には保存した自分の服だけが使われます。",
+          "weather": "天気やスタイルの好みに合わせて調整されます。"
+        }
+      },
+      "referrals": {
+        "title": "友達を招待してスキャンを獲得",
+        "description": "専用リンクを共有すると、友達が登録して初回スキャンを完了した際に両方へボーナススキャンが届きます。",
+        "points": {
+          "both": "友達がメール認証と初回スキャンを完了すると、双方にスキャン1回が付与されます。",
+          "cap": "招待報酬は暦月あたり最大 {limit} 回まで獲得できます。",
+          "keep": "招待で獲得したスキャンは、週間無料分がリセットされても失効しません。"
+        }
+      }
+    }
   }
 }

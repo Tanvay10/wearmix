@@ -111,6 +111,11 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
                           >
                             <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                             {item.name}
+                            {item.badge && (
+                              <span className="ml-auto shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                                {item.badge}
+                              </span>
+                            )}
                           </Link>
                         </li>
                       );

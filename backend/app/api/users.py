@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.database import DbSession
 from app.models.user import User
 from app.schemas.user import DisplayName, Latitude, Longitude, PlaceName
+from app.services.scan_credits import feature_interest_registered, get_allowance, get_wardrobe_progress, register_feature_interest
 from app.services.user_service import UserService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
@@ -151,3 +152,57 @@ async def complete_onboarding(
     await db.commit()
 
     return OnboardingCompleteResponse(onboarding_completed=True)
+
+
+class FeatureInterestRequest(BaseModel):
+    feature: str = Field(min_length=1, max_length=50)
+
+
+@router.get("/scan-allowance")
+async def get_scan_allowance(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    allowance = await get_allowance(db, current_user.id)
+    return {
+        "free_available": allowance.free_available,
+        "next_free_at": allowance.next_free_at.isoformat() if allowance.next_free_at else None,
+        "last_free_scan_at": allowance.last_free_scan_at.isoformat()
+        if allowance.last_free_scan_at
+        else None,
+        "referral_balance": allowance.referral_balance,
+        "total_available": allowance.total_available,
+        "weekly_remaining": allowance.weekly_remaining,
+        "weekly_total": allowance.weekly_total,
+        "cycle_start": allowance.cycle_start.isoformat() if allowance.cycle_start else None,
+        "next_reset_at": allowance.next_reset_at.isoformat() if allowance.next_reset_at else None,
+    }
+
+
+@router.get("/wardrobe-progress")
+async def get_wardrobe_progress_endpoint(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    return await get_wardrobe_progress(db, current_user)
+
+
+@router.post("/feature-interest", status_code=status.HTTP_201_CREATED)
+async def register_interest(
+    payload: FeatureInterestRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    _, already = await register_feature_interest(db, current_user.id, payload.feature)
+    await db.commit()
+    return {"feature": payload.feature, "registered": True, "already_registered": already}
+
+
+@router.get("/feature-interest")
+async def get_interest(
+    feature: str,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    registered = await feature_interest_registered(db, current_user.id, feature)
+    return {"feature": feature, "registered": registered}
