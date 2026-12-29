@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
 import { middleware } from '@/middleware'
-import { REFERRAL_CODE_COOKIE } from '@/lib/referral-code'
+import { INVITE_CODE_COOKIE, REFERRAL_CODE_COOKIE } from '@/lib/referral-code'
 
 function request(path: string, cookies: Record<string, string> = {}) {
   const headers = new Headers()
@@ -29,5 +29,20 @@ describe('referral link capture in middleware', () => {
     expect(response.status).toBe(307)
     expect(response.headers.get('location')).toContain('/login?callbackUrl=')
     expect(response.cookies.get(REFERRAL_CODE_COOKIE)?.value).toBe('ABC12345')
+  })
+
+  it('captures a beta invitation code from ?code= and restores it on /signup', async () => {
+    const betaCode = 'private-beta-code-AbCdEf1234567890'
+    const landing = await middleware(request(`/beta?code=${betaCode}`))
+    expect(landing.cookies.get(INVITE_CODE_COOKIE)?.value).toBe(betaCode)
+
+    const signup = await middleware(request('/signup', { [INVITE_CODE_COOKIE]: betaCode }))
+    expect(signup.status).toBe(307)
+    expect(signup.headers.get('location')).toContain(`/signup?code=${betaCode}`)
+  })
+
+  it('captures ?invite= links as invitation codes', async () => {
+    const response = await middleware(request('/?invite=private-beta-code-xyz'))
+    expect(response.cookies.get(INVITE_CODE_COOKIE)?.value).toBe('private-beta-code-xyz')
   })
 })

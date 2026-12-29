@@ -39,9 +39,9 @@ export function InviteShareControls({ link }: { link: string }) {
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
-        // Pass the message and URL separately so share targets (WhatsApp, iMessage,
-        // Telegram...) attach the link without showing it twice.
-        await navigator.share({ title: 'Wearmix', text: shareMessage, url: link });
+        // Include the link in the message: share targets such as WhatsApp on iOS
+        // ignore `text` when `url` is also provided, which would drop the invite copy.
+        await navigator.share({ title: 'Wearmix', text: shareText });
         return;
       } catch {
         // User dismissed the sheet or it is unavailable — fall through to options.
@@ -58,12 +58,12 @@ export function InviteShareControls({ link }: { link: string }) {
     },
     {
       name: 'Telegram',
-      href: `https://t.me/share/url?url=${encodedLink}&text=${encodedMessage}`,
+      href: `https://t.me/share/url?text=${encodedText}`,
       Icon: Send,
     },
     {
       name: 'X',
-      href: `https://twitter.com/intent/tweet?text=${encodedMessage}&url=${encodedLink}`,
+      href: `https://twitter.com/intent/tweet?text=${encodedText}`,
       Icon: Share2,
     },
     {

@@ -12,9 +12,13 @@ import { safeCallbackUrl } from '@/lib/callback-url';
 import { type ErrorTranslator, translateCode } from '@/lib/errors';
 import { useAuthConfig } from '@/lib/hooks/use-auth-config';
 import {
+  clearInviteCode,
   clearReferralCode,
+  readInviteCode,
   readReferralCode,
+  rememberInviteCode,
   rememberReferralCode,
+  sanitizeInviteCode,
   sanitizeReferralCode,
 } from '@/lib/referral-code';
 
@@ -39,24 +43,43 @@ function SignupContent() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [inviteCode, setInviteCode] = useState(
-    () => searchParams.get('code') ?? searchParams.get('invite') ?? '',
+    () => sanitizeInviteCode(searchParams.get('code') ?? searchParams.get('invite')),
   );
-  // Referral links land with ?ref=CODE (WhatsApp, Telegram, email, etc.).
-  // Middleware also restores it from a cookie after login redirects, so the
-  // code is shown on the signup form and sent with registration.
+  // Invite links land with ?ref=CODE, ?code=CODE, ?invite=CODE, or #CODE
+  // (WhatsApp, Telegram, email, etc.). Middleware restores them from a cookie
+  // after login redirects, so the code is shown on the signup form automatically.
   const [referralCode, setReferralCode] = useState(() =>
     sanitizeReferralCode(searchParams.get('ref')),
   );
   const [referralApplied, setReferralApplied] = useState(false);
 
   useEffect(() => {
-    const fromUrl = sanitizeReferralCode(searchParams.get('ref'));
-    const code = fromUrl || readReferralCode();
-    if (code) {
-      setReferralCode(code);
-      setReferralApplied(true);
-      rememberReferralCode(code);
+    let fragmentCode = '';
+    try {
+      fragmentCode = sanitizeInviteCode(decodeURIComponent(window.location.hash.slice(1)));
+    } catch {
+      fragmentCode = '';
     }
+    const fromUrlInvite = sanitizeInviteCode(searchParams.get('code') ?? searchParams.get('invite'));
+    const invite = fromUrlInvite || fragmentCode || readInviteCode();
+    if (invite) {
+      setInviteCode(invite);
+      rememberInviteCode(invite);
+      if (fragmentCode) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+
+    const fromUrlRef = sanitizeReferralCode(searchParams.get('ref'));
+    const referral = fromUrlRef || readReferralCode();
+    if (referral) {
+      setReferralCode(referral);
+      setReferralApplied(true);
+      rememberReferralCode(referral);
+    }
+    // A friend referral code (?ref=) is not a beta invitation code (?code=):
+    // keep the two in their separate fields so a referral is never submitted
+    // to /beta/claim, which would reject it and block signup.
   }, [searchParams]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +144,7 @@ function SignupContent() {
       // link. Sign-in stays blocked until it is redeemed, so show the
       // check-your-inbox state instead of signing in here.
       clearReferralCode();
+      clearInviteCode();
       setSent(true);
     } catch {
       setError(t('signupFailed'));

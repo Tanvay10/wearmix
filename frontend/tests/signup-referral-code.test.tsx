@@ -20,8 +20,10 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => nav.params,
 }))
 
+const config = vi.hoisted(() => ({ betaEnabled: false }))
+
 vi.mock('@/lib/hooks/use-auth-config', () => ({
-  useAuthConfig: () => ({ data: { beta_registration_enabled: false }, isPending: false }),
+  useAuthConfig: () => ({ data: { beta_registration_enabled: config.betaEnabled }, isPending: false }),
 }))
 
 function jsonResponse(ok: boolean, body: object) {
@@ -50,6 +52,8 @@ describe('signup referral code', () => {
     window.localStorage.clear()
     window.sessionStorage.clear()
     document.cookie = `${REFERRAL_CODE_COOKIE}=; path=/; max-age=0`
+    document.cookie = 'wearmix_invite=; path=/; max-age=0'
+    config.betaEnabled = false
     nav.params = new URLSearchParams('ref=ABC12345')
     global.fetch = vi.fn(async () => jsonResponse(true, { verification_required: true })) as unknown as typeof fetch
   })
@@ -111,6 +115,36 @@ describe('signup referral code', () => {
           String(input).includes('/auth/register')
           && !('referral_code' in JSON.parse(String(init?.body ?? '{}')))
         ),
+      ).toBe(true),
+    )
+  }, 15000)
+
+  it('does not put a friend referral code into the beta Invitation code field', async () => {
+    config.betaEnabled = true
+
+    renderPage()
+
+    expect(await screen.findByLabelText(enAuth.referralCode)).toHaveValue('ABC12345')
+    expect(screen.getByLabelText(enAuth.inviteCode)).toHaveValue('')
+  }, 15000)
+
+  it('prefills the beta Invitation code field from ?code= and calls /beta/claim', async () => {
+    config.betaEnabled = true
+    nav.params = new URLSearchParams('email=friend@example.com&code=private-beta-code-123456789')
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('/beta/claim')) return jsonResponse(true, { status: 'registration_ready' })
+      return jsonResponse(true, { verification_required: true })
+    }) as unknown as typeof fetch
+
+    renderPage()
+
+    expect(await screen.findByLabelText(enAuth.inviteCode)).toHaveValue('private-beta-code-123456789')
+    fillForm()
+    fireEvent.click(screen.getByRole('button', { name: enAuth.createAccount }))
+
+    await waitFor(() =>
+      expect(
+        vi.mocked(global.fetch).mock.calls.some(([input]) => String(input).includes('/beta/claim')),
       ).toBe(true),
     )
   }, 15000)

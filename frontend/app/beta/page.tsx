@@ -5,6 +5,7 @@ import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
+import { rememberInviteCode } from '@/lib/referral-code';
 
 const messages: Record<string, string> = {
   BETA_INVITE_INVALID: 'That invitation code is not valid. Check it and try again.',
@@ -26,16 +27,22 @@ function BetaWelcomeContent() {
   useEffect(() => {
     // Current invite links carry ?code= (survives messengers like WhatsApp);
     // older links used the URL fragment — accept that too, then strip it.
-    if (searchParams.get('code')) return;
+    const queryCode = searchParams.get('code') ?? searchParams.get('invite');
+    if (queryCode) {
+      rememberInviteCode(queryCode);
+      return;
+    }
     const fragmentCode = window.location.hash.slice(1);
     if (!fragmentCode) return;
     try {
-      setCode(decodeURIComponent(fragmentCode));
+      const decoded = decodeURIComponent(fragmentCode);
+      setCode(decoded);
+      rememberInviteCode(decoded);
       window.history.replaceState(null, '', window.location.pathname);
     } catch {
       setError('That invitation link is malformed. Ask your Wearmix contact for a new one.');
     }
-  }, []);
+  }, [searchParams]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

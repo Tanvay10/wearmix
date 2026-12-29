@@ -49,12 +49,10 @@ describe('InviteShareControls', () => {
     expect(new URL(whatsapp.getAttribute('href')!).searchParams.get('text')).toBe(expectedMessage)
 
     const telegram = screen.getByRole('link', { name: 'Telegram' })
-    expect(new URL(telegram.getAttribute('href')!).searchParams.get('text')).toBe(expectedText)
-    expect(new URL(telegram.getAttribute('href')!).searchParams.get('url')).toBe(link)
+    expect(new URL(telegram.getAttribute('href')!).searchParams.get('text')).toBe(expectedMessage)
 
     const x = screen.getByRole('link', { name: 'X' })
-    expect(new URL(x.getAttribute('href')!).searchParams.get('text')).toBe(expectedText)
-    expect(new URL(x.getAttribute('href')!).searchParams.get('url')).toBe(link)
+    expect(new URL(x.getAttribute('href')!).searchParams.get('text')).toBe(expectedMessage)
 
     const facebook = screen.getByRole('link', { name: 'Facebook' })
     expect(new URL(facebook.getAttribute('href')!).searchParams.get('u')).toBe(link)
@@ -76,8 +74,7 @@ describe('InviteShareControls', () => {
 
     expect(share).toHaveBeenCalledWith({
       title: 'Wearmix',
-      text: expectedText,
-      url: link,
+      text: expectedMessage,
     })
     delete (navigator as { share?: unknown }).share
   }, 15000)

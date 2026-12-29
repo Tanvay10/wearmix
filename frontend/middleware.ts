@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken, type JWT } from 'next-auth/jwt';
 import { clearSessionCookies, sessionCookie } from '@/lib/session-cookies';
-import { REFERRAL_CODE_COOKIE, sanitizeReferralCode } from '@/lib/referral-code';
+import {
+  INVITE_CODE_COOKIE,
+  REFERRAL_CODE_COOKIE,
+  sanitizeInviteCode,
+  sanitizeReferralCode,
+} from '@/lib/referral-code';
 
 const LOGIN_PATH = '/login';
 const SIGNUP_PATH = '/signup';
@@ -16,49 +21,57 @@ function sessionToken(request: NextRequest): Promise<JWT | null> {
   return getToken({ req: request, cookieName: name, secureCookie: secure });
 }
 
+const COOKIE_OPTIONS = { path: '/', sameSite: 'lax' as const, maxAge: 60 * 60 * 24 * 30 };
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const fromUrl = sanitizeReferralCode(request.nextUrl.searchParams.get('ref'));
-  const knownCode = fromUrl || sanitizeReferralCode(request.cookies.get(REFERRAL_CODE_COOKIE)?.value);
+  const params = request.nextUrl.searchParams;
+  const fromUrlRef = sanitizeReferralCode(params.get('ref'));
+  const fromUrlInvite = sanitizeInviteCode(params.get('code') ?? params.get('invite'));
+  const knownRef = fromUrlRef || sanitizeReferralCode(request.cookies.get(REFERRAL_CODE_COOKIE)?.value);
+  const knownInvite = fromUrlInvite || sanitizeInviteCode(request.cookies.get(INVITE_CODE_COOKIE)?.value);
 
-  // Carry the invite code across any landing page -> login -> signup redirect
+  // Carry invite codes across any landing page -> login -> signup redirect
   // (including links opened in WhatsApp or other in-app browsers).
-  const withReferralCookie = (response: NextResponse) => {
-    if (fromUrl) {
-      response.cookies.set(REFERRAL_CODE_COOKIE, fromUrl, {
-        path: '/',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 30,
-      });
-    }
+  const withInviteCookies = (response: NextResponse) => {
+    if (fromUrlRef) response.cookies.set(REFERRAL_CODE_COOKIE, fromUrlRef, COOKIE_OPTIONS);
+    if (fromUrlInvite) response.cookies.set(INVITE_CODE_COOKIE, fromUrlInvite, COOKIE_OPTIONS);
     return response;
   };
 
-  if (pathname === SIGNUP_PATH && knownCode && !request.nextUrl.searchParams.has('ref')) {
-    const signupUrl = request.nextUrl.clone();
-    signupUrl.searchParams.set('ref', knownCode);
-    return withReferralCookie(NextResponse.redirect(signupUrl));
+  if (pathname === SIGNUP_PATH) {
+    const hasCodeParam = params.has('ref') || params.has('code') || params.has('invite');
+    const restoreParam = knownInvite && !params.has('code') && !params.has('invite')
+      ? ['code', knownInvite]
+      : knownRef && !params.has('ref')
+        ? ['ref', knownRef]
+        : null;
+    if (!hasCodeParam && restoreParam) {
+      const signupUrl = request.nextUrl.clone();
+      signupUrl.searchParams.set(restoreParam[0], restoreParam[1]);
+      return withInviteCookies(NextResponse.redirect(signupUrl));
+    }
   }
 
   // The logout route clears the session before sending the browser to
   // /login?loggedOut=1, but a session request still in flight in another tab
   // can set the cookie again when it answers, so the login page clears it once more.
-  if (pathname === LOGIN_PATH && request.nextUrl.searchParams.get('loggedOut') === '1') {
+  if (pathname === LOGIN_PATH && params.get('loggedOut') === '1') {
     const response = NextResponse.next();
     clearSessionCookies(request, response);
-    return withReferralCookie(response);
+    return withInviteCookies(response);
   }
 
   if (isPublic(pathname) || pathname.startsWith('/api/auth/')) {
-    return withReferralCookie(NextResponse.next());
+    return withInviteCookies(NextResponse.next());
   }
 
   const token = await sessionToken(request);
-  if (token) return withReferralCookie(NextResponse.next());
+  if (token) return withInviteCookies(NextResponse.next());
 
   const loginUrl = new URL(LOGIN_PATH, request.url);
   loginUrl.searchParams.set('callbackUrl', `${pathname}${search}`);
-  return withReferralCookie(NextResponse.redirect(loginUrl));
+  return withInviteCookies(NextResponse.redirect(loginUrl));
 }
 
 // The logout route clears the session before sending the browser to /login?loggedOut=1, but a
@@ -69,8 +82,11 @@ export const config = {
     '/((?!api/|login|signup|verify-email|forgot-password|reset-password|terms|privacy|beta|auth/logout|_next|.*\\..*).*)',
     '/api/auth/:path*',
     { source: '/login', has: [{ type: 'query', key: 'loggedOut', value: '1' }] },
-    // Capture ?ref= on any landing page and restore it when navigating to signup.
-    { source: '/((?!api/|_next|.*\\..*).*)', has: [{ type: 'query', key: 'ref' }] },
+    // Capture invite codes on any landing page and restore them on /signup.
+    ...(['ref', 'code', 'invite'] as const).map((key) => ({
+      source: '/((?!api/|_next|.*\\..*).*)',
+      has: [{ type: 'query' as const, key }],
+    })),
     '/signup',
   ],
 };
