@@ -45,4 +45,10 @@ describe('referral link capture in middleware', () => {
     const response = await middleware(request('/?invite=private-beta-code-xyz'))
     expect(response.cookies.get(INVITE_CODE_COOKIE)?.value).toBe('private-beta-code-xyz')
   })
+
+  it('never redirects the PWA manifest to login', async () => {
+    const response = await middleware(request('/manifest.webmanifest'))
+    expect(response.status).toBe(200)
+    expect(response.headers.get('location')).toBeNull()
+  })
 })

@@ -12,6 +12,17 @@ const LOGIN_PATH = '/login';
 const SIGNUP_PATH = '/signup';
 const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH, '/beta', '/verify-email', '/forgot-password', '/reset-password', '/terms', '/privacy', '/about', '/features', '/style-guides', '/'];
 
+// PWA assets must never be auth-redirected: browsers fetch the manifest and
+// icons before any session exists. A redirect here breaks add-to-homescreen
+// (blank app window, wrong/default icon). The matcher also skips file-like
+// paths; this guard covers /manifest.json-style routes without dots in the
+// negative lookahead edge cases and keeps intent explicit.
+const PUBLIC_ASSET_PATHS = ['/manifest.webmanifest', '/manifest.json'];
+
+function isPublicAsset(pathname: string): boolean {
+  return PUBLIC_ASSET_PATHS.includes(pathname);
+}
+
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -62,7 +73,7 @@ export async function middleware(request: NextRequest) {
     return withInviteCookies(response);
   }
 
-  if (isPublic(pathname) || pathname.startsWith('/api/auth/')) {
+  if (isPublic(pathname) || isPublicAsset(pathname) || pathname.startsWith('/api/auth/')) {
     return withInviteCookies(NextResponse.next());
   }
 
@@ -83,6 +94,8 @@ export const config = {
     '/api/auth/:path*',
     { source: '/login', has: [{ type: 'query', key: 'loggedOut', value: '1' }] },
     // Capture invite codes on any landing page and restore them on /signup.
+    // File-like paths (including /manifest.webmanifest) are excluded by the
+    // `.*\\..*` negative lookahead above.
     ...(['ref', 'code', 'invite'] as const).map((key) => ({
       source: '/((?!api/|_next|.*\\..*).*)',
       has: [{ type: 'query' as const, key }],

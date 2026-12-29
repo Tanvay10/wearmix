@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   title: 'Wearmix',
   description:
     'WearMix — Your wardrobe. Your AI stylist. An AI-powered digital wardrobe and outfit planner that organizes your clothes and suggests outfits from what you own.',
+  // Served by app/manifest.ts at /manifest.webmanifest; the filename-based
+  // matcher skip keeps middleware from redirecting it to /login.
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,

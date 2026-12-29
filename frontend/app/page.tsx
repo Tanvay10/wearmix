@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -13,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { sessionCookie } from '@/lib/session-cookies';
 import { InspirationRail } from '@/components/inspiration-rail';
 import { MarketingFooter } from '@/components/marketing-footer';
 import { MarketingHeader } from '@/components/marketing-header';
@@ -243,7 +246,17 @@ const jsonLd = {
   ],
 };
 
-export default function Home() {
+export default async function Home() {
+  // Installed PWAs start at '/' (see app/manifest.ts). Signed-in users go
+  // straight to the dashboard; logged-out visitors see the landing page.
+  // Presence of the session cookie is enough — the dashboard layout's auth
+  // check remains the authority and sends invalid sessions to /login.
+  const { name } = sessionCookie();
+  const cookieStore = await cookies();
+  if (cookieStore.get(name) || cookieStore.get(`${name}.0`)) {
+    redirect('/dashboard');
+  }
+
   return (
     <>
       <MarketingHeader />

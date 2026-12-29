@@ -254,6 +254,7 @@ describe('middleware matcher', () => {
     '/logo.svg',
     '/icon-192.png',
     '/manifest.json',
+    '/manifest.webmanifest',
   ])('skips %s', (path) => {
     expect(matches(path)).toBe(false)
   })
