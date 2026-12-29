@@ -9,7 +9,7 @@
   "uploadProduct": "または商品写真を追加",
   "selectedGarments": "選択したアイテム",
   "selectOneToFour": "衣服を1〜4点選択",
-  "consent": "この写真を使用する権利があり、プレビューのためOpenAIが処理することに同意します。",
+  "consent": "この写真を使用する権利があり、プレビューのためWearmixが処理することに同意します。",
   "consentText": "写真はアカウント内で非公開に保存されます。プレビューを削除すると写真と結果も削除されます。",
   "generate": "プレビューを生成",
   "generating": "プレビューを生成中…",

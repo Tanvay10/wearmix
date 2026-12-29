@@ -148,7 +148,7 @@
   },
   "WASH_DATE_IN_FUTURE": "세탁 날짜는 오늘 이후일 수 없습니다.",
   "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다.",
-  "VIRTUAL_TRYON_UNAVAILABLE": "이 서버에 OpenAI 이미지 생성이 설정되지 않았습니다.",
+  "VIRTUAL_TRYON_UNAVAILABLE": "가상 피팅을 지금 사용할 수 없습니다. 나중에 다시 시도하세요.",
   "VIRTUAL_TRYON_CONSENT_REQUIRED": "생성하기 전에 개인 사진 처리에 동의해 주세요.",
   "VIRTUAL_TRYON_DAILY_LIMIT": "오늘 가상 착용 한도({limit}회)에 도달했습니다.",
   "VIRTUAL_TRYON_MONTHLY_LIMIT": "이번 달 가상 착용 한도({limit}회)에 도달했습니다.",

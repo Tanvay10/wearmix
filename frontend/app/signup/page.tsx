@@ -53,6 +53,10 @@ function SignupContent() {
   );
   const [referralApplied, setReferralApplied] = useState(false);
 
+  // Restore invite/referral codes carried by the link (or middleware cookie).
+  // Runs once: calling setState + history.replaceState here used to retrigger
+  // on every searchParams change, and on some mobile browsers the resulting
+  // navigation churn blanked the page right after the form appeared.
   useEffect(() => {
     let fragmentCode = '';
     try {
@@ -80,14 +84,23 @@ function SignupContent() {
     // A friend referral code (?ref=) is not a beta invitation code (?code=):
     // keep the two in their separate fields so a referral is never submitted
     // to /beta/claim, which would reject it and block signup.
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [resent, setResent] = useState(false);
 
+  // Navigate in an effect, not during render: pushing during render can
+  // loop (push -> re-render -> push) and blank the page on mobile browsers
+  // when a stale session cookie is present on the signup page.
+  useEffect(() => {
+    if (status === 'authenticated' && session?.accessToken) {
+      router.replace(getCallbackUrl());
+    }
+  }, [status, session?.accessToken, getCallbackUrl, router]);
+
   if (status === 'authenticated' && session?.accessToken) {
-    router.push(getCallbackUrl());
     return null;
   }
 

@@ -24,7 +24,7 @@ const SECTIONS: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: '2. How we use it',
     paragraphs: [
       'We use your data to operate your account, analyse garment photos you submit, generate outfit suggestions and previews, enforce usage limits and referrals, send account emails (such as verification links), and improve the service.',
-      'Photos you submit for AI analysis are sent to our AI provider (Google Gemini) solely to process that request. We do not sell your personal data.',
+      'Photos you submit for AI analysis are sent to our AI processing providers solely to process that request. We do not sell your personal data.',
     ],
   },
   {

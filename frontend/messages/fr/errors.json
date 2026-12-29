@@ -148,7 +148,7 @@
   },
   "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
   "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
-  "VIRTUAL_TRYON_UNAVAILABLE": "La génération d’images OpenAI n’est pas configurée sur ce serveur.",
+  "VIRTUAL_TRYON_UNAVAILABLE": "L’essayage virtuel n’est pas disponible pour le moment. Veuillez réessayer plus tard.",
   "VIRTUAL_TRYON_CONSENT_REQUIRED": "Veuillez consentir au traitement de votre photo avant de générer.",
   "VIRTUAL_TRYON_DAILY_LIMIT": "Vous avez atteint votre limite quotidienne ({limit}).",
   "VIRTUAL_TRYON_MONTHLY_LIMIT": "Vous avez atteint votre limite mensuelle ({limit}).",

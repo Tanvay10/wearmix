@@ -9,7 +9,7 @@
   "uploadProduct": "Ou ajoutez une photo produit",
   "selectedGarments": "Pièces sélectionnées",
   "selectOneToFour": "Sélectionnez 1 à 4 vêtements",
-  "consent": "J’ai le droit d’utiliser cette photo et j’autorise son traitement par OpenAI pour cet aperçu.",
+  "consent": "J’ai le droit d’utiliser cette photo et j’autorise son traitement par Wearmix pour cet aperçu.",
   "consentText": "Votre photo reste privée dans votre compte. Supprimez cet aperçu pour supprimer la photo et le résultat.",
   "generate": "Générer l’aperçu",
   "generating": "Création de l’aperçu…",

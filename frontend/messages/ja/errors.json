@@ -148,7 +148,7 @@
   },
   "WASH_DATE_IN_FUTURE": "洗濯日に今日より後の日付は指定できません。",
   "WORN_DATE_IN_FUTURE": "着用日に今日より後の日付は指定できません。",
-  "VIRTUAL_TRYON_UNAVAILABLE": "このサーバーではOpenAI画像生成が設定されていません。",
+  "VIRTUAL_TRYON_UNAVAILABLE": "バーチャル試着は現在利用できません。後ほどお試しください。",
   "VIRTUAL_TRYON_CONSENT_REQUIRED": "生成前に個人写真の処理に同意してください。",
   "VIRTUAL_TRYON_DAILY_LIMIT": "本日の試着上限（{limit}回）に達しました。",
   "VIRTUAL_TRYON_MONTHLY_LIMIT": "今月の試着上限（{limit}回）に達しました。",

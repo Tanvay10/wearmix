@@ -9,7 +9,7 @@
   "uploadProduct": "또는 상품 사진 추가",
   "selectedGarments": "선택한 아이템",
   "selectOneToFour": "의류를 1–4개 선택하세요",
-  "consent": "이 사진을 사용할 권한이 있으며 미리보기를 위해 OpenAI가 처리하는 데 동의합니다.",
+  "consent": "이 사진을 사용할 권한이 있으며 미리보기를 위해 Wearmix가 처리하는 데 동의합니다.",
   "consentText": "사진은 계정에 비공개로 저장됩니다. 미리보기를 삭제하면 업로드 사진과 결과도 삭제됩니다.",
   "generate": "미리보기 생성",
   "generating": "미리보기 생성 중…",

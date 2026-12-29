@@ -9,7 +9,7 @@
   "uploadProduct": "或上傳商品照片",
   "selectedGarments": "已選單品",
   "selectOneToFour": "請選擇 1–4 件服飾",
-  "consent": "我有權使用此照片，並同意 OpenAI 為此預覽處理照片。",
+  "consent": "我有權使用此照片，並同意 Wearmix 為此預覽處理照片。",
   "consentText": "照片會私密儲存在您的帳戶中。刪除預覽即可刪除上傳的照片和生成結果。",
   "generate": "生成預覽",
   "generating": "正在生成預覽…",

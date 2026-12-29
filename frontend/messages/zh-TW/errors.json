@@ -148,7 +148,7 @@
   },
   "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
   "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
-  "VIRTUAL_TRYON_UNAVAILABLE": "尚未為此伺服器設定 OpenAI 圖像生成。",
+  "VIRTUAL_TRYON_UNAVAILABLE": "虛擬試穿暫時無法使用，請稍後再試。",
   "VIRTUAL_TRYON_CONSENT_REQUIRED": "生成前請同意處理您的個人照片。",
   "VIRTUAL_TRYON_DAILY_LIMIT": "您已達到今日試穿上限（{limit} 次）。",
   "VIRTUAL_TRYON_MONTHLY_LIMIT": "您已達到本月試穿上限（{limit} 次）。",
