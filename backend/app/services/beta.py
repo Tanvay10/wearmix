@@ -83,8 +83,15 @@ async def create_member_invitation(
     return invitation, code
 
 
-async def consume_invitation_for_new_user(db: AsyncSession, user: User) -> None:
-    """Redeem an email-bound invitation in the same transaction as account creation."""
+async def consume_invitation_for_new_user(
+    db: AsyncSession, user: User, referral_code: str | None = None
+) -> None:
+    """Redeem an email-bound invitation in the same transaction as account creation.
+
+    A valid friend referral code doubles as an invitation: a new user who
+    arrived through a member's referral link needs no separate beta token.
+    Either way the signup counts against beta capacity.
+    """
     now = datetime.now(UTC)
     capacity = await _lock_capacity(db)
     hard_limit = min(capacity.capacity, get_settings().beta_capacity)
@@ -105,6 +112,16 @@ async def consume_invitation_for_new_user(db: AsyncSession, user: User) -> None:
         .limit(1)
     )
     if invitation is None:
+        clean_referral = (referral_code or "").strip().upper()
+        referrer_id = (
+            await db.scalar(select(User.id).where(User.referral_code == clean_referral))
+            if clean_referral
+            else None
+        )
+        if referrer_id is not None and referrer_id != user.id:
+            capacity.registered_count += 1
+            await db.flush()
+            return
         expired = await db.scalar(
             select(BetaInvitation.id).where(
                 BetaInvitation.reserved_email == normalise_email(user.email),
@@ -113,7 +130,11 @@ async def consume_invitation_for_new_user(db: AsyncSession, user: User) -> None:
             ).limit(1)
         )
         code = "BETA_INVITE_EXPIRED" if expired else "BETA_INVITATION_REQUIRED"
-        message = "Your invitation has expired. Enter your code again." if expired else "A valid invitation is required to join the app."
+        message = (
+            "Your invitation has expired. Enter your code again."
+            if expired
+            else "A valid invitation or referral code is required to join the app."
+        )
         raise CodedHTTPException(403, code, message)
 
     invitation.redeemed_by = user.id

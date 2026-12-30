@@ -127,8 +127,15 @@ function SignupContent() {
     setIsSubmitting(true);
     try {
       // Private beta: reserve the invitation for this email first; account
-      // creation then redeems it in the same backend transaction.
-      if (betaEnabled && inviteCode.trim()) {
+      // creation then redeems it in the same backend transaction. A referral
+      // code doubles as an invitation (the backend admits it directly), so
+      // never claim it as a beta token - that claim would only fail.
+      const invitation = inviteCode.trim();
+      const sameAsReferral =
+        invitation !== ''
+        && referralCode.trim() !== ''
+        && invitation.toUpperCase() === referralCode.trim().toUpperCase();
+      if (betaEnabled && invitation && !sameAsReferral) {
         const claim = await fetch(`${API_BASE_PATH}/beta/claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

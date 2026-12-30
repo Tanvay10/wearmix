@@ -148,4 +148,20 @@ describe('signup referral code', () => {
       ).toBe(true),
     )
   }, 15000)
+
+  it('treats the referral code as the invitation when both fields hold it (no /beta/claim call)', async () => {
+    config.betaEnabled = true
+
+    renderPage()
+
+    expect(await screen.findByLabelText(enAuth.referralCode)).toHaveValue('ABC12345')
+    fireEvent.change(screen.getByLabelText(enAuth.inviteCode), { target: { value: 'abc12345' } })
+    fillForm()
+    fireEvent.click(screen.getByRole('button', { name: enAuth.createAccount }))
+
+    expect(await screen.findByText(enAuth.checkYourInbox)).toBeInTheDocument()
+    const urls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input))
+    expect(urls.some((url) => url.includes('/beta/claim'))).toBe(false)
+    expect(urls.some((url) => url.includes('/auth/register'))).toBe(true)
+  }, 15000)
 })

@@ -99,8 +99,10 @@ async def register(
         raise http_error(status.HTTP_409_CONFLICT, e, "EMAIL_IN_USE") from None
     # Private beta: a new account must redeem a reserved invitation (claimed
     # first via POST /beta/claim with the same email) in this transaction.
+    # A friend referral code doubles as an invitation, so referral-link
+    # signups need no separate beta token.
     if settings.beta_registration_enabled:
-        await consume_invitation_for_new_user(db, user)
+        await consume_invitation_for_new_user(db, user, payload.referral_code)
     # Friend referral: link the referrer now; they are credited only once this
     # account verifies its email (see verify_email below).
     await attribute_referral(db, user, payload.referral_code)

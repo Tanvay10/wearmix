@@ -249,3 +249,78 @@ async def test_expired_invitation_reservation_is_rejected(session_maker, monkeyp
         invite = await db.get(BetaInvitation, invite_id)
         await db.delete(invite)
         await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_valid_referral_code_admits_without_invitation(session_maker, monkeypatch):
+    monkeypatch.setattr(beta, "get_settings", lambda: type("Settings", (), {"beta_capacity": 50})())
+    referrer = User(
+        email=f"referrer-{uuid4()}@example.com", display_name="Referrer", referral_code="TESTREF1"
+    )
+    new_user = User(email=f"referred-{uuid4()}@example.com", display_name="Referred")
+    async with session_maker() as db:
+        capacity = await db.get(BetaCapacity, 1)
+        original_count, original_capacity = capacity.registered_count, capacity.capacity
+        capacity.capacity, capacity.registered_count = 50, 10
+        db.add_all([referrer, new_user])
+        await db.flush()
+        referrer_id, new_user_id = referrer.id, new_user.id
+        await consume_invitation_for_new_user(db, new_user, "  testref1 ")
+        await db.commit()
+
+    async with session_maker() as db:
+        admitted = await db.get(User, new_user_id)
+        assert admitted.beta_invitation_id is None
+        capacity = await db.get(BetaCapacity, 1)
+        assert capacity.registered_count == 11
+        capacity.registered_count, capacity.capacity = original_count, original_capacity
+        await db.delete(await db.get(User, referrer_id))
+        await db.delete(admitted)
+        await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_unknown_referral_code_still_requires_invitation(session_maker, monkeypatch):
+    monkeypatch.setattr(beta, "get_settings", lambda: type("Settings", (), {"beta_capacity": 50})())
+    user = User(email=f"noreferral-{uuid4()}@example.com", display_name="No Referral")
+    async with session_maker() as db:
+        db.add(user)
+        await db.flush()
+        user_id = user.id
+        with pytest.raises(CodedHTTPException) as error:
+            await consume_invitation_for_new_user(db, user, "NOPE1234")
+        assert error.value.error_code == "BETA_INVITATION_REQUIRED"
+        await db.rollback()
+    async with session_maker() as db:
+        # The rollback above already removed the uncommitted user row.
+        if (user := await db.get(User, user_id)) is not None:
+            await db.delete(user)
+            await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_full_beta_capacity_still_blocks_referral_signup(session_maker, monkeypatch):
+    monkeypatch.setattr(beta, "get_settings", lambda: type("Settings", (), {"beta_capacity": 50})())
+    referrer = User(
+        email=f"referrer-{uuid4()}@example.com", display_name="Referrer", referral_code="TESTREF2"
+    )
+    new_user = User(email=f"referred-{uuid4()}@example.com", display_name="Referred")
+    async with session_maker() as db:
+        capacity = await db.get(BetaCapacity, 1)
+        original_count, original_capacity = capacity.registered_count, capacity.capacity
+        capacity.capacity, capacity.registered_count = 50, 50
+        db.add_all([referrer, new_user])
+        await db.flush()
+        referrer_id, new_user_id = referrer.id, new_user.id
+        with pytest.raises(CodedHTTPException) as error:
+            await consume_invitation_for_new_user(db, new_user, "TESTREF2")
+        assert error.value.error_code == "BETA_CAPACITY_REACHED"
+        await db.rollback()
+    async with session_maker() as db:
+        # The rollback above already undid the capacity change and user rows.
+        capacity = await db.get(BetaCapacity, 1)
+        capacity.registered_count, capacity.capacity = original_count, original_capacity
+        for user_id in (referrer_id, new_user_id):
+            if (user := await db.get(User, user_id)) is not None:
+                await db.delete(user)
+        await db.commit()
