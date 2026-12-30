@@ -81,9 +81,8 @@ function SignupContent() {
       setReferralApplied(true);
       rememberReferralCode(referral);
     }
-    // A friend referral code (?ref=) is not a beta invitation code (?code=):
-    // keep the two in their separate fields so a referral is never submitted
-    // to /beta/claim, which would reject it and block signup.
+    // A referral code doubles as a beta invitation (see handleSubmit), so
+    // while one is present the separate Invitation code box stays hidden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -296,7 +295,7 @@ function SignupContent() {
             )}
           </div>
         )}
-        {betaEnabled && (
+        {betaEnabled && !referralCode && (
           <div className="space-y-2">
             <label htmlFor="inviteCode" className="block text-sm font-medium">
               {t('inviteCode')}

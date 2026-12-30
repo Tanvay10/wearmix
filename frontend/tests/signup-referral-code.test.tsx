@@ -119,12 +119,16 @@ describe('signup referral code', () => {
     )
   }, 15000)
 
-  it('does not put a friend referral code into the beta Invitation code field', async () => {
+  it('hides the beta Invitation code box while a referral code is present', async () => {
     config.betaEnabled = true
 
     renderPage()
 
     expect(await screen.findByLabelText(enAuth.referralCode)).toHaveValue('ABC12345')
+    expect(screen.queryByLabelText(enAuth.inviteCode)).toBeNull()
+
+    // Removing the referral brings the invitation box back (beta still on).
+    fireEvent.click(screen.getByRole('button', { name: enAuth.removeReferralCode }))
     expect(screen.getByLabelText(enAuth.inviteCode)).toHaveValue('')
   }, 15000)
 
@@ -149,13 +153,14 @@ describe('signup referral code', () => {
     )
   }, 15000)
 
-  it('treats the referral code as the invitation when both fields hold it (no /beta/claim call)', async () => {
+  it('skips /beta/claim when the stored invitation code is the same referral code', async () => {
     config.betaEnabled = true
+    window.localStorage.setItem('wearmix:invite', 'abc12345')
 
     renderPage()
 
     expect(await screen.findByLabelText(enAuth.referralCode)).toHaveValue('ABC12345')
-    fireEvent.change(screen.getByLabelText(enAuth.inviteCode), { target: { value: 'abc12345' } })
+    expect(screen.queryByLabelText(enAuth.inviteCode)).toBeNull()
     fillForm()
     fireEvent.click(screen.getByRole('button', { name: enAuth.createAccount }))
 
