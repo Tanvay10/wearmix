@@ -34,6 +34,15 @@ function renderHeader() {
   return client
 }
 
+// Sign-out lives in the avatar dropdown: open the menu, then pick the item
+// (Radix only mounts the item while the menu is open).
+async function clickSignOut() {
+  const trigger = screen.getByRole('button', { name: 'userFallback' })
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'signOut' }))
+}
+
 describe('header logout', () => {
   const originalLocation = window.location
   const assign = vi.fn()
@@ -56,7 +65,7 @@ describe('header logout', () => {
     const client = renderHeader()
     await waitFor(() => expect(client.getQueryData(queryKeys.authConfig)).toBeDefined())
 
-    fireEvent.click(screen.getByRole('button', { name: 'signOut' }))
+    await clickSignOut()
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/auth/logout'))
     expect(signOut).not.toHaveBeenCalled()
@@ -67,7 +76,7 @@ describe('header logout', () => {
     const client = renderHeader()
     await waitFor(() => expect(client.getQueryState(['auth-config'])?.status).toBe('error'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'signOut' }))
+    await clickSignOut()
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/auth/logout'))
     expect(signOut).not.toHaveBeenCalled()
@@ -78,7 +87,7 @@ describe('header logout', () => {
     const client = renderHeader()
     await waitFor(() => expect(client.getQueryData(queryKeys.authConfig)).toBeDefined())
 
-    fireEvent.click(screen.getByRole('button', { name: 'signOut' }))
+    await clickSignOut()
 
     await waitFor(() => expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' }))
     expect(assign).not.toHaveBeenCalled()

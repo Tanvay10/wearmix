@@ -8,6 +8,7 @@ venv/
 # Build outputs
 .next/
 .next-dev/
+.next-build-*/
 dist/
 build/
 *.egg-info/

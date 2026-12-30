@@ -7,6 +7,7 @@ import { signOut } from 'next-auth/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/hooks/use-auth';
+import { useAuthConfig } from '@/lib/hooks/use-auth-config';
 import { useTranslations } from 'next-intl';
 import { BrandLogo } from '@/components/brand-logo';
 import { LocaleSwitcher } from '@/components/locale-switcher';
@@ -20,6 +21,7 @@ import {
 
 export function Header() {
   const { user } = useAuth();
+  const { data: authConfig, isError: authConfigError } = useAuthConfig();
   const { theme, setTheme } = useTheme();
   const { open: openTutorial } = useTutorial();
   const t = useTranslations('nav');
@@ -29,9 +31,15 @@ export function Header() {
   };
 
   const handleLogout = () => {
-    // The logout route clears the session cookies itself, so every tab ends
-    // the session consistently before landing on /login.
-    window.location.assign('/auth/logout');
+    // In forward-auth mode the proxy owns the session, so ending it goes
+    // through /auth/logout, which clears the session cookies itself before
+    // landing on /login. If the auth config cannot be read, take that same
+    // route rather than a sign-out a stale proxy session could undo.
+    if (authConfigError || authConfig?.forward_auth) {
+      window.location.assign('/auth/logout');
+      return;
+    }
+    void signOut({ callbackUrl: '/login' });
   };
 
   const getInitials = (name?: string | null) => {

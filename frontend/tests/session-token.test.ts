@@ -24,6 +24,8 @@ describe('applySessionToken', () => {
 })
 
 describe('session token sync has one definition', () => {
+  // Walking the bind-mounted source tree can exceed the default timeout
+  // when the full suite runs in parallel.
   it('no other module defines useSetTokenIfAvailable or copies its body', () => {
     const offenders = sourceFiles()
       .filter(({ path }) => !ALLOWED.has(path))
@@ -34,5 +36,5 @@ describe('session token sync has one definition', () => {
       )
       .map(({ path }) => path)
     expect(offenders).toEqual([])
-  })
+  }, 30_000)
 })

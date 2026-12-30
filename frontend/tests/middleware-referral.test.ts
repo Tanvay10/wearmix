@@ -51,4 +51,20 @@ describe('referral link capture in middleware', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('location')).toBeNull()
   })
+
+  // Regression for the mobile blank screen: even if the matcher ever
+  // matches everything again, the middleware itself must pass assets through.
+  it('passes static assets through instead of redirecting to login', async () => {
+    for (const path of [
+      '/_next/static/chunks/webpack-51209497ed75a355.js',
+      '/_next/static/css/8de63645cfc173b3.css',
+      '/favicon.ico',
+      '/logo.svg',
+      '/icon-192.png',
+    ]) {
+      const response = await middleware(request(path))
+      expect(response.status).toBe(200)
+      expect(response.headers.get('location')).toBeNull()
+    }
+  })
 })

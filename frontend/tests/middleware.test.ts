@@ -258,4 +258,24 @@ describe('middleware matcher', () => {
   ])('skips %s', (path) => {
     expect(matches(path)).toBe(false)
   })
+
+  // Regression: the matcher must stay fully static. Next extracts `config`
+  // at build time with a static evaluator; a computed spread (`...arr.map`)
+  // made extraction fail and silently fell back to `/:path*`, so middleware
+  // redirected every JS chunk to /login and blanked the app on mobile.
+  it('keeps every matcher a plain literal (no computed values)', () => {
+    const raw = JSON.stringify(config.matcher)
+    expect(raw).not.toContain('undefined')
+    for (const entry of config.matcher as unknown[]) {
+      expect(['string', 'object']).toContain(typeof entry)
+      if (typeof entry === 'string') {
+        expect(entry.length).toBeGreaterThan(0)
+      } else {
+        const obj = entry as { source?: unknown; has?: unknown }
+        expect(typeof obj.source).toBe('string')
+        if (obj.has !== undefined) expect(Array.isArray(obj.has)).toBe(true)
+      }
+    }
+    expect(config.matcher.length).toBeGreaterThanOrEqual(7)
+  })
 })
