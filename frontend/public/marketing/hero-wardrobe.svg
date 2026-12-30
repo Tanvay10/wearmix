@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">A wardrobe, digitized</title>
+  <desc id="heroDesc">An illustrated open wardrobe with hanging clothes, folded knitwear and shoes, beside a phone showing a grid of garments.</desc>
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCF9F4"/>
+      <stop offset="1" stop-color="#F2EADD"/>
+    </linearGradient>
+    <linearGradient id="heroArch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EE"/>
+      <stop offset="1" stop-color="#EFE4D4"/>
+    </linearGradient>
+    <linearGradient id="heroPhone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#332C26"/>
+      <stop offset="1" stop-color="#54483D"/>
+    </linearGradient>
+    <filter id="heroShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#3A2E26" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#heroBg)"/>
+  <circle cx="965" cy="170" r="275" fill="#ECE5F5"/>
+  <circle cx="165" cy="770" r="215" fill="#F4E2D8"/>
+  <circle cx="1085" cy="710" r="135" fill="#E7EBDD"/>
+
+  <!-- wardrobe arch -->
+  <path d="M430 742V380a170 170 0 0 1 340 0v362z" fill="url(#heroArch)" stroke="#E5D9C9" stroke-width="3"/>
+  <line x1="120" y1="743" x2="1080" y2="743" stroke="#E2D6C6" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- rail -->
+  <line x1="468" y1="352" x2="732" y2="352" stroke="#8A7C6E" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- coat -->
+  <path d="M682 352v14M682 366l-30 20h60z" fill="none" stroke="#8A7C6E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M664 392l-26 34 18 18 12-10v146h36V434l12 10 18-18-26-34-18 12-8-8-8 8z" fill="#8F7BB8"/>
+
+  <!-- shirt -->
+  <path d="M522 352v14M522 366l-30 20h60z" fill="none" stroke="#8A7C6E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M500 392l-28 26 20 20 14-12v150h44V426l14 12 20-20-28-26-18 10-10-8-10 8z" fill="#BFCDB5"/>
+  <path d="M512 392l10 12 10-12" fill="none" stroke="#8FA285" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- dress -->
+  <path d="M600 352v14M600 366l-34 22h68z" fill="none" stroke="#8A7C6E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M582 404h36l22 40-20 16-8-10v176h-44V450l-8 10-20-16z" fill="#C4B0E0"/>
+  <path d="M566 460h68" stroke="#B39CD4" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- shoes -->
+  <path d="M540 706q0-18 20-18h16q16 0 20 14l4 12h-60z" fill="#7A6B5E"/>
+  <path d="M586 712q0-18 20-18h16q16 0 20 14l4 12h-60z" fill="#8B7B6C"/>
+
+  <!-- shelves -->
+  <rect x="800" y="470" width="232" height="12" rx="6" fill="#D8C9B6"/>
+  <rect x="818" y="436" width="70" height="30" rx="7" fill="#D9A08C"/>
+  <rect x="896" y="442" width="54" height="24" rx="7" fill="#ECE5F5"/>
+  <rect x="958" y="430" width="58" height="36" rx="7" fill="#BFCDB5"/>
+  <rect x="800" y="618" width="232" height="12" rx="6" fill="#D8C9B6"/>
+  <rect x="818" y="584" width="62" height="30" rx="7" fill="#C4B0E0"/>
+  <rect x="888" y="590" width="72" height="24" rx="7" fill="#E9D9C6"/>
+  <rect x="968" y="580" width="48" height="34" rx="7" fill="#EBC9C1"/>
+
+  <!-- phone -->
+  <g transform="translate(110 420)" filter="url(#heroShadow)">
+    <rect width="212" height="372" rx="32" fill="url(#heroPhone)"/>
+    <rect x="10" y="10" width="192" height="352" rx="24" fill="#FBF7F1"/>
+    <rect x="72" y="22" width="48" height="6" rx="3" fill="#D8CCBD"/>
+    <g>
+      <rect x="24" y="46" width="76" height="76" rx="14" fill="#D9A08C"/>
+      <path d="M62 66v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="112" y="46" width="76" height="76" rx="14" fill="#BFCDB5"/>
+      <path d="M150 66v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="24" y="134" width="76" height="76" rx="14" fill="#C4B0E0"/>
+      <path d="M62 154v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="112" y="134" width="76" height="76" rx="14" fill="#E9D9C6"/>
+      <path d="M150 154v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="24" y="222" width="76" height="76" rx="14" fill="#A9BBCB"/>
+      <path d="M62 242v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="112" y="222" width="76" height="76" rx="14" fill="#EBC9C1"/>
+      <path d="M150 242v7m0 7l-14 10h28z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>
+    <rect x="24" y="316" width="164" height="26" rx="13" fill="#8F7BB8"/>
+  </g>
+
+  <!-- sparkles -->
+  <path d="M905 300l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#C4B0E0"/>
+  <path d="M330 220l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#D9A08C"/>
+  <path d="M1010 540l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#BFCDB5"/>
+</svg>

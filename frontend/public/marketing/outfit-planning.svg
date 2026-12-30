@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="flatTitle flatDesc">
+  <title id="flatTitle">An outfit laid out</title>
+  <desc id="flatDesc">A flat lay of a shirt, trousers, jacket, loafers, a bag and a watch arranged on a warm parchment background.</desc>
+  <defs>
+    <linearGradient id="flatBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCF9F4"/>
+      <stop offset="1" stop-color="#F1E8DB"/>
+    </linearGradient>
+    <filter id="flatShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#3A2E26" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#flatBg)"/>
+  <circle cx="930" cy="180" r="230" fill="#ECE5F5"/>
+  <circle cx="250" cy="760" r="190" fill="#F4E2D8"/>
+  <circle cx="1030" cy="720" r="120" fill="#E7EBDD"/>
+
+  <!-- shirt -->
+  <g filter="url(#flatShadow)">
+    <path d="M300 200l-78 62 50 52 34-26v226h108V288l34 26 50-52-78-62-44 22-32-22-32 22z" fill="#F6EFE4" stroke="#DCCFBD" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M326 200l18 26 18-26" fill="none" stroke="#DCCFBD" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M344 226v286" stroke="#E7DDCE" stroke-width="3" stroke-dasharray="10 8"/>
+  </g>
+
+  <!-- trousers -->
+  <g filter="url(#flatShadow)">
+    <path d="M640 190h148l-12 330h-52l-10-206-10 206h-52z" fill="#A9BBCB" stroke="#94A9BC" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M640 190h148" stroke="#94A9BC" stroke-width="10"/>
+    <path d="M714 210v190" stroke="#94A9BC" stroke-width="3" stroke-dasharray="8 8"/>
+  </g>
+
+  <!-- jacket -->
+  <g filter="url(#flatShadow)">
+    <path d="M940 210l-58 44 34 44 20-14v190h92V284l20 14 34-44-58-44-46 26-38-26z" fill="#8F7BB8"/>
+    <path d="M924 236l30 38-22 26M1002 236l-30 38 22 26" fill="none" stroke="#7E6BA6" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M964 300v174" stroke="#7E6BA6" stroke-width="3" stroke-dasharray="9 8"/>
+  </g>
+
+  <!-- loafers -->
+  <g filter="url(#flatShadow)">
+    <path d="M250 620q0-26 28-26h30q24 0 30 20l8 22h-96z" fill="#7A6B5E"/>
+    <path d="M250 636h96" stroke="#66594E" stroke-width="4" stroke-linecap="round"/>
+    <path d="M360 648q0-26 28-26h30q24 0 30 20l8 22h-96z" fill="#8B7B6C"/>
+    <path d="M360 664h96" stroke="#75685B" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- bag -->
+  <g filter="url(#flatShadow)">
+    <path d="M540 620h140l16 150H524z" fill="#D9A08C"/>
+    <path d="M584 620q0-44 26-44t26 44" fill="none" stroke="#B9806C" stroke-width="8" stroke-linecap="round"/>
+    <path d="M610 660v70" stroke="#B9806C" stroke-width="3" stroke-dasharray="8 8"/>
+  </g>
+
+  <!-- watch -->
+  <g filter="url(#flatShadow)">
+    <rect x="820" y="590" width="42" height="182" rx="20" fill="#E9D9C6"/>
+    <circle cx="841" cy="680" r="50" fill="#FBF7F1" stroke="#8A7C6E" stroke-width="6"/>
+    <circle cx="841" cy="680" r="3" fill="#8A7C6E"/>
+    <path d="M841 680v-26M841 680l18 10" stroke="#8A7C6E" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

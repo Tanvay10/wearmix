@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="tryonTitle tryonDesc">
+  <title id="tryonTitle">Try an outfit before you wear it</title>
+  <desc id="tryonDesc">Wardrobe item cards for a shirt, trousers and shoes combining into a complete outfit preview on a phone.</desc>
+  <defs>
+    <linearGradient id="tryonBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCF9F4"/>
+      <stop offset="1" stop-color="#F1E8DB"/>
+    </linearGradient>
+    <linearGradient id="tryonCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EE"/>
+      <stop offset="1" stop-color="#F3EADC"/>
+    </linearGradient>
+    <filter id="tryonShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#3A2E26" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#tryonBg)"/>
+  <circle cx="960" cy="180" r="230" fill="#ECE5F5"/>
+  <circle cx="200" cy="740" r="200" fill="#F4E2D8"/>
+  <circle cx="1060" cy="700" r="130" fill="#E7EBDD"/>
+
+  <!-- item cards -->
+  <g>
+    <rect x="110" y="170" width="180" height="200" rx="20" fill="#FBF6EE" stroke="#E5D9C9" stroke-width="3" filter="url(#tryonShadow)"/>
+    <path d="M200 226l-38 30 24 26 14-12v74h52v-74l14 12 24-26-38-30-22 12-16-12-16 12z" fill="#BFCDB5"/>
+  </g>
+  <g>
+    <rect x="110" y="430" width="180" height="200" rx="20" fill="#FBF6EE" stroke="#E5D9C9" stroke-width="3" filter="url(#tryonShadow)"/>
+    <path d="M152 486h96l-8 110h-34l-6-68-6 68h-34z" fill="#A9BBCB"/>
+    <path d="M152 486h96" stroke="#94A9BC" stroke-width="8"/>
+  </g>
+  <g>
+    <rect x="110" y="690" width="180" height="160" rx="20" fill="#FBF6EE" stroke="#E5D9C9" stroke-width="3" filter="url(#tryonShadow)"/>
+    <path d="M150 790q0-20 22-20h14q18 0 22 16l4 14h-62z" fill="#7A6B5E"/>
+    <path d="M188 802q0-20 22-20h14q18 0 22 16l4 14h-62z" fill="#8B7B6C"/>
+  </g>
+
+  <!-- plus signs -->
+  <g fill="#8F7BB8">
+    <circle cx="350" cy="270" r="22"/>
+    <path d="M342 270h16M350 262v16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="350" cy="530" r="22"/>
+    <path d="M342 530h16M350 522v16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="350" cy="770" r="22"/>
+    <path d="M342 770h16M350 762v16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- center look preview -->
+  <g filter="url(#tryonShadow)">
+    <rect x="430" y="120" width="340" height="660" rx="30" fill="#332C26"/>
+    <rect x="442" y="132" width="316" height="636" rx="22" fill="url(#tryonCard)"/>
+    <rect x="552" y="150" width="96" height="8" rx="4" fill="#D8CCBD"/>
+    <rect x="462" y="182" width="276" height="470" rx="16" fill="#FBF6EE" stroke="#E9DFD1" stroke-width="2"/>
+
+    <!-- outfit inside preview -->
+    <path d="M600 232l-34 26 22 24 12-10v66h44v-66l12 10 22-24-34-26-22 12-22-12z" fill="#BFCDB5"/>
+    <path d="M566 392h68l-8 118h-24l-2-52-2 52h-24z" fill="#A9BBCB"/>
+    <path d="M576 546q0-14 16-14h10q13 0 16 11l3 10h-45z" fill="#7A6B5E"/>
+    <path d="M604 553q0-14 16-14h10q13 0 16 11l3 10h-45z" fill="#8B7B6C"/>
+    <path d="M558 596c0-8 6-14 14-14h56c8 0 14 6 14 14v22c0 8-6 14-14 14h-56c-8 0-14-6-14-14z" fill="#8F7BB8"/>
+    <path d="M580 607l10 10 22-24" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="470" y="664" width="260" height="8" rx="4" fill="#EDE4D7"/>
+    <rect x="470" y="682" width="180" height="8" rx="4" fill="#EDE4D7"/>
+  </g>
+
+  <!-- right side: alternate jacket -->
+  <g>
+    <rect x="880" y="300" width="190" height="210" rx="20" fill="#FBF6EE" stroke="#E5D9C9" stroke-width="3" filter="url(#tryonShadow)"/>
+    <path d="M975 360l-46 36 28 34 18-14v96h48v-96l18 14 28-34-46-36-24 16-24-16z" fill="#C4B0E0"/>
+  </g>
+  <g>
+    <circle cx="840" cy="500" r="22" fill="#E9D9C6"/>
+    <path d="M832 500h16" stroke="#8A7C6E" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M1130 240l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#C4B0E0"/>
+  <path d="M150 130l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#D9A08C"/>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="mirrorTitle mirrorDesc">
+  <title id="mirrorTitle">Getting ready with WearMix</title>
+  <desc id="mirrorDesc">An illustrated arch mirror with a figure trying on an outfit, flanked by two jackets on hangers.</desc>
+  <defs>
+    <linearGradient id="mirrorBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCF9F4"/>
+      <stop offset="1" stop-color="#F1E8DB"/>
+    </linearGradient>
+    <linearGradient id="mirrorGlass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EDE7F6"/>
+      <stop offset="0.55" stop-color="#F4E2D8"/>
+      <stop offset="1" stop-color="#E7EBDD"/>
+    </linearGradient>
+    <filter id="mirrorShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#3A2E26" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#mirrorBg)"/>
+  <circle cx="240" cy="220" r="200" fill="#ECE5F5"/>
+  <circle cx="980" cy="700" r="210" fill="#F4E2D8"/>
+  <line x1="120" y1="742" x2="1080" y2="742" stroke="#E2D6C6" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- mirror -->
+  <g filter="url(#mirrorShadow)">
+    <path d="M420 742V380a180 180 0 0 1 360 0v362z" fill="#E5D9C9"/>
+    <path d="M436 742V384a164 164 0 0 1 328 0v358z" fill="url(#mirrorGlass)"/>
+    <path d="M470 700l250-250" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" opacity="0.35"/>
+  </g>
+
+  <!-- figure -->
+  <g>
+    <circle cx="600" cy="430" r="42" fill="#6E5F53"/>
+    <path d="M600 472c-52 0-86 40-92 96l-16 174h216l-16-174c-6-56-40-96-92-96z" fill="#8F7BB8"/>
+    <path d="M560 472l40 46 40-46" fill="none" stroke="#7E6BA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M584 560h32" stroke="#7E6BA6" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- jacket left -->
+  <g>
+    <path d="M310 330v14M310 344l-30 20h60z" fill="none" stroke="#8A7C6E" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M292 370l-26 34 18 18 12-10v146h36V412l12 10 18-18-26-34-18 12-8-8-8 8z" fill="#D9A08C"/>
+  </g>
+
+  <!-- jacket right -->
+  <g>
+    <path d="M890 330v14M890 344l-30 20h60z" fill="none" stroke="#8A7C6E" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M872 370l-26 34 18 18 12-10v146h36V412l12 10 18-18-26-34-18 12-8-8-8 8z" fill="#BFCDB5"/>
+  </g>
+
+  <!-- sparkles -->
+  <path d="M250 560l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#C4B0E0"/>
+  <path d="M950 260l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#D9A08C"/>
+</svg>
