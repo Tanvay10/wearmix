@@ -178,4 +178,20 @@ describe('reset password page', () => {
     fireEvent.click(screen.getByRole('button', { name: /resetPasswordButton/ }))
     expect(await screen.findByText('resetExpired')).toBeInTheDocument()
   })
+
+  it('toggles password visibility with the eye buttons', async () => {
+    global.fetch = vi.fn(async () => jsonResponse(true, { reset: true })) as unknown as typeof fetch
+    render(<ResetPasswordPage />)
+    const password = await screen.findByLabelText('newPassword')
+    const confirm = screen.getByLabelText('confirmPassword')
+    expect(password).toHaveAttribute('type', 'password')
+
+    fireEvent.change(password, { target: { value: 'brand-new-password-2' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'showPassword' })[0])
+    expect(password).toHaveAttribute('type', 'text')
+    expect(confirm).toHaveAttribute('type', 'password')
+
+    fireEvent.click(screen.getByRole('button', { name: 'hidePassword' }))
+    expect(password).toHaveAttribute('type', 'password')
+  })
 })
